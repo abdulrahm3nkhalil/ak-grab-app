@@ -40,6 +40,35 @@ shot() {
   adb exec-out screencap -p > "$OUT/$1.png" 2>/dev/null || fail "screencap $1"
 }
 
+# Open the share panel for one link from a clean app state, and do not return until the panel is
+# showing THAT link with a DOWNLOAD button on it. A panel left over from the previous case used to
+# stay on screen: on 44c1b09 the queue case's press was based on a dump that still showed the ring
+# page (10.0.2.2:8765/page.html), and the HLS case's panel never showed the HLS link at all, so a
+# download from either was a download of the wrong page. Each case starts from a force-stop now.
+open_panel_for() {
+  local url="$1" token="$2" label="$3"
+  adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+  sleep 2
+  adb shell am start -a android.intent.action.SEND -t text/plain \
+    --es android.intent.extra.TEXT "$url" \
+    -n "$PKG/.receiver.ShareActivity" >/dev/null 2>&1
+  local size w h i
+  size=$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | tail -1)
+  w=${size%x*}; h=${size#*x}
+  for i in $(seq 1 10); do
+    sleep 5
+    # a short swipe inside the sheet: a long one starts below it and lands on the navigation bar
+    adb shell input swipe $(( w / 2 )) $(( h * 62 / 100 )) $(( w / 2 )) $(( h * 48 / 100 )) 300 >/dev/null 2>&1 || true
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb shell cat /sdcard/ui.xml > "$OUT/ui-panel-$label.xml" 2>/dev/null
+    grep -q "$token" "$OUT/ui-panel-$label.xml" 2>/dev/null || continue
+    grep -q 'text="DOWNLOAD"' "$OUT/ui-panel-$label.xml" 2>/dev/null || continue
+    cp "$OUT/ui-panel-$label.xml" "$OUT/ui-panel-$label-before-press.xml"
+    return 0
+  done
+  return 1
+}
+
 # Tap the panel's DOWNLOAD button. The position is read from a uiautomator dump each time
 # rather than guessed, so a change in the panel's layout cannot silently tap empty space.
 press_download() {
@@ -352,11 +381,10 @@ echo "== the app's own home, with a download in the queue"
 # The QUEUE section only exists when something is queued, so the frame that shows it needs a
 # download running when the shutter opens. This starts one from the panel, comes back to the app
 # and takes the picture while it is still going.
-adb shell am start -a android.intent.action.SEND -t text/plain \
-  --es android.intent.extra.TEXT "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4" \
-  -n "$PKG/.receiver.ShareActivity" >/dev/null 2>&1
-sleep 9
-if press_download; then
+QUEUE_URL="https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4"
+if ! open_panel_for "$QUEUE_URL" "bigbuckbunny" "queue"; then
+  fail "the panel never showed the queue case's link with a DOWNLOAD button, so no queue frame could be taken"
+elif press_download; then
   note "pressed DOWNLOAD on the panel"
   # the file is a megabyte, so the whole download can be over in a few seconds: the shutter has
   # to open while it is still running or the QUEUE section has nothing to draw
@@ -400,9 +428,6 @@ command -v ffprobe >/dev/null 2>&1 || fail "ffprobe is not on the runner, so the
 # file survived into this one's snapshot
 adb shell "rm -rf \"$MEDIA_DIR\"" >/dev/null 2>&1 || true
 adb shell "ls -1 '$MEDIA_DIR'" 2>/dev/null | tr -d '\r' | sort > "$OUT/media-before.txt" || true
-adb shell am start -a android.intent.action.SEND -t text/plain \
-  --es android.intent.extra.TEXT "$HLS_URL" \
-  -n "$PKG/.receiver.ShareActivity" >/dev/null 2>&1
 # An HLS master is a playlist, so the panel has to read it before it can draw a DOWNLOAD button:
 # the button is waited for, not assumed to be there after one fixed sleep.
 # A link with six formats makes the sheet taller than the screen, and the DOWNLOAD button sits
@@ -413,26 +438,14 @@ WH=${SIZEH%x*}
 HH=${SIZEH#*x}
 HLS_PRESSED=0
 HLS_LINK_ON_PANEL=0
-for _ in $(seq 1 8); do
-  sleep 5
-  # a short swipe inside the sheet, not a long one: 70% to 35% starts below the sheet on a short
-  # list and lands on the navigation bar, which takes the app off the panel entirely
-  adb shell input swipe $(( WH / 2 )) $(( HH * 62 / 100 )) $(( WH / 2 )) $(( HH * 48 / 100 )) 300 >/dev/null 2>&1 || true
-  # The panel is checked for this link BEFORE the button is pressed, and the dump that proves it is
-  # kept. The old order pressed first and asked afterwards, so a press that landed on another
-  # screen - or on a panel that had moved on - was only visible after the fact, and the wrong file
-  # could be blamed on the download.
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  adb shell cat /sdcard/ui.xml > "$OUT/ui-hls-before-press.xml" 2>/dev/null
-  if ! grep -q "bipbop" "$OUT/ui-hls-before-press.xml" 2>/dev/null; then
-    continue
-  fi
+# The panel is opened from a clean app state and checked for THIS link before anything is pressed;
+# the dump that proves it is kept as ui-panel-hls-before-press.xml.
+if open_panel_for "$HLS_URL" "bipbop" "hls"; then
   HLS_LINK_ON_PANEL=1
   if press_download; then
     HLS_PRESSED=1
-    break
   fi
-done
+fi
 shot 11-hls-panel
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
 adb shell cat /sdcard/ui.xml > "$OUT/ui-hls-panel.xml" 2>/dev/null
