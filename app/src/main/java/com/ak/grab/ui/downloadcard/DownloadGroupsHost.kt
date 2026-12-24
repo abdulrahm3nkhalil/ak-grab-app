@@ -37,7 +37,7 @@ class DownloadGroupsHost(
             if (fragmentManager.findFragmentByTag(tag) != null) return@forEachIndexed
             val transaction = fragmentManager.beginTransaction()
                 .add(containerIds[index], fragment, tag)
-            runCatching { transaction.commitNow() }.onFailure { transaction.commit() }
+            runCatching { transaction.commitNow() }.onFailure { runCatching { transaction.commit() } }
         }
     }
 
