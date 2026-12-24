@@ -16,6 +16,7 @@ import android.view.View
 import android.view.WindowManager
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -200,6 +201,21 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
 
                 override fun onSlide(bottomSheet: View, slideOffset: Float) = Unit
             })
+
+            // A dialog window is not resized by the keyboard, which is why the soft input mode made
+            // no difference and the fields stayed behind it. So the sheet is lifted by the height
+            // the keyboard reports instead: the sheet's bottom ends where the keyboard begins and
+            // the field being typed into stays in sight.
+            view.viewTreeObserver.addOnGlobalFocusChangeListener { _, focused ->
+                if (focused !is EditText) return@addOnGlobalFocusChangeListener
+                val ime = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    view.rootWindowInsets?.getInsets(android.view.WindowInsets.Type.ime())?.bottom ?: 0
+                } else {
+                    0
+                }
+                android.util.Log.i("AKSheet", "field focused, ime=" + ime)
+                view.translationY = if (ime > 0) -ime.toFloat() else 0f
+            }
 
             val basePeek = behavior.peekHeight
             // The sheet is measured at its peek height, and here that is the header and the tabs:
