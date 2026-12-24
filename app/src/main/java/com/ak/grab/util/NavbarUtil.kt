@@ -41,7 +41,10 @@ object NavbarUtil {
         }
     }
 
+    // AK Grab: the bar is fixed at three tabs (Home, Library, More), so the
+    // user-customisable set is gone rather than left able to contradict the design.
     fun setNavBarItems(items: List<MenuItem>, context: Context) {
+        if (true) return
         val prefString = mutableListOf<String>()
         val defaultNavBarItems = getDefaultNavBarItems(context)
         items.forEach { newItem ->
@@ -56,6 +59,9 @@ object NavbarUtil {
     }
 
     fun getNavBarItems(context: Context): List<MenuItem> {
+        // AK Grab: fixed three-tab bar; stored preferences are ignored.
+        return getDefaultNavBarItems(context)
+        @Suppress("UNREACHABLE_CODE")
         val prefItems = try {
             getNavBarPrefs()
         } catch (e: Exception) {
