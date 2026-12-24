@@ -71,10 +71,16 @@ object DownloadFace {
         val inflater = LayoutInflater.from(context)
 
         sectionHeader(context, container, context.getString(R.string.ak_group_auto_best))
+        val autoSelected = autoFormat?.format_id == selectedId || selectedId == null
         container.addView(
-            row(context, inflater, label(autoFormat), "Best video with audio", autoFormat?.format_id == selectedId || selectedId == null) {
-                onSelect(null)
-            }
+            row(
+                context,
+                inflater,
+                "Video with audio, best available",
+                if (autoSelected) "selected" else "",
+                autoSelected,
+                highlight = true
+            ) { onSelect(null) }
         )
 
         // The quality ladder is on the panel before any engine work, so the shape is there on the
@@ -97,10 +103,10 @@ object DownloadFace {
         when {
             audio.isNotEmpty() -> addPairs(context, inflater, container, audio, selectedId, onSelect)
             formats.isEmpty() -> container.addView(
-                row(context, inflater, "Audio", if (error != null) error else "…", false, onLoad)
+                row(context, inflater, "Audio", if (error != null) error else "…", false, onClick = onLoad)
             )
             else -> container.addView(
-                row(context, inflater, "No audio for this link", "", false, onLoad)
+                row(context, inflater, "No audio for this link", "", false, onClick = onLoad)
             )
         }
     }
@@ -154,7 +160,7 @@ object DownloadFace {
                     format != null && format.format_id == selectedId
                 ) { format?.let { onSelect(it) } }
                 line.addView(cell, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    marginEnd = (6 * context.resources.displayMetrics.density).toInt()
+                    marginEnd = (7 * context.resources.displayMetrics.density).toInt()
                 })
             }
             if (pair.size == 1) {
@@ -185,7 +191,7 @@ object DownloadFace {
                     onSelect(format)
                 }
                 line.addView(cell, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    marginEnd = (6 * context.resources.displayMetrics.density).toInt()
+                    marginEnd = (7 * context.resources.displayMetrics.density).toInt()
                 })
             }
             if (pair.size == 1) {
@@ -202,7 +208,13 @@ object DownloadFace {
             textSize = 10f
             letterSpacing = 0.11f
             typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.ak_pixel)
-            setPadding(0, (12 * context.resources.displayMetrics.density).toInt(), 0, (6 * context.resources.displayMetrics.density).toInt())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = (12 * context.resources.displayMetrics.density).toInt()
+                bottomMargin = (7 * context.resources.displayMetrics.density).toInt()
+            }
         }
         container.addView(header)
     }
@@ -213,10 +225,17 @@ object DownloadFace {
         title: String,
         subtitle: String,
         selected: Boolean,
+        highlight: Boolean = false,
         onClick: () -> Unit
     ): LinearLayout {
         val card = inflater.inflate(R.layout.face_format_row, null, false) as LinearLayout
-        card.findViewById<TextView>(R.id.face_row_title).text = title
+        card.findViewById<TextView>(R.id.face_row_title).apply {
+            text = title
+            if (highlight) {
+                setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.ak_yellow))
+                textSize = 12.5f
+            }
+        }
         val meta = card.findViewById<TextView>(R.id.face_row_meta)
         if (subtitle.isBlank()) {
             meta.visibility = View.GONE
@@ -228,7 +247,7 @@ object DownloadFace {
         card.layoutParams = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply { bottomMargin = (6 * context.resources.displayMetrics.density).toInt() }
+        ).apply { bottomMargin = (7 * context.resources.displayMetrics.density).toInt() }
         return card
     }
 }

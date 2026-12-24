@@ -135,7 +135,7 @@
             android:focusable="true"
             android:background="@drawable/bg_ak_more"
             android:layout_marginHorizontal="16dp"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="13dp"
             android:paddingHorizontal="13dp"
             android:paddingVertical="11dp">
 
@@ -227,6 +227,7 @@
             android:layout_marginTop="12dp"
             android:background="@drawable/bg_ak_cta"
             android:backgroundTint="@null"
+            app:backgroundTint="@color/ak_yellow"
             android:fontFamily="@font/ak_pixel"
             android:letterSpacing="0.06"
             android:text="@string/download"
