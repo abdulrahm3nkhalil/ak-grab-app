@@ -13,6 +13,7 @@ import android.util.DisplayMetrics
 import android.util.Patterns
 import android.view.LayoutInflater
 import android.view.View
+import android.view.WindowManager
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.ImageView
@@ -138,6 +139,11 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         // The sheet's own motion: 180ms in, 150ms out, decelerating, no spring. The content is
         // laid out before the window arrives, so nothing inside fades or staggers.
         dialog.window?.setWindowAnimations(R.style.AkSheetAnimation)
+        // The window has to give up the space the keyboard takes, or the sheet keeps its full
+        // height and its fields sit behind the keyboard. The layout listener below reads the
+        // window's height against the screen's to know the keyboard is up, and that reading is
+        // only possible once the window actually resizes.
+        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         dialog.window?.navigationBarColor = SurfaceColors.SURFACE_1.getColor(requireActivity())
         parentActivity = activity as BaseActivity
 
