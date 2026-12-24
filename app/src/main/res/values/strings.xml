@@ -721,5 +721,5 @@
     <string name="ak_group_command">COMMAND</string>
     <string name="ak_group_auto_best">AUTO &#183; BEST</string>
     <string name="ak_more_options">More options</string>
-    <string name="ak_more_options_summary">Subtitles &#183; cut &#183; file name &#183; folder</string>
+    <string name="ak_more_options_summary">Subtitles &#183; SponsorBlock &#183; cut &#183; filename &#183; folder</string>
 </resources>

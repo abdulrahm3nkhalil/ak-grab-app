@@ -259,6 +259,22 @@ if [ -s "$OUT/ui-share-panel.xml" ]; then
   else
     fail "the download button is missing from the share panel"
   fi
+  # A unit with no number in front of it is visible junk on the app's main screen, and it was
+  # there on 693fcd5: "1080p 430 MB - kbps" on every row.
+  if grep -qE '(^|[^0-9]) kbps' "$OUT/ui-share-panel.xml"; then
+    fail "a size line reads kbps with no number in front of it: $(grep -oE '[^"]{0,24} kbps' "$OUT/ui-share-panel.xml" | head -1)"
+  fi
+  # The incognito toggle is not in the render, so it is not on the panel; the setting it drives
+  # still exists under Settings > Downloading.
+  if grep -q 'content-desc="Incognito"' "$OUT/ui-share-panel.xml"; then
+    fail "the incognito button is on the share panel and is not in the render"
+  fi
+  # The More options line is the render's: SponsorBlock is a row inside it and has to be named.
+  if grep -q 'SponsorBlock' "$OUT/ui-share-panel.xml"; then
+    echo "   the More options line names SponsorBlock"
+  else
+    fail "the More options line does not name SponsorBlock"
+  fi
 else
   fail "the share panel produced no ui dump: the emulator or the app stopped answering"
 fi

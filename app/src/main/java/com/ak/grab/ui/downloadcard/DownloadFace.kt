@@ -40,14 +40,24 @@ object DownloadFace {
         }
     }
 
+    /**
+     * The line under a quality: the size, and for an audio-only row the bitrate in front of it.
+     *
+     * The bitrate used to be printed from asr, which is a sample rate in yt-dlp and is empty for
+     * most links, so every row read "· kbps" with nothing in front of the unit. The render has no
+     * bitrate on a video row at all, and on audio it is a real number before the size.
+     */
     private fun meta(context: Context, format: Format?): String {
         if (format == null) return ""
         val parts = mutableListOf<String>()
+        val audioOnly = (format.vcodec.isBlank() || format.vcodec.equals("none", true)) &&
+            format.acodec.isNotBlank() && !format.acodec.equals("none", true)
+        if (audioOnly) {
+            val kbps = format.tbr?.trim()?.toDoubleOrNull()?.toInt() ?: 0
+            if (kbps > 0) parts.add("$kbps kbps")
+        }
         if (format.filesize > 0) {
             parts.add(Formatter.formatShortFileSize(context, format.filesize))
-        }
-        if (format.acodec.isNotBlank() && !format.acodec.equals("none", true) && format.asr != null && format.asr != "0") {
-            parts.add("${format.asr} kbps")
         }
         return parts.joinToString(" · ")
     }
