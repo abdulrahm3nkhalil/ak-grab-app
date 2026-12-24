@@ -4,7 +4,7 @@
     android:orientation="vertical"
     android:layout_height="wrap_content"
     android:background="@drawable/bg_ak_sheet"
-    android:fillViewport="true"
+    android:fillViewport="false"
     app:layout_constraintEnd_toEndOf="parent"
     app:layout_constraintStart_toStartOf="parent"
     app:layout_constraintTop_toTopOf="parent"

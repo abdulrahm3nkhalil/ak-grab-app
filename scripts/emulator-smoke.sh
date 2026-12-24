@@ -34,6 +34,12 @@ shot() {
   adb exec-out screencap -p > "$OUT/$1.png" 2>/dev/null || fail "screencap $1"
 }
 
+# the launcher step below calls this; without it the step failed for the wrong reason
+dump() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb shell cat /sdcard/ui.xml > "$OUT/$1.xml" 2>/dev/null
+}
+
 # Tap the first element whose text or content-desc matches, by reading a uiautomator dump.
 tap_text() {
   local pattern="$1"
