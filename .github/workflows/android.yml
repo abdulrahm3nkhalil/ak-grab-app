@@ -61,8 +61,10 @@ jobs:
           distribution: 'temurin'
           cache: 'gradle'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      # No android-actions/setup-android here: that action runs `sdkmanager "tools"`,
+      # and the `tools` package no longer exists in the SDK repository, so the step
+      # fails with "Failed to find package 'tools'". The runner image already has the
+      # SDK and sdkmanager on PATH at /usr/local/lib/android/sdk.
 
       # compileSdk 36 and AGP 8.13.2 need these exact packages.
       - name: Install SDK packages
