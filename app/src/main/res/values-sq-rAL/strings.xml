@@ -150,8 +150,6 @@
     <string name="select">Zgjidh</string>
     <string name="selected">Zgjedhur</string>
     <string name="all_items_selected">Të gjithë janë zgjedhur</string>
-    <string name="access_all_directories">Lejo akses te të gjithë direktoritë</string>
-    <string name="access_all_directories_summary">Ler aplikacionin të shkarkojë në direktori të pasuportuara</string>
     <string name="redownload">Rishkarko</string>
     <string name="in_queue">Në Rradhë</string>
     <string name="clear_cancelled">Fshi Të Anulluarit</string>
@@ -450,7 +448,6 @@
     <string name="live_stream">Live Stream</string>
     <string name="live_from_start">Live Nga Fillimi</string>
     <string name="minutes">Minuta</string>
-    <string name="cache_directory_warning">Ndryshimi i skedarit të përkohshëm mund të shkaktojë ndryshime të paparashikueshme. Nëse aplikacioni nuk mund të shkruajë dot në vendin e konfiguruar, do të përdori skedarin e vetë të brendshëm</string>
     <string name="no_check_certificates">Mos kontrollo certifikatën HTTPS</string>
     <string name="retry_missing_downloads_desc">Ri-shkarko artikujt që nuk janë në historinë e shkarkimeve</string>
     <string name="reset_processed_links_desc">Ri-shkarko të gjithë artikujt përsëri</string>

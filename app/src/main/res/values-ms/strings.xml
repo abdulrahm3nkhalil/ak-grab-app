@@ -56,7 +56,6 @@
     <string name="please_wait">Sila tunggu</string>
     <string name="error_restarting_download">Ralat semasa cuba memulakan semula muat turun</string>
     <string name="select">Pilih</string>
-    <string name="access_all_directories">Benarkan akses ke semua direktori</string>
     <string name="redownload">Muat turun semula</string>
     <string name="help_translate">Bantu penterjemahan</string>
     <string name="file_size">Saiz fail</string>
@@ -197,7 +196,6 @@
     <string name="confirm_delete_logs_desc">Padam semua senarai log secara tetap.</string>
     <string name="update">Kemas kini</string>
     <string name="items_imported">Perkara yang diimport</string>
-    <string name="access_all_directories_summary">Benarkan aplikasi dimuat turun pada direktori yang dihadkan secara asal</string>
     <string name="in_queue">Dalam barisan</string>
     <string name="clear_cancelled">Kosongkan yang dibatal</string>
     <string name="clear_errored">Kosongkan yang ralat</string>

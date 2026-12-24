@@ -92,7 +92,6 @@
     <string name="export_from_clipboard">יצא ללוח ההעתקה</string>
     <string name="selected">נבחרים</string>
     <string name="preferred_download_type">סוג הורדה מועדף</string>
-    <string name="access_all_directories">תן גישה לכל הקבצים</string>
     <string name="save_dir">תיקיית הורדות</string>
     <string name="preferred_download_type_summary">כרטיסייה מועדפת שחלון ההורדה יפתח אליו</string>
     <string name="select">בחר</string>
@@ -287,7 +286,6 @@
     <string name="remember_download_type">לזכור סוג הורדה</string>
     <string name="cut">חתוך</string>
     <string name="ytdl_version">גרסת yt-dlp</string>
-    <string name="access_all_directories_summary">אפשר ליישום להוריד בספריות המוגבלות כברירת מחדל</string>
     <string name="restrict_filenames">הגבלת שמות קבצים</string>
     <string name="share">שתף</string>
     <string name="get_cookies">משיכת עוגיות</string>
@@ -431,7 +429,6 @@
     <string name="disable_write_info_json_summary">בכל פעם שההורדה תופעל מחדש / תמשיך, yt-dlp יוריד מחדש נתוני json מהשרתים (לא מומלץ)</string>
     <string name="ytdlp_recommnedations">המלצות YouTube ב־yt-dlp (דורש עוגיות)</string>
     <string name="write_subs_when_embed_subs_summary">זה יחיל את שמירת כתוביות ושמירת כתוביות אוטומטיות כדי להוריד את קבצי הכתוביות וימחק אותם לאחר ההטמעה</string>
-    <string name="cache_directory_warning">שינוי תיקיית המטמון עלול לגרום לבעיות בלתי צפויות. אם היישומון לא יכול לכתוב לנתיב המוגדר, הוא יפנה לתיקיית המטמון הפנימית המוגדרת כברירת מחדל</string>
     <string name="use_code_highlighter">להשתמש בהדגשת קוד בצבע</string>
     <string name="reset_preferences_in_screen">אפס את כל ההעדפות במסך זה</string>
     <string name="automatic_backup">גיבוי אוטומטי</string>

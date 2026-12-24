@@ -43,8 +43,6 @@
     <string name="preferred_download_type_summary">Standardfliken som nerladdningskortet öppnas till</string>
     <string name="confirm_delete_logs_desc">Ta bort hela logglistan permanent.</string>
     <string name="all_items_selected">Alla objekt valda</string>
-    <string name="access_all_directories">Tillåt åtkomst till alla kataloger</string>
-    <string name="access_all_directories_summary">Låt appen ladda ner i kataloger som standard är begränsade</string>
     <string name="clear_errored">Rensa felaktiga</string>
     <string name="restart">Starta om</string>
     <string name="link_you_copied">Länk du kopierade</string>
@@ -438,7 +436,6 @@
     <string name="no_check_certificates">Undertryck validering av HTTPS-certifikat</string>
     <string name="layout">Layout</string>
     <string name="use_format_sorting">Använd formatprioritetsordning</string>
-    <string name="cache_directory_warning">Att ändra cachemapp kan orsaka oväntade problem. Om appen inte kan skriva till den konfigurerade sökvägen kommer den att använda standardmappen för intern cache</string>
     <string name="live_stream">Live-ström</string>
     <string name="live_from_start">Live från början</string>
     <string name="wait_for_video">Imväntar video</string>

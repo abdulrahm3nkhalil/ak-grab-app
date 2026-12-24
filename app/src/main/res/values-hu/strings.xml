@@ -50,7 +50,6 @@
     <string name="ok">OK</string>
     <string name="update_app_summary">Az alkalmazás új verzióinak kijelzése az alkalmazás megnyitásakor. Az adatok a hivatalos Github Repo-ból származnak</string>
     <string name="url">URL</string>
-    <string name="access_all_directories">Engedélyezze az összes könyvtárhoz való hozzáférést</string>
     <string name="sort_by">Megosztás</string>
     <string name="link_copied_to_clipboard">Link másolva a vágólapra</string>
     <string name="save_dir">Mentés helye</string>
@@ -91,7 +90,6 @@
     <string name="api_key_summary">Videó ajánlatok Youtube API-tól</string>
     <string name="remove_downloading">Letöltések abbahagyása</string>
     <string name="ytdl_update_hint">Hasznos tippek a frissítés közben</string>
-    <string name="access_all_directories_summary">Engedje le az alkalmazás letöltését az alapértelmezett könyvtárakról</string>
     <string name="you_are_in_latest_version">A legújabb verzió használata</string>
     <string name="exit_app">Kilépés az alkalmazásból</string>
     <string name="incognito_summary">Töltse le anélkül, hogy hozzáadná a történetet</string>
@@ -454,7 +452,6 @@
     <string name="grid">Rácsvonal</string>
     <string name="use_only_po_token">Csak a PO token használata (a lejátszó kliens figyelmen kívül hagyása)</string>
     <string name="cache_directory">Tároló mappa</string>
-    <string name="cache_directory_warning">A gyorsítótár mappa módosítása váratlan problémákat okozhat. Ha az alkalmazás nem tud írni a beállított útvonalra, a rendszer az alapértelmezett belső gyorsítótár könyvtárat fogja használni</string>
     <string name="app_icon_change">Az ikon megváltozhat, és az alkalmazás bezárulhat.</string>
     <string name="use_format_sorting">Formátum fontossági sorrendjének használata</string>
     <string name="use_code_highlighter">Kódszínező használata</string>

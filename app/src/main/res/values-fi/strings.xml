@@ -200,9 +200,7 @@
     <string name="error_restarting_download">Ongelma käynnistäessä latausta uudelleen</string>
     <string name="preferred_download_type_summary">Oletus mihin latauskortti avautuu</string>
     <string name="confirm_delete_logs_desc">Poista kaikki logit, lopullisesti.</string>
-    <string name="access_all_directories_summary">Salli sovelluksen ladata oletuksena rajoitettuihin hakemistoihin</string>
     <string name="selected">Valittu</string>
-    <string name="access_all_directories">Salli oikeus kaikkiin hakemistoihin</string>
     <string name="split_by_chapters">Pilko lukujen mukaan</string>
     <string name="all_items_selected">Kaikki kohteet valittu</string>
     <string name="redownload">Lataa uudelleen</string>
@@ -458,7 +456,6 @@
     <string name="grid">Ruudukko</string>
     <string name="use_only_po_token">Käytä vain PO-tokenia (ohita soitinasiakas)</string>
     <string name="cache_directory">Välimuistikansio</string>
-    <string name="cache_directory_warning">Välimuistikansion vaihtaminen voi aiheuttaa odottamattomia ongelmia. Jos sovellus ei voi kirjoittaa määritettyyn polkuun, se palaa oletukseen sisäisessä välimuistissa</string>
     <string name="app_icon_change">Kuvake voi vaihtua ja sovellus sulkeutuu</string>
     <string name="use_format_sorting">Käytä formaatin tärkeysjärjestystä</string>
     <string name="use_code_highlighter">Käytä koodin värikorostusta</string>

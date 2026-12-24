@@ -148,11 +148,9 @@
     <string name="shortcuts_desc">Şablon oluşturmak için yaygın olarak kullanılan komutları kullan</string>
     <string name="create_shortcut">Kısayol oluştur</string>
     <string name="create">Oluştur</string>
-    <string name="access_all_directories">Tüm klasörlere erişime izin ver</string>
     <string name="cancelled">İptal edildi</string>
     <string name="error_restarting_download">İndirmeyi yeniden başlatmaya çalışırken hata oluştu</string>
     <string name="confirm_delete_logs_desc">Tüm günlük listesini kalıcı olarak sil.</string>
-    <string name="access_all_directories_summary">Uygulamanın varsayılan olarak kısıtlanmış klasörlere indirilmesine izin ver</string>
     <string name="clear_cancelled">İptal edilenleri temizle</string>
     <string name="help_translate">Çeviriye yardım edin</string>
     <string name="all_items_selected">Tüm ögeler seçildi</string>
@@ -454,7 +452,6 @@
     <string name="prefer_container_over_codec_audio_summary">Bu etkinleştirildiğinde, tercih edilen ses kodeği tercihi göz ardı edilecek ve yalnızca kapsayıcı değişecektir</string>
     <string name="use_only_po_token">Yalnızca PO token kullan (oynatıcı istemcisini yoksay)</string>
     <string name="cache_directory">Önbellek klasörü</string>
-    <string name="cache_directory_warning">Önbellek klasörünü değiştirmek beklenmeyen sorunlara neden olabilir. Uygulama yapılandırılan yola yazamıyorsa, varsayılan dahili önbellek dizinine başvuracaktır</string>
     <string name="use_code_highlighter">Kod renk vurgulayıcısını kullan</string>
     <string name="reset_preferences_in_screen">Bu ekrandaki tüm tercihleri sıfırla</string>
     <string name="backup_path">Yedekleme yolu</string>

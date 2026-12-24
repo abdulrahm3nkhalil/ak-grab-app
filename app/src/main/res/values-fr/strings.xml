@@ -179,9 +179,7 @@
     <string name="clear_cancelled">Effacer annulés</string>
     <string name="in_queue">En attente</string>
     <string name="update">Mettre à jour</string>
-    <string name="access_all_directories">Autoriser l\'accès à tous les répertoires</string>
     <string name="preferred_download_type">Type de téléchargement préféré</string>
-    <string name="access_all_directories_summary">Permettre à l\'application de télécharger dans des répertoires restreints par défaut</string>
     <string name="redownload">Télécharger à nouveau</string>
     <string name="preferred_download_type_summary">Onglet par défaut dans lequel la carte de téléchargement s\'ouvrira</string>
     <string name="confirm_delete_logs_desc">Supprimer définitivement la liste complète des journaux.</string>
@@ -438,7 +436,6 @@
     <string name="retry_missing_downloads_desc">Télécharger à nouveau les éléments qui ne sont pas présents dans l\'historique des téléchargements</string>
     <string name="socket_timeout_description">Temps d\'attente avant d\'abandonner, en secondes</string>
     <string name="grid">Grille</string>
-    <string name="cache_directory_warning">La modification du dossier de cache peut entraîner des problèmes inattendus. Si l\'application ne peut pas écrire dans le chemin configuré, elle aura recours au répertoire de cache interne par défaut</string>
     <string name="reset_processed_links_desc">Re-télécharger tous les éléments à nouveau</string>
     <string name="sync_with_source_desc">Supprimer les éléments téléchargés s\'ils manquent dans la source</string>
     <string name="resume_all">Tout reprendre</string>

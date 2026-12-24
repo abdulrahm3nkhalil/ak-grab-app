@@ -112,7 +112,6 @@
     <string name="pause_all">सर्वान् विरामयतु</string>
     <string name="resume_all">सर्वाणि पुनः आरभत</string>
     <string name="package_name">संकुलनाम</string>
-    <string name="cache_directory_warning">कैश्Folderं परिवर्तनं अप्रत्याशितसंशयाः कारणं हेतुः भविष्यति। यदि अनुप्रयोगः विन्यासितपथे लेख्नं अशक्तः, तर्हि तः सामान्यं आन्तरिका कैश् निर्देशिकां प्रति गच्छति।</string>
     <string name="app_icon_change">चिह्नं परिवर्तनं साध्यं च अनुप्रयोगः सम्पूर्णः भविष्यति</string>
     <string name="prefer_container_over_codec_audio">श्रव्य-अवलोकनार्थं कोडेकस्य अपेक्षया पात्रं प्राधान्यं ददातु</string>
     <string name="delete_all_sources">सर्वाणि स्रोतांसि नाशयतु</string>
@@ -238,7 +237,6 @@
     <string name="select">चिन्तय</string>
     <string name="selected">चयनित</string>
     <string name="all_items_selected">सर्वाणि चयनितानि</string>
-    <string name="access_all_directories">सर्वाणां.directory.सुलभं कुर्वन्तु</string>
     <string name="redownload">पुनः डाउनलोड करें</string>
     <string name="confirm_terminate">सर्वं डाउनलोडं स्थगयति च अनुप्रयोगं बलात् नयति</string>
     <string name="dont_ask_again">पुनः न पृच्छेत</string>
@@ -443,7 +441,6 @@
     <string name="disable_write_info_json_summary">प्रत्येकं समये भवन्तः डाउनलोड् पुनः आरभन्ते / पुनः आरभन्ते, yt-dlp सर्वरेभ्यः json आँकडा पुनः अवतरणं करिष्यति (अनुशंसितम् नास्ति)</string>
     <string name="no_check_certificates">HTTPS प्रमाणपत्रसत्यापनं दमनं कुर्वन्तु</string>
     <string name="scroll_down">तलसम्पातं गत्वा</string>
-    <string name="access_all_directories_summary">पूर्वनिर्धारितरूपेण प्रतिबन्धितनिर्देशिकासु एप् डाउनलोड् भवतु</string>
     <string name="data_fetching_extractor_youtube">आँकडा आनयन निष्कर्षकः (YouTube) .</string>
     <string name="ytdlp_watch_history">yt-dlp YouTube watch history (कुकीजस्य आवश्यकता अस्ति)</string>
     <string name="recode_video_summary">विडियो सञ्चिकां निर्दिष्टे विडियो प्रारूपे पुनः कोडयति</string>

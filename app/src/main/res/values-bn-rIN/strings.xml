@@ -88,7 +88,6 @@
     <string name="ok">ঠিক আছে</string>
     <string name="update_app_summary">অ্যাপ খোলার সময় নতুন সংস্করণ ঘোষণা করুন। তথ্য অফিসিয়াল GitHub Repository থেকে নেওয়া হয়</string>
     <string name="url">URL</string>
-    <string name="access_all_directories">সমস্ত ডিরেক্টরিতে অ্যাক্সেসের অনুমতি দিন</string>
     <string name="help_translate">অনুবাদে সহায়তা করুন</string>
     <string name="sort_by">সাজানো</string>
     <string name="enable_mtime_summary">HTTP Last-Modified হেডারকে সর্বশেষ পরিবর্তনের সময় হিসেবে সেট করুন</string>
@@ -168,7 +167,6 @@
     <string name="ytdl_version">yt-dlp সংস্করণ</string>
     <string name="ytdl_update_hint">আপডেট ডাউনলোডের সময় দরকারি পরামর্শ</string>
     <string name="command">কমান্ড</string>
-    <string name="access_all_directories_summary">ডিফল্টরূপে সীমাবদ্ধ ডিরেক্টরিগুলোতে অ্যাপটিকে ডাউনলোড করতে দিন</string>
     <string name="restrict_filenames">ফাইল নাম সীমাবদ্ধ করুন</string>
     <string name="share">শেয়ার করুন</string>
     <string name="import_from_clipboard">ক্লিপবোর্ড থেকে আমদানি করুন</string>
@@ -458,7 +456,6 @@
     <string name="grid">গ্রিড</string>
     <string name="use_only_po_token">শুধু PO Token ব্যবহার করুন (প্লেয়ার ক্লায়েন্ট উপেক্ষা করুন)</string>
     <string name="cache_directory">ক্যাশে ফোল্ডার</string>
-    <string name="cache_directory_warning">ক্যাশে ফোল্ডার পরিবর্তন করলে অপ্রত্যাশিত সমস্যা হতে পারে। অ্যাপ কনফিগার করা পথে লিখতে না পারলে ডিফল্ট অভ্যন্তরীণ ক্যাশে ফোল্ডার ব্যবহার করবে</string>
     <string name="app_icon_change">আইকন পরিবর্তিত হতে পারে এবং অ্যাপ বন্ধ হয়ে যাবে</string>
     <string name="use_format_sorting">ফরম্যাটের গুরুত্বের ক্রম ব্যবহার করুন</string>
     <string name="use_code_highlighter">কোড কালার হাইলাইটার ব্যবহার করুন</string>

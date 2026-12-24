@@ -115,7 +115,6 @@
     <string name="delete_all_cookies">Vymazať všetky súbory cookie</string>
     <string name="selected">Vybrané</string>
     <string name="preferred_download_type">Uprednostňovaný typ sťahovania</string>
-    <string name="access_all_directories">Povoliť prístup do všetkých adresárov</string>
     <string name="monochrome">Monochrómny</string>
     <string name="format_id">Formát ID</string>
     <string name="subtitle_languages">Jazyk titulkov</string>
@@ -178,7 +177,6 @@
     <string name="command">Príkaz</string>
     <string name="remove_audio">Odstrániť audio</string>
     <string name="system">Systém</string>
-    <string name="access_all_directories_summary">Povolí aplikácii sťahovanie do adresárov, ktoré sú predvolene obmedzené</string>
     <string name="restrict_filenames">Obmedzenie názvu súborov</string>
     <string name="share">Zdieľať</string>
     <string name="import_from_clipboard">Importovať zo schránky</string>
@@ -452,7 +450,6 @@
     <string name="minutes">minút</string>
     <string name="cache_directory">Priečinok medzipamäte</string>
     <string name="use_only_po_token">Použiť iba PO token (ignorovať klienta prehrávača)</string>
-    <string name="cache_directory_warning">Zmena priečinka nedzipamäte môže spôsobiť neočakávané problémy. Ak aplikácia nemôže zapisovať do nakonfigurovanej cesty, uchýli sa k predvolenému internému adresáru vyrovnávacej pamäte</string>
     <string name="sync_with_source_desc">Odstrániť stiahnuté položky, ak chýbajú v zdroji</string>
     <string name="retry_missing_downloads_desc">Znovu stiahnuť položky, ktoré sa nenachádzajú v histórii sťahovania</string>
     <string name="generate_potokens">Generovať tokeny PO</string>

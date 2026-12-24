@@ -197,8 +197,6 @@
     <string name="selected">已选</string>
     <string name="all_items_selected">已选择所有项</string>
     <string name="enable_mtime">启用最近修改时间戳</string>
-    <string name="access_all_directories">允许访问所有目录</string>
-    <string name="access_all_directories_summary">让应用下载到默认受限制的目录</string>
     <string name="update_formats">更新格式</string>
     <string name="error_updating_formats">更新格式出错！</string>
     <string name="redownload">重新下载</string>
@@ -451,7 +449,6 @@
     <string name="player_client_summary">YouTube 播放器客户端 &amp; PO 令牌</string>
     <string name="use_only_po_token">只使用 PO 令牌（忽略播放器客户端）</string>
     <string name="cache_directory">缓存文件夹</string>
-    <string name="cache_directory_warning">更改缓存文件夹可能导致意外问题。如果应用无法写入配置的路径，它将使用默认的内部缓存目录</string>
     <string name="sync_with_source_desc">如果来源缺少已经下载的项目就删除这些项目</string>
     <string name="retry_missing_downloads_desc">重新下载不存在于下载库中的项目</string>
     <string name="reset_processed_links_desc">重新下载所有项目</string>

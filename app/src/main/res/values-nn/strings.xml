@@ -93,7 +93,6 @@
     <string name="import_from_clipboard">Lim inn ifrå utklippstavla</string>
     <string name="confirm_delete_logs_desc">Slett heile loggføringa for godt.</string>
     <string name="all_items_selected">Alle ting er valde</string>
-    <string name="access_all_directories">Gje tilgjenge til alle mapper</string>
     <string name="redownload">Hent att</string>
     <string name="split_by_chapters">Del opp etter kapittel</string>
     <string name="items_imported">Ting førte inn</string>
@@ -262,7 +261,6 @@
     <string name="purple">Lilla</string>
     <string name="yellow">Gul</string>
     <string name="downloaded">"Henta: "</string>
-    <string name="access_all_directories_summary">La appen hente til avgrensa mapper som ellers er utilgjengelege</string>
     <string name="preferred_locale">Foretrukket lokalitet</string>
     <string name="updating_download_data">Oppdaterer nedlastningselementdata</string>
     <string name="retries">Gjentakingar</string>

@@ -318,7 +318,6 @@
     <string name="log_downloads_summary">Maakt een logboek­bestand aan voor elke download</string>
     <string name="shortcuts_desc">Gebruik veel­gebruikte opdrachten om sjablonen te maken</string>
     <string name="preferred_download_type_summary">Standaard­tabblad waarop de download­kaart wordt geopend</string>
-    <string name="access_all_directories">Toegang geven tot alle mappen</string>
     <string name="help_translate_summary">Vertaal deze app naar uw taal door middel van Weblate</string>
     <string name="downloads_running_try_later">Download­werker wordt uitgevoerd. Probeer het later nog eens</string>
     <string name="restrict_filenames_summary">Beperk bestands­namen tot alleen ASCII-tekens en vermĳd ‘&amp;’ en spaties in bestandsnamen</string>
@@ -349,7 +348,6 @@
     <string name="confirm_delete_logs_desc">Verwĳdert permanent alle log­boeken.</string>
     <string name="concurrent_downloads_summary">Aantal downloads dat tegelĳk wordt uitgevoerd</string>
     <string name="all_queries_finished">Alle zoek­opdrachten zĳn verwerkt</string>
-    <string name="access_all_directories_summary">Laat de app down­loaden in mappen die standaard beperkt zĳn</string>
     <string name="clear_temporary_files_summary">Verwĳdert in de cache opgeslagen bestanden van gecrashte, foutieve en geannuleerde downloads</string>
     <string name="prevent_duplicate_url_type">URL- en download­type</string>
     <string name="move_bottom">Onderaan zetten</string>
@@ -455,7 +453,6 @@
     <string name="layout">Formaat</string>
     <string name="use_only_po_token">Gebruik aleen PO Tokens (negeer speler cliënt)</string>
     <string name="cache_directory">Cache map</string>
-    <string name="cache_directory_warning">Het veranderen van de cache map kan leiden tot onverwachte fouten. Als de app niet can schrijven naar het geconfigureerde pad, zal het terugvallen op de standaar interne cache locatie</string>
     <string name="app_icon_change">Icoon kan veranderen en applicatie zal sluiten</string>
     <string name="use_format_sorting">Gebruik formaats belang sorteren</string>
     <string name="reset_preferences_in_screen">Reset alle opties op dit scherm</string>

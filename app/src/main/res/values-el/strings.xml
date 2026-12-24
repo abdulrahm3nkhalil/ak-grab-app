@@ -99,7 +99,6 @@
     <string name="preferred_download_type">Προτιμώμενος τύπος λήψης</string>
     <string name="preferred_download_type_summary">Προεπιλεγμένη καρτέλα στην οποία θα ανοίγει η κάρτα λήψης</string>
     <string name="select">Επιλογή</string>
-    <string name="access_all_directories_summary">Επιτρέψτε στην εφαρμογή να κάνει λήψη σε καταλόγους που είναι περιορισμένοι από προεπιλογή</string>
     <string name="redownload">Επανάληψη Λήψης</string>
     <string name="clear_errored">Καθαρισμός εσφαλμένων</string>
     <string name="split_by_chapters">Διαχωρισμός Ανά Κεφάλαια</string>
@@ -154,7 +153,6 @@
     <string name="error_restarting_download">Σφάλμα κατά την προσπάθεια επανεκκίνησης της λήψης</string>
     <string name="edit">Επεξεργασία</string>
     <string name="create">Δημιουργία</string>
-    <string name="access_all_directories">Επιτρέψτε την πρόσβαση σε όλους τους καταλόγους</string>
     <string name="selected">Επιλεγμένο</string>
     <string name="clear_cancelled">Καθαρισμός ακυρωμένων</string>
     <string name="search_suggestions">Προτάσεις Αναζήτησης</string>
@@ -451,7 +449,6 @@
     <string name="ytdlp_recommnedations">YT-DLP Συστάσεις Youtube (χρειάζεται cookies)</string>
     <string name="ytdlp_liked">YT-DLP Youtube Liked Videos (χρειάζεται cookies)</string>
     <string name="use_only_po_token">Χρησιμοποιήστε μόνο PO Token (Αγνοήστε το Player Client)</string>
-    <string name="cache_directory_warning">Η αλλαγή του φακέλου προσωρινής αποθήκευσης μπορεί να προκαλέσει απροσδόκητα προβλήματα. Εάν η εφαρμογή δεν μπορεί να γράψει στη ρυθμισμένη διαδρομή, θα καταφύγει στον προεπιλεγμένο εσωτερικό κατάλογο προσωρινής αποθήκευσης</string>
     <string name="prefer_container_over_codec_audio_summary">Με αυτήν την επιλογή ενεργοποιημένη, η προτίμηση του προτιμώμενου κωδικοποιητή ήχου θα αγνοηθεί και θα αλλάξει μόνο ο περιέκτης</string>
     <string name="custom">Προσαρμοσμένο</string>
     <string name="ytdlp_watch_history">YT-DLP Ιστορικό παρακολούθησης Youtube (χρειάζεται cookies)</string>

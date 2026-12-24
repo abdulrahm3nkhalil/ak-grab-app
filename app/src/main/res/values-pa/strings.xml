@@ -135,7 +135,6 @@
     <string name="select">ਚੁਣੋ</string>
     <string name="selected">ਚੁਣਿਆ ਹੋਇਆ</string>
     <string name="all_items_selected">ਸਾਰੀਆਂ ਆਈਟਮਾਂ ਚੁਣੀਆਂ ਗਈਆਂ</string>
-    <string name="access_all_directories">ਸਾਰੀਆਂ ਡਾਇਰੈਕਟਰੀਆਂ ਤੱਕ ਪਹੁੰਚ ਦੀ ਆਗਿਆ ਦਿਓ</string>
     <string name="redownload">ਮੁੜ ਡਾਊਨਲੋਡ ਕਰੋ</string>
     <string name="in_queue">ਕਤਾਰ ਵਿਚ</string>
     <string name="clear_cancelled">ਰੱਦ ਕੀਤੇ ਹਟਾਓ</string>
@@ -248,7 +247,6 @@
     <string name="edit">ਸੰਪਾਦਿਤ ਕਰੋ</string>
     <string name="shortcuts_desc">ਟੈਂਪਲੇਟ ਬਣਾਉਣ ਲਈ ਆਮ ਤੌਰ \'ਤੇ ਵਰਤੀਆਂ ਜਾਂਦੀਆਂ ਕਮਾਂਡਾਂ ਦੀ ਵਰਤੋਂ ਕਰੋ</string>
     <string name="update_template">ਟੈਂਪਲੇਟ ਅੱਪਡੇਟ ਕਰੋ</string>
-    <string name="access_all_directories_summary">ਐਪ ਨੂੰ ਡਾਇਰੈਕਟਰੀਆਂ \'ਤੇ ਡਾਊਨਲੋਡ ਕਰਨ ਦਿਓ ਜੋ ਡਿਫ਼ਾਲਟ ਤੌਰ \'ਤੇ ਪ੍ਰਤਿਬੰਧਿਤ ਹਨ</string>
     <string name="help_translate_summary">Weblate ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਇਸ ਐਪ ਦਾ ਆਪਣੀ ਭਾਸ਼ਾ ਵਿੱਚ ਅਨੁਵਾਦ ਕਰੋ</string>
     <string name="green">ਹਰਾ</string>
     <string name="clear_temporary_files_summary">ਕੈਸ਼ ਕੀਤੀਆਂ ਫ਼ਾਈਲਾਂ, ਇਨਫੋਜੇਸਨ ਅਤੇ ਹੋਰ ਅਸਥਾਈ ਸੰਰਚਨਾਵਾਂ ਨੂੰ ਮਿਟਾਓ</string>
@@ -450,7 +448,6 @@
     <string name="write_subs_when_embed_subs_summary">ਇਹ ਸਬ ਫਾਈਲਾਂ ਨੂੰ ਡਾਊਨਲੋਡ ਕਰਨ ਲਈ ਸਬਟਾਈਟਲ ਸਾਂਭੋ ਅਤੇ ਆਟੋਮੈਟਿਕ ਸਬਟਾਈਟਲ ਸਾਂਭੋ ਲਾਗੂ ਕਰੇਗਾ ਅਤੇ ਫਿਰ ਏਮਬੈਡ ਕਰਨ ਤੋਂ ਬਾਅਦ ਉਹਨਾਂ ਨੂੰ ਮਿਟਾ ਦੇਵੇਗਾ</string>
     <string name="sync_with_source_desc">ਜੇਕਰ ਡਾਊਨਲੋਡ ਕੀਤੀਆਂ ਆਈਟਮਾਂ ਸਰੋਤ ਵਿੱਚ ਗੁੰਮ ਹਨ ਤਾਂ ਉਹਨਾਂ ਨੂੰ ਮਿਟਾਓ</string>
     <string name="cache_directory">ਕੈਸ਼ ਫ਼ੋਲਡਰ</string>
-    <string name="cache_directory_warning">ਕੈਸ਼ ਫੋਲਡਰ ਨੂੰ ਬਦਲਣ ਨਾਲ ਅਣਕਿਆਸੇ ਮੁੱਦੇ ਪੈਦਾ ਹੋ ਸਕਦੇ ਹਨ। ਜੇਕਰ ਐਪ ਕੌਨਫਿਗਰ ਕੀਤੇ ਮਾਰਗ \'ਤੇ ਨਹੀਂ ਲਿਖ ਸਕਦੀ, ਤਾਂ ਇਹ ਡਿਫ਼ਾਲਟ ਅੰਦਰੂਨੀ ਕੈਸ਼ ਡਾਇਰੈਕਟਰੀ ਦਾ ਸਹਾਰਾ ਲਵੇਗਾ</string>
     <string name="reset_preferences_in_screen">ਇਸ ਸਕ੍ਰੀਨ ਵਿੱਚ ਸਾਰੀਆਂ ਤਰਜੀਹਾਂ ਰੀਸੈਟ ਕਰੋ</string>
     <string name="automatic_backup_summary">ਜਦੋਂ ਐਪਲੀਕੇਸ਼ਨ ਦਾ ਨਵਾਂ ਸੰਸਕਰਣ ਮਿਲਦਾ ਹੈ ਤਾਂ ਆਪਣੇ ਆਪ ਹਰ ਚੀਜ਼ ਦਾ ਬੈਕਅੱਪ ਲਓ</string>
     <string name="use_format_sorting">ਫ਼ਾਰਮੈਟ ਮਹੱਤਵ ਕ੍ਰਮ ਦੀ ਵਰਤੋਂ ਕਰੋ</string>

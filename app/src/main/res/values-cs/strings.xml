@@ -185,7 +185,6 @@
     <string name="preferred_download_type">Preferovaný typ stahování</string>
     <string name="save_for_later">Odložit stahování na později?</string>
     <string name="app">Aplikace</string>
-    <string name="access_all_directories">Povolení přístupu do všech adresářů</string>
     <string name="monochrome">Monochromatický</string>
     <string name="format_id">Formát ID</string>
     <string name="move_temporary_files_summary">Přesune stahované soubory z mezipaměti do složky stažených souborů</string>
@@ -295,7 +294,6 @@
     <string name="remove_audio">Odstranění audia</string>
     <string name="system">Systém</string>
     <string name="buffer_size">Velikost mezipaměti</string>
-    <string name="access_all_directories_summary">Povolí aplikaci stahování do adresářů, které jsou ve výchozím nastavení omezeny</string>
     <string name="restrict_filenames">Omezení názvů souborů</string>
     <string name="source">Zdroj</string>
     <string name="share">Sdílení</string>
@@ -451,7 +449,6 @@
     <string name="retry_every">Opakování každých</string>
     <string name="minutes">minut</string>
     <string name="cache_directory">Složka mezipaměti</string>
-    <string name="cache_directory_warning">Změna složky mezipaměti může způsobit neočekávané problémy. Pokud aplikace nemůže zapisovat do nakonfigurované cesty, uchýlí se do výchozího interního adresáře mezipaměti</string>
     <string name="use_only_po_token">Použít pouze PO token (ignorovat klienta přehrávače)</string>
     <string name="sync_with_source_desc">Smazat stažené položky pokud chybí ve zdroji</string>
     <string name="use_format_sorting">Použití řazení formátu dle důležitosti</string>

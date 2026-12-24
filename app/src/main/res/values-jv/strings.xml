@@ -58,7 +58,6 @@
     <string name="selected">Milihi</string>
     <string name="preferred_download_type">Unduh Preferensi Jinis</string>
     <string name="ok">Oke</string>
-    <string name="access_all_directories">Ngidini akses menyang kabeh direktori</string>
     <string name="help_translate">Bantuan Terjemahan</string>
     <string name="enable_mtime_summary">Setel header HTTP Last Modified minangka wektu pungkasan sing diowahi</string>
     <string name="save_dir">Direktori Panyimpenan</string>
@@ -125,7 +124,6 @@
     <string name="ytdl_version">Versi yt-dlp</string>
     <string name="ytdl_update_hint">Migunani yen sampeyan duwe masalah ngundhuh</string>
     <string name="command">dhawuh</string>
-    <string name="access_all_directories_summary">Ngidini aplikasi ngundhuh ing direktori sing diwatesi kanthi gawan</string>
     <string name="restrict_filenames">Watesi Jeneng File</string>
     <string name="import_from_clipboard">Impor saka clipboard</string>
     <string name="you_are_in_latest_version">Versi paling anyar digunakake</string>

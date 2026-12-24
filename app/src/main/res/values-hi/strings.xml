@@ -103,8 +103,6 @@
     <string name="select">चुनें</string>
     <string name="selected">चयनित</string>
     <string name="all_items_selected">सभी आइटम चयनित</string>
-    <string name="access_all_directories">सभी निर्देशिकाएँ तक पहुंच की अनुमति दें</string>
-    <string name="access_all_directories_summary">एप्लिकेशन को उन निर्देशिकाओं पर डाउनलोड करने दें जो डिफ़ॉल्ट रूप से प्रतिबंधित हैं</string>
     <string name="redownload">फिर से डाउनलोड करें</string>
     <string name="in_queue">क़तार में</string>
     <string name="clear_cancelled">रद्द को साफ करें</string>
@@ -455,7 +453,6 @@
     <string name="grid">ग्रिड</string>
     <string name="use_only_po_token">केवल पीओ टोकन का उपयोग करें (प्लेयर क्लाइंट को अनदेखा करें)</string>
     <string name="cache_directory">कैश फ़ोल्डर</string>
-    <string name="cache_directory_warning">कैश फ़ोल्डर को बदलने से अप्रत्याशित समस्याएँ उत्पन्न हो सकती हैं। यदि ऐप कॉन्फ़िगर किए गए पथ पर लिखने में असमर्थ है, तो यह डिफ़ॉल्ट आंतरिक कैश निर्देशिका का उपयोग करेगा।</string>
     <string name="app_icon_change">आइकन बदल सकता है और एप्लिकेशन बंद हो जाएगा।</string>
     <string name="use_format_sorting">प्रारूप महत्व क्रम का उपयोग करें</string>
     <string name="use_code_highlighter">कोड कलर हाइलाइटर का उपयोग करें</string>

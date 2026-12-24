@@ -100,8 +100,6 @@
     <string name="worst_quality">Худшее качество</string>
     <string name="best_quality">Лучшее качество</string>
     <string name="error_updating_formats">Ошибка обновления форматов!</string>
-    <string name="access_all_directories">Разрешить доступ ко всем каталогам</string>
-    <string name="access_all_directories_summary">Пусть приложение загружает в каталоги, которые по умолчанию ограничены</string>
     <string name="redownload">Повторить загрузку</string>
     <string name="in_queue">В очереди</string>
     <string name="clear_cancelled">Очистить отменённые</string>
@@ -451,7 +449,6 @@
     <string name="grid">Сетка</string>
     <string name="cache_directory">Папка кэша</string>
     <string name="use_only_po_token">Использовать только PO token (игнорировать клиент плеера)</string>
-    <string name="cache_directory_warning">Изменение папки кэша может привести к непредвиденным проблемам. Если приложению не удаётся записать данные в указанный путь, оно будет использовать внутренний каталог кэша по умолчанию</string>
     <string name="retry_missing_downloads_desc">Повторно загружать элементы, отсутствующие в истории загрузок</string>
     <string name="reset_processed_links_desc">Повторно загрузить все элементы снова</string>
     <string name="use_code_highlighter">Использовать цветовой индикатор кода</string>

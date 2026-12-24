@@ -139,7 +139,6 @@
     <string name="confirm_delete_logs_desc">Borrar toda la lista de registros de forma permanente.</string>
     <string name="selected">Seleccionado</string>
     <string name="all_items_selected">Todos los elementos seleccionados</string>
-    <string name="access_all_directories">Permitir el acceso a todos los directorios</string>
     <string name="split_by_chapters">Dividido por capítulos</string>
     <string name="items_imported">Elementos importados</string>
     <string name="help_translate">Ayuda a traducir</string>
@@ -160,7 +159,6 @@
     <string name="update_template">Actualizar la plantilla</string>
     <string name="create">Crear</string>
     <string name="preferred_download_type">Tipo de descarga preferido</string>
-    <string name="access_all_directories_summary">Permitir que la aplicación se descargue en directorios restringidos por defecto</string>
     <string name="help_translate_summary">Traduce esta aplicación a tu idioma con Weblate</string>
     <string name="cache_cleared">Archivos temporales borrados</string>
     <string name="copy_log">Copiar el registro</string>
@@ -439,7 +437,6 @@
     <string name="player_client">Cliente reproductor</string>
     <string name="layout">Layout</string>
     <string name="list">Lista</string>
-    <string name="cache_directory_warning">Cambiar la carpeta caché podría causar incidencias inesperadas. Si la aplicación no puede escribir en la ruta configurada, recurrirá al directorio de caché interno predeterminado</string>
     <string name="prefer_container_over_codec_audio_summary">Con esto habilitado, se ignorará la preferencia de códec de audio preferido y solo cambiará el contenedor</string>
     <string name="sync_with_source_desc">Eliminar los elementos descargados si faltan en la fuente</string>
     <string name="live_stream">Transmisión en vivo</string>

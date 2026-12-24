@@ -99,7 +99,6 @@
     <string name="confirm_delete_logs_desc">Slett hele loggføringen for godt.</string>
     <string name="all_items_selected">Alle elementer valgt</string>
     <string name="redownload">Last ned igjen</string>
-    <string name="access_all_directories">Innvilg tilgang til mapper.</string>
     <string name="cache_cleared">Midlertidige filer tømt</string>
     <string name="clear_temporary_files_summary">Slett hurtiglagrede filer fra krasjet/feilaktige/kansellerte nedlastinger</string>
     <string name="file_size">Filstørrelse</string>
@@ -127,7 +126,6 @@
     <string name="in_queue">I kø</string>
     <string name="cancelled">Kansellert</string>
     <string name="errored">Feilaktig</string>
-    <string name="access_all_directories_summary">La programmet laste ned på mapper som er begrenset som forvalg.</string>
     <string name="clear_cancelled">Tøm kansellerte</string>
     <string name="clear_errored">Tøm feilaktige</string>
     <string name="shortcuts_desc">Bruk vanlige kommandoer til opprettelse av maler</string>

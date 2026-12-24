@@ -208,7 +208,6 @@
     <string name="save_for_later">پاشەکەوتکردنی داگرتن دەخەیتە دواتر؟</string>
     <string name="app">بەرنامە</string>
     <string name="url">بەستەر</string>
-    <string name="access_all_directories">ڕێپێدانی چوونە ژورەوە بۆ هەموو ڕێبەرەکان</string>
     <string name="monochrome">ڕەش و سپی</string>
     <string name="format_id">فۆڕماتی ID</string>
     <string name="move_temporary_files_summary">فایلە خەزنکراوەکان بگوێزەرەوە بۆ فۆڵدەری داگرتنەکان</string>
@@ -298,7 +297,6 @@
     <string name="remove_audio">لابردنی دەنگ</string>
     <string name="system">سیستەم</string>
     <string name="buffer_size">قەبارەی بەربەست</string>
-    <string name="access_all_directories_summary">با بەرنامەکە لەسەر ئەو پێڕستەکان دابەزێت کە بە شێوازی پێشوەختە سنووردار کراون</string>
     <string name="restrict_filenames">سنووردارکردنی ناوی پەڕگەکان</string>
     <string name="source">سەرچاوە</string>
     <string name="share">هاوبەشکردن</string>
@@ -483,7 +481,6 @@
     <string name="no_check_certificates">پشتگوێخستنی پشتڕاستکردنەوەی بڕوانامەی HTTPS</string>
     <string name="prefer_container_over_codec_audio">بۆ دابەزاندنی دەنگ، کۆنتەینەر بەسەر کۆدێکدا پێش بخە.</string>
     <string name="prefer_container_over_codec_audio_summary">بە چالاککردنی ئەمە، پێشینەی کۆدێکی دەنگیی خوازراو پشتگوێ دەخرێت و تەنها کۆنتەینەرەکە دەگۆڕێت.</string>
-    <string name="cache_directory_warning">گۆڕینی فۆڵدەری کاش لەوانەیە ببێتە هۆی کێشەی چاوەڕواننەکراو. ئەگەر بەرنامەکە نەتوانێت بنووسێت بۆ ڕێڕەوە دیاریکراوەکە، ئەوا پەنا دەباتە بەر دایرێکتۆری کاشی ناوەکیی بنەڕەتی.</string>
     <string name="use_format_sorting">ڕێکخستنی گرنگی فۆرمات بەکاربهێنە</string>
     <string name="use_code_highlighter">کۆدی ڕەنگی جیاکەرەوە بەکاربهێنە</string>
     <string name="reset_preferences_in_screen">سەرلەنوێکردنەوەی هەموو هەڵبژاردەکان لەم شاشەیەدا</string>

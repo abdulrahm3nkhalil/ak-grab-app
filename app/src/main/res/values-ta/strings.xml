@@ -94,7 +94,6 @@
     <string name="select">தேர்ந்தெடு</string>
     <string name="selected">தேர்ந்தெடுக்கப்பட்டது</string>
     <string name="all_items_selected">அனைத்து பொருட்களும் தேர்ந்தெடுக்கப்பட்டது</string>
-    <string name="access_all_directories_summary">இயல்பாகவே தடைசெய்யப்பட்ட கோப்பகங்களில் பயன்பாட்டைப் பதிவிறக்க அனுமதி</string>
     <string name="clear_cancelled">அழி கைவிப்பட்டது</string>
     <string name="clear_errored">அழி பிழையாது</string>
     <string name="split_by_chapters">அத்தியாயங்கள் மூலம் பிரி</string>
@@ -291,7 +290,6 @@
     <string name="couldnt_parse_file">கோப்பை அலச முடியவில்லை</string>
     <string name="terminal">முனையத்தில்</string>
     <string name="couldnt_find_apk">பொருத்தமான பயன்பாட்டைக் கண்டுபிடிக்க முடியவில்லை</string>
-    <string name="access_all_directories">அனைத்து கோப்பகங்களுக்கும் அணுகலை அனுமதி</string>
     <string name="saved">சேமிக்கப்பட்டது</string>
     <string name="audio_only_item">இந்த உருப்படியில் இசை வடிவங்கள் மட்டுமே உள்ளன</string>
     <string name="scroll_down">கீழே உருட்டவும்</string>
@@ -454,7 +452,6 @@
     <string name="grid">வலைவாய்</string>
     <string name="cache_directory">கேச் கோப்புறை</string>
     <string name="use_only_po_token">PO கிள்ளாக்கை மட்டும் பயன்படுத்தவும் (பிளேயர் கிளையண்டை புறக்கணிக்கவும்)</string>
-    <string name="cache_directory_warning">கேச் கோப்புறையை மாற்றுவது எதிர்பாராத சிக்கல்களை ஏற்படுத்தக்கூடும். பயன்பாடு உள்ளமைக்கப்பட்ட பாதைக்கு எழுத முடியாவிட்டால், அது இயல்புநிலை உள் கேச் கோப்பகத்தை நாடும்</string>
     <string name="reset_preferences_in_screen">இந்த திரையில் உள்ள அனைத்து விருப்பங்களையும் மீட்டமைக்கவும்</string>
     <string name="backup_path">காப்பு பாதை</string>
     <string name="automatic_backup_summary">பயன்பாட்டின் புதிய பதிப்பு காணப்படும்போது தானாகவே எல்லாவற்றையும் காப்புப் பிரதி எடுக்கவும்</string>

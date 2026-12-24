@@ -140,7 +140,6 @@
     <string name="select">Selecionar</string>
     <string name="selected">Selecionado</string>
     <string name="all_items_selected">Todos os itens selecionados</string>
-    <string name="access_all_directories">Permitir acesso a todos os diretórios</string>
     <string name="redownload">Baixar novamente</string>
     <string name="clear_errored">Limpar downloads com falhas</string>
     <string name="split_by_chapters">Dividir por capítulos</string>
@@ -215,7 +214,6 @@
     <string name="enable_mtime_summary">Definir cabeçalho HTTP \"Last-Modified\" com a hora da última modificação</string>
     <string name="preferred_download_type_summary">Guia padrão na qual o cartão de download será mostrado</string>
     <string name="confirm_delete_logs_desc">Toda a lista de logs será excluída.</string>
-    <string name="access_all_directories_summary">Permitir que o aplicativo faça downloads em diretórios restritos por padrão</string>
     <string name="freespace">Espaço livre</string>
     <string name="restrict_filenames_summary">Restringir nomes de arquivos apenas a caracteres ASCII e evite \"&amp;\" e espaços em nomes de arquivos</string>
     <string name="confirm_terminate">Interromper todos os downloads e forçar o fechamento do aplicativo</string>
@@ -454,7 +452,6 @@
     <string name="grid">Grade</string>
     <string name="use_only_po_token">Usar somente chave de acesso PO (ignorar cliente de reprodução)</string>
     <string name="cache_directory">Pasta de cache</string>
-    <string name="cache_directory_warning">Alterar a pasta de cache pode causar problemas inesperados. Se o aplicativo não puder salvar no caminho configurado, ele recorrerá ao diretório de cache interno padrão</string>
     <string name="app_icon_change">O ícone pode mudar e o aplicativo será fechado</string>
     <string name="use_format_sorting">Usar ordem preferencial de formato</string>
     <string name="reset_preferences_in_screen">Restaurar todas as preferências nessa tela</string>

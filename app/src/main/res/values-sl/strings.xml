@@ -193,8 +193,6 @@
     <string name="select">Izberi</string>
     <string name="selected">Izbrano</string>
     <string name="all_items_selected">Vsi elementi so izbrani</string>
-    <string name="access_all_directories">Dovoli dostop do vseh imenikov</string>
-    <string name="access_all_directories_summary">Dovoli aplikaciji prenos v imenike, ki so privzeto omejeni</string>
     <string name="redownload">Ponovni prenos</string>
     <string name="in_queue">V čakalni vrsti</string>
     <string name="clear_cancelled">Počisti preklicano</string>
@@ -431,7 +429,6 @@
     <string name="grid">Mreža</string>
     <string name="use_only_po_token">Uporabi samo PO žeton (ignoraraj odjemalca predvajalnika)</string>
     <string name="cache_directory">Mapa predpomnilnika</string>
-    <string name="cache_directory_warning">Spreminjanje mape predpomnilnika lahko povzroči nepričakovane težave. Če aplikacija ne more pisati v konfigurirano pot, se bo zatekla k privzetemu notranjemu imeniku predpomnilnika</string>
     <string name="app_icon_change">Ikona se lahko spremeni in aplikacija se zapre</string>
     <string name="use_format_sorting">Uporabi vrstni red pomembnosti formatov</string>
     <string name="use_code_highlighter">Uporabi barvno označevanje kode</string>

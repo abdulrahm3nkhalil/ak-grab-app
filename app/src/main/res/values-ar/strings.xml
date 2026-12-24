@@ -161,8 +161,6 @@
     <string name="select">اختيار</string>
     <string name="selected">المحددة</string>
     <string name="all_items_selected">تم تحديد كل العناصر</string>
-    <string name="access_all_directories">السماح بالوصول إلى كل المجلدات</string>
-    <string name="access_all_directories_summary">السماح بتنزيل التطبيق على المجلدات المقيدة إفتراضيًا</string>
     <string name="redownload">إعادة التنزيل</string>
     <string name="in_queue">المنتظِرة</string>
     <string name="clear_cancelled">مسح الملغاة</string>
@@ -451,7 +449,6 @@
     <string name="list">قائمة</string>
     <string name="player_client_summary">عملاء مشغّل اليوتيوب و رمز PO</string>
     <string name="cache_directory">مجلد الذاكرة المؤقتة</string>
-    <string name="cache_directory_warning">قد يؤدي تغيير مجلد الذاكرة المؤقتة إلى حدوث مشكلات غير متوقعة. إذا لم يتمكن التطبيق من الكتابة إلى المسار المحدد، فسوف يلجأ إلى الدليل الافتراضي للذاكرة المؤقتة الداخلية</string>
     <string name="use_only_po_token">استخدم رمز PO فقط (تجاهل المشغل العميل)</string>
     <string name="retry_missing_downloads_desc">أعد تنزيل العناصر الغير موجودة في تاريخ التنزيل</string>
     <string name="reset_processed_links_desc">أعد تنزيل جميع العناصر مرة أخرى</string>

@@ -194,7 +194,6 @@
     <string name="export_from_clipboard">پیست کردن به کلیپ بورد</string>
     <string name="select">انتخاب</string>
     <string name="selected">انتخاب شده</string>
-    <string name="access_all_directories_summary">به برنامه اجازه دانلود در پوشه های ممنوعه‌ پیش‌فرض را بدهید</string>
     <string name="redownload">دانلود مجدد</string>
     <string name="in_queue">در صف</string>
     <string name="clear_errored">پاک‌سازی ارور ها</string>
@@ -261,7 +260,6 @@
     <string name="select_sponsorblock_filtering">انتخاب فیلتر اسپانسر بلاک</string>
     <string name="enable_mtime_summary">تنظیم آخرین هدر اصلاح‌شده‌ی HTTP به عنوان آخرین تاریخ اصلاح‌</string>
     <string name="confirm_delete_logs_desc">حذف همیشگی کل لیست لاگ</string>
-    <string name="access_all_directories">اجازه دسترسی به تمام پوشه ها</string>
     <string name="clear_cancelled">پاک‌سازی لغو شد</string>
     <string name="help_translate_summary">این برنامه را با weblate به زبان خودتان ترجمه کنید</string>
     <string name="cache_cleared">فایل‌های موقت پاک شدند</string>
@@ -355,7 +353,6 @@
     <string name="save_auto_subs">ذخیرهٔ زیرنویس‌های خودکار</string>
     <string name="cut_unsupported">برش برای این کالا موجود نیست</string>
     <string name="select_between_desc">محدوده موارد قابل انتخاب را مشخص کنید</string>
-    <string name="cache_directory_warning">تغییر پوشه کش ممکن است باعث مشکلات غیرمنتظره‌ای شود. اگر برنامه نتواند در مسیر پیکربندی‌شده بنو یسد، به پوشه کش داخلی پیش‌فرض متوسل می‌شود.</string>
     <string name="sync_with_source_desc">اگر موارد دانلود شده در منبع وجود ندارند، آنها را حذف کنید</string>
     <string name="queue">صف</string>
     <string name="reset">تنظیم مجدد</string>

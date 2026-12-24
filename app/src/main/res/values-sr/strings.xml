@@ -147,7 +147,6 @@
     <string name="save_for_later">Сачувати преузимање за касније?</string>
     <string name="update_app_summary">Обавештење о новим верзијама при отварању апликације. Подаци су извучени из званичног GitHub репозиторијума</string>
     <string name="url">URL адреса</string>
-    <string name="access_all_directories">Дозволи приступ свим фолдерима</string>
     <string name="monochrome">Монохром</string>
     <string name="format_id">ID формата</string>
     <string name="move_temporary_files_summary">Преместите кеширане фајлове у фолдер за преузимања</string>
@@ -279,7 +278,6 @@
     <string name="command">Команда</string>
     <string name="remove_audio">Уклони аудио снимак</string>
     <string name="system">Системски</string>
-    <string name="access_all_directories_summary">Дозволите апликацији преузимање у фолдерима који су подразумевано ограничени</string>
     <string name="restrict_filenames">Ограничи називе фајлова</string>
     <string name="share">Дели</string>
     <string name="import_from_clipboard">Увези из привремене меморије</string>
@@ -452,7 +450,6 @@
     <string name="grid">Мрежа</string>
     <string name="use_only_po_token">Користи само токен PO (занемаривање клијента плејера)</string>
     <string name="cache_directory">Фолдер кеш меморије</string>
-    <string name="cache_directory_warning">Промена фолдера кеша може изазвати неочекиване проблеме. Ако апликација не може да пише на конфигурисану путању, прибећи ће подразумеваном интерном директоријуму кеша</string>
     <string name="retry_missing_downloads_desc">Поново преузмите предмете који нису присутни у историји преузимања</string>
     <string name="reset_processed_links_desc">Поново преузмите све предмете</string>
     <string name="sync_with_source_desc">Избришите преузете предмете ако недостају у извору</string>

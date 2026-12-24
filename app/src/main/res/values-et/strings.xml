@@ -150,8 +150,6 @@
     <string name="select">Vali</string>
     <string name="selected">Valitud</string>
     <string name="all_items_selected">Kõik elemendid valitud</string>
-    <string name="access_all_directories">Luba juurdepääs kõigile kataloogidele</string>
-    <string name="access_all_directories_summary">Lase rakendusel alla laadida kataloogidesse, mis on vaikimisi piiratud</string>
     <string name="redownload">Lae uuesti alla</string>
     <string name="in_queue">Järjekorras</string>
     <string name="clear_cancelled">Tühjendus tühistatud</string>

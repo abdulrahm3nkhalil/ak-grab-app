@@ -146,7 +146,6 @@
     <string name="preferred_download_type">Бажаний тип завантаження</string>
     <string name="copy_log">Копіювати журнал</string>
     <string name="create_shortcut">Створити ярлик</string>
-    <string name="access_all_directories">Дозволити доступ до всіх каталогів</string>
     <string name="preferred_download_type_summary">Вкладка за замовчуванням, на якій відкриється картка завантаження</string>
     <string name="confirm_delete_logs_desc">Видалити весь список журналів назавжди.</string>
     <string name="select">Вибрати</string>
@@ -154,7 +153,6 @@
     <string name="redownload">Повторне завантаження</string>
     <string name="restrict_filenames_summary">Обмежте імена файлів лише символами ASCII та уникайте символів \"&amp;\" і пробілів в іменах файлів</string>
     <string name="selected">Вибрано</string>
-    <string name="access_all_directories_summary">Нехай додаток завантажує в каталоги, які за умовчанням обмежені</string>
     <string name="download_rescheduled_to">Завантаження перенесено до:</string>
     <string name="file_size">Розмір файлу</string>
     <string name="clear_temporary_files">Очистити теку кешу</string>
@@ -450,7 +448,6 @@
     <string name="grid">Сітка</string>
     <string name="player_client_summary">YouTube Клієнт програвача та PO Token</string>
     <string name="cache_directory">Тека кешу</string>
-    <string name="cache_directory_warning">Зміна теки кешу може спричинити неочікувані проблеми. Якщо застосунок не може записувати дані за налаштованим шляхом, вона звернеться до внутрішнього каталогу кешу за замовчуванням</string>
     <string name="use_only_po_token">Використовувати лише PO token (ігнорувати клієнт програвача)</string>
     <string name="retry_missing_downloads_desc">Повторно завантажити елементи, яких немає в історії завантажень</string>
     <string name="reset_processed_links_desc">Повторно завантажити всі елементи знову</string>

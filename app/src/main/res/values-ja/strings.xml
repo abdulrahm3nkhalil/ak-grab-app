@@ -150,8 +150,6 @@
     <string name="create_shortcut">ショートカットを作成</string>
     <string name="error_restarting_download">ダウンロードの再開時にエラーが発生しました</string>
     <string name="all_items_selected">すべて選択</string>
-    <string name="access_all_directories">すべてのファイルへのアクセスを許可</string>
-    <string name="access_all_directories_summary">初期設定では制限されているディレクトリにダウンロード</string>
     <string name="in_queue">順番待ち</string>
     <string name="clear_cancelled">キャンセル済みの項目を消去</string>
     <string name="items_imported">インポートされました</string>
@@ -451,7 +449,6 @@
     <string name="live_from_start">ライブの最初から</string>
     <string name="wait_for_video">配信開始を待機</string>
     <string name="retry_missing_downloads_desc">ダウンロード履歴にない項目を再ダウンロード</string>
-    <string name="cache_directory_warning">キャッシュ用フォルダー変更すると、予期しない問題が起きることがあります。設定したパスに書き込めない場合、標準の内部キャッシュ用ディレクトリを使います</string>
     <string name="app_icon_change">アイコンを変更し、アプリを終了します</string>
     <string name="reset_processed_links_desc">すべての項目を再ダウロード</string>
     <string name="sync_with_source_desc">ダウンロードした項目が監視先から消えたら削除</string>

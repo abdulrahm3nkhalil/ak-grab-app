@@ -146,11 +146,9 @@
     <string name="preferred_download_type_summary">Yükləmə kartı açılacaq standart panel</string>
     <string name="confirm_delete_logs_desc">Bütün jurnal siyahısın həmişəlik sil.</string>
     <string name="selected">Seçildi</string>
-    <string name="access_all_directories">Bütün kataloqlara girişə icazə ver</string>
     <string name="redownload">Təkrar yüklə</string>
     <string name="in_queue">Növbədə</string>
     <string name="clear_cancelled">Ləğv ediləni təmizlə</string>
-    <string name="access_all_directories_summary">Tətbiqə standart olaraq məhdudlaşdırılan qovluqlarda yükləməyə icazə ver</string>
     <string name="adjust_audio">Səsi tənzimlə</string>
     <string name="log_downloads">Yükləmələr jurnalı</string>
     <string name="restart">Yenidən başlat</string>
@@ -452,7 +450,6 @@
     <string name="grid">Şəbəkə</string>
     <string name="use_only_po_token">Yalnız PO Token istifadə et (oynadıcı client-ə məhəl qoyma)</string>
     <string name="cache_directory">Qalıq qovluğu</string>
-    <string name="cache_directory_warning">Qalıq qovluğun dəyişdirmək gözlənilməz problemlərə səbəb ola bilər. Tətbiq qurulan yola yaza bilmirsə, o, standart daxili qalıq qovluğuna girəcəkdir</string>
     <string name="retry_missing_downloads_desc">Yükləmə tarixçəsində olmayan elementləri təkrar yüklə</string>
     <string name="reset_processed_links_desc">Bütün elementləri təkrar yüklə</string>
     <string name="sync_with_source_desc">Mənbədə yoxdurlarsa, yüklənilən elementləri sil</string>

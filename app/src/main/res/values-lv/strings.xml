@@ -108,8 +108,6 @@
     <string name="error_restarting_download">Kļūda, mēģinot restartēt lejupielādi</string>
     <string name="preferred_download_type">Vēlamais Lejupielādes Veids</string>
     <string name="confirm_delete_logs_desc">Neatgriezeniski dzēst visu žurnālu sarakstu.</string>
-    <string name="access_all_directories">Atļaut piekļuvi visiem direktorijiem</string>
-    <string name="access_all_directories_summary">Ļaut lietotnei lejupielādēt no direktorijiem, kas pēc noklusējuma ir ierobežoti</string>
     <string name="redownload">Atkārtoti Lejupielādēt</string>
     <string name="in_queue">Rindā</string>
     <string name="clear_cancelled">Notīrīt Atceltos</string>

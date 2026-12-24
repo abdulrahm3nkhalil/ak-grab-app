@@ -167,8 +167,6 @@
     <string name="dont_ask_again">Nicht nochmal fragen</string>
     <string name="end">Ende</string>
     <string name="start">Start</string>
-    <string name="access_all_directories">Zugriff auf alle Verzeichnisse zulassen</string>
-    <string name="access_all_directories_summary">Lass die Anwendung in Verzeichnisse herunterladen, die standardmäßig eingeschränkt sind</string>
     <string name="redownload">Erneut herunterladen</string>
     <string name="clear_temporary_files">Temporäre Dateien löschen</string>
     <string name="download_rescheduled_to">Download verschoben auf:</string>
@@ -464,7 +462,6 @@
     <string name="data_fetching_extra_command_summary">Befehlsvorlagen für den Datenabruf als zusätzliche Befehle aktivieren</string>
     <string name="disable_write_info_json_summary">Bei jedem Neustart oder jeder Fortsetzung des Downloads lädt yt-dlp die JSON-Daten erneut von den Servern herunter (nicht empfohlen)</string>
     <string name="prefer_container_over_codec_audio_summary">Wenn aktiviert, wird die bevorzugte Audio-Codec-Einstellung ignoriert und nur der Container geändert</string>
-    <string name="cache_directory_warning">Das Ändern des Cache-Ordners kann zu unerwarteten Problemen führen. Falls die App nicht in den konfigurierten Pfad schreiben kann, wird auf das interne Standard-Cache-Verzeichnis zurückgegriffen</string>
     <string name="generate_potokens">PO-Token generieren</string>
     <string name="regenerate">Neu generieren</string>
     <string name="generate_potokens_warning">Wenn dies aktiviert ist, musst du Cookies deaktivieren</string>

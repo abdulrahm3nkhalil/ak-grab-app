@@ -272,8 +272,6 @@
     <string name="preferred_download_type">ประเภทการดาวน์โหลดที่ต้องการ</string>
     <string name="confirm_delete_logs_desc">ลบรายการบันทึกทั้งหมดอย่างถาวร</string>
     <string name="all_items_selected">รายการทั้งหมดที่เลือก</string>
-    <string name="access_all_directories">อนุญาตให้เข้าถึงไดเร็กทอรีทั้งหมด</string>
-    <string name="access_all_directories_summary">ให้แอปดาวน์โหลดในไดเร็กทอรีที่ถูกจำกัดตามค่าเริ่มต้น</string>
     <string name="in_queue">อยู่ในคิว</string>
     <string name="add_chapters_summary">ทำเครื่องหมายส่วน YouTube / SponsorBlock เป็นตอนสำหรับวิดีโอ</string>
     <string name="cache_first_summary">ไฟล์แคชจะดาวน์โหลดลงที่จัดเก็บภายใน จากนั้นจึงจะย้ายไปยังไดเรกทอรีที่คุณเลือก ใช้นี้เมื่อคุณไม่สามารถลงที่จัดเก็บโดยตรง</string>
@@ -457,7 +455,6 @@
     <string name="grid">กริด</string>
     <string name="use_only_po_token">ใช้โทเค็น PO เท่านั้น (ไม่ต้องสนใจไคลเอนต์ของตัวเล่น)</string>
     <string name="cache_directory">โฟลเดอร์แคช</string>
-    <string name="cache_directory_warning">การเปลี่ยนโฟลเดอร์แคชอาจทำให้เกิดปัญหาที่ไม่คาดคิด หากแอปเขียนลงในเส้นทางที่กำหนดค่าไว้ไม่ำด้ แอปก็จะใช้ไดเรกทอรีแคชภายในเริ่มต้นแทน</string>
     <string name="app_icon_change">ไอคอนอาจจะเปลี่ยนแปลงได้และแอปจะปิดลงเอง</string>
     <string name="use_format_sorting">ใช้รายการในการเรียงลำดับความสำคัญของฟอร์แมต</string>
     <string name="use_code_highlighter">ใช้โค้ดสีในการไฮไลต์</string>

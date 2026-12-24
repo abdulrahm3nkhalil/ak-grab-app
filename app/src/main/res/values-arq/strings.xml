@@ -151,8 +151,6 @@
     <string name="select">اختيار</string>
     <string name="selected">تم الاختيار</string>
     <string name="all_items_selected">تم اختيار جميع العناصر</string>
-    <string name="access_all_directories">السماح بالوصول إلى جميع المجلدات</string>
-    <string name="access_all_directories_summary">خلي التطبيق ينزل في المجلدات المحظورة افتراضياً</string>
     <string name="redownload">إعادة تنزيل</string>
     <string name="in_queue">في قائمة الانتظار</string>
     <string name="clear_cancelled">مسح التحميلات الملغاة</string>
@@ -386,7 +384,6 @@
     <string name="grid">شبكة</string>
     <string name="use_only_po_token">أخدم بتوكن PO برك (تجاهل عميل المشغّل)</string>
     <string name="cache_directory">ملف التخزين المؤقت</string>
-    <string name="cache_directory_warning">تغيير المجلد تاع التخزين المؤقت بلاك يدير مشاكل مش متوقعة، إذا ماقدرش التطبيق يكتب في المسار المحدد، راه يرجع للمجلد تاع التخزين المؤقت الافتراضي</string>
     <string name="app_icon_change">بلاك تتغير الأيقونة وراح يتغلق التطبيق</string>
     <string name="use_format_sorting">استخدام ترتيب أولوية الصيغة</string>
     <string name="use_code_highlighter">استخدام تمييز ألوان الكود</string>

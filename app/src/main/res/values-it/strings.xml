@@ -234,8 +234,6 @@
     <string name="error_updating_formats">Errore durante l\'aggiornamento dei formati!</string>
     <string name="defaultValue">Predefinito</string>
     <string name="update_formats">Aggiorna formati</string>
-    <string name="access_all_directories">Consenti l\'accesso a tutte le directory</string>
-    <string name="access_all_directories_summary">Consenti il download dell\'app nelle directory limitate per impostazione predefinita</string>
     <string name="in_queue">In coda</string>
     <string name="download_over_metered_networks_summary">Scarica utilizzando qualsiasi tipo di rete. Altrimenti attende rete illimitata</string>
     <string name="video_recommendations_summary">Ottieni i video consigliati sulla schermata principale</string>
@@ -435,7 +433,6 @@
     <string name="sync_with_source_desc">Elimina elementi scaricati se non sono presenti nella sorgente</string>
     <string name="disable_write_info_json_summary">Ogni volta che riavvii / riprendi il download, yt-dlp scaricherà nuovamente i dati json dai server (sconsigliato)</string>
     <string name="grid">Griglia</string>
-    <string name="cache_directory_warning">Cambiare la cartella della cache potrebbe provocare malfunzionamenti. Se l\'app non può scrivere nel percorso configurato, utilizzerà il percorso della cartella della cache predefinito</string>
     <string name="no_check_certificates">Sopprimi la validazione del certificato HTTPS</string>
     <string name="disable_write_info_json">Disattiva la scrittura del file .info.json</string>
     <string name="ytdlp_watch_later">Guarda più tardi di YouTube yt-dlp (richiede cookie)</string>

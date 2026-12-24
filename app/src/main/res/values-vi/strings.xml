@@ -147,10 +147,8 @@
     <string name="select">Chọn</string>
     <string name="selected">Đã chọn</string>
     <string name="all_items_selected">Tất cả các mục được chọn</string>
-    <string name="access_all_directories_summary">Cho phép ứng dụng lưu tệp vào các thư mục bị hạn chế theo mặc định</string>
     <string name="in_queue">Hàng chờ</string>
     <string name="clear_cancelled">Xoá các mục đã huỷ</string>
-    <string name="access_all_directories">Cho phép truy cập vào mọi thư mục</string>
     <string name="clear_errored">Xoá các mục bị lỗi</string>
     <string name="split_by_chapters">Chia theo chương</string>
     <string name="update">Cập nhật</string>
@@ -450,7 +448,6 @@
     <string name="list">Danh sách</string>
     <string name="grid">Lưới</string>
     <string name="player_client">Trình phát máy khách</string>
-    <string name="cache_directory_warning">Thay đổi thư mục lưu bộ nhớ đệm có thể gây ra lỗi. Nếu ứng dụng không thể ghi vào đường dẫn đã cấu hình, nó sẽ sử dụng lại thư mục lưu bộ nhớ đệm mặc định</string>
     <string name="use_code_highlighter">Dùng trình tô màu</string>
     <string name="reset_preferences_in_screen">Đặt lại tất cả các tùy chọn trong màn hình này</string>
     <string name="automatic_backup">Tự động sao lưu</string>

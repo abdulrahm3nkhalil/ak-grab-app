@@ -116,7 +116,6 @@
     <string name="select">Избор</string>
     <string name="selected">Избран</string>
     <string name="all_items_selected">Всички избрани елементи</string>
-    <string name="access_all_directories">Разрешение за достъп до всички директории</string>
     <string name="help_translate">Помощ с превода</string>
     <string name="restart">Презареждане</string>
     <string name="download_rescheduled_to">Изтеглянето е отложено до:</string>
@@ -347,7 +346,6 @@
     <string name="command_download_notification_channel_description">Известие, показващо напредъка на изтеглянето с помощта на команда yt-dlp</string>
     <string name="enable_mtime">Активиране на mtime</string>
     <string name="update_formats">Актуализиране на формати</string>
-    <string name="access_all_directories_summary">Разрешете приложението да се изтегля файлове в папки, които са ограничени по подразбиране</string>
     <string name="redownload">Изтеглете отново</string>
     <string name="in_queue">На опашка</string>
     <string name="clear_cancelled">Изчистване на отменените</string>
@@ -451,7 +449,6 @@
     <string name="player_client">Плеър Клиент</string>
     <string name="retry_missing_downloads_desc">Изтеглете повторно елементите, които не са в хронологията на изтегляния</string>
     <string name="use_format_sorting">Използванен на формат подреждане по важност</string>
-    <string name="cache_directory_warning">Промяната на папката на кеша може да причини неочаквани проблеми. Ако приложението не може да пише в конфигурирания път, то ще прибегне до директорията на вътрешния кеш по подразбиране</string>
     <string name="cache_directory">Папка кеш</string>
     <string name="app_icon_change">Иконата може да се промени и приложението ще се затвори</string>
     <string name="list">Списък</string>

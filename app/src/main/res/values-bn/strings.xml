@@ -113,7 +113,6 @@
     <string name="update_template">টেমপ্লেট আপডেট করুন</string>
     <string name="select">নির্বাচন করুন</string>
     <string name="download_rescheduled_to">ডাউনলোড সূচি পুনঃনির্ধারিত হলো:</string>
-    <string name="access_all_directories_summary">ডিফল্টরূপে সীমাবদ্ধ ডিরেক্টরিগুলিতে অ্যাপটিকে ডাউনলোড করতে দিন</string>
     <string name="split_by_chapters">অধ্যায় দ্বারা বিভক্ত করুন</string>
     <string name="help_translate_summary">Weblate ব্যবহার করে আপনার ভাষায় এই অ্যাপটি অনুবাদ করুন</string>
     <string name="restart">আবার শুরু করুন</string>
@@ -157,7 +156,6 @@
     <string name="confirm_delete_logs_desc">সম্পূর্ণ লগ তালিকা স্থায়ীভাবে মুছুন।</string>
     <string name="selected">নির্বাচন করা</string>
     <string name="all_items_selected">সমস্ত আইটেম নির্বাচিত</string>
-    <string name="access_all_directories">সমস্ত ডিরেক্টরিতে অ্যাক্সেসের অনুমতি দিন</string>
     <string name="redownload">পুনরায় ডাউনলোড করুন</string>
     <string name="in_queue">সিরিয়ালি আছে</string>
     <string name="clear_cancelled">বাতিলগুলো সাফ করুন</string>

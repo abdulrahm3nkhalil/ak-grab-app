@@ -220,8 +220,6 @@
     <string name="download_queue">下載佇列</string>
     <string name="confirm_delete_logs_desc">永久刪除整個日誌清單。</string>
     <string name="preferred_download_type_summary">預設的下載卡片將開啟至</string>
-    <string name="access_all_directories">允許訪問所有目錄</string>
-    <string name="access_all_directories_summary">讓應用程式在預設限制的目錄上進行下載</string>
     <string name="clear_temporary_files">清除快取資料夾</string>
     <string name="split_by_chapters">依章節分割</string>
     <string name="confirm_delete_cookies_desc">永久刪除所有 Cookies</string>
@@ -452,7 +450,6 @@
     <string name="list">清單</string>
     <string name="sync_with_source_desc">若來源中缺少已下載的項目，則將其刪除</string>
     <string name="use_only_po_token">僅使用 PO Token（忽略 Player Client）</string>
-    <string name="cache_directory_warning">變更快取資料夾可能會導致其他問題。如果應用程式無法寫入配置的路徑，它將回退到預設的內部快取資料夾</string>
     <string name="retry_missing_downloads_desc">重新下載未存在於下載歷史中的項目</string>
     <string name="reset_processed_links_desc">重新下載所有項目</string>
     <string name="cache_directory">快取資料夾</string>
