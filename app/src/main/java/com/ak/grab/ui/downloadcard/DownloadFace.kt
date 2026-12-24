@@ -89,6 +89,7 @@ object DownloadFace {
         // a quality the link cannot produce is dropped instead of sitting there pretending, and
         // anything above the ladder is added.
         sectionHeader(context, container, context.getString(R.string.ak_group_video))
+        sectionSubtitle(context, container, "Video with audio")
         addLadder(
             context,
             inflater,
@@ -199,6 +200,20 @@ object DownloadFace {
             }
             container.addView(line)
         }
+    }
+
+    /** A quiet line under a section label, the same muted face the rows use for their meta. */
+    private fun sectionSubtitle(context: Context, container: LinearLayout, text: String) {
+        val line = TextView(context).apply {
+            this.text = text
+            setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.ak_dim))
+            textSize = 10f
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = (7 * context.resources.displayMetrics.density).toInt() }
+        }
+        container.addView(line)
     }
 
     private fun sectionHeader(context: Context, container: LinearLayout, text: String) {
