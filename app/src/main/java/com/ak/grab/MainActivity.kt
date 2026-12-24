@@ -419,7 +419,6 @@ class MainActivity : BaseActivity() {
         super.onResume()
         // a permission ask is only ever shown after the thing that needs it happened
         PermissionPrompts.flush(this)
-        super.onResume()
         //incognito header
         val incognitoHeader = findViewById<TextView>(R.id.incognito_header)
         if (preferences.getBoolean("incognito", false)){

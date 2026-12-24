@@ -138,9 +138,15 @@ adb shell am start -n "$PKG/.ui.more.terminal.TerminalActivity" >/dev/null 2>&1 
   || fail "could not open the terminal activity"
 sleep 8
 shot 05-terminal
+# the command line has to be focused before it accepts typed text
+SIZE2=$(adb shell wm size | tr -d '\r' | awk -F' ' '{print $3}')
+W2=${SIZE2%x*}
+H2=${SIZE2#*x}
+adb shell input tap $(( W2 / 2 )) $(( H2 * 45 / 100 ))
+sleep 2
 adb shell input text "yt-dlp%--version"
 adb shell input keyevent 66
-sleep 12
+sleep 25
 shot 06-terminal-version
 
 echo "== asserting the engine answered"

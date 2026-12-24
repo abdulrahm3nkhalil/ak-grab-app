@@ -133,7 +133,9 @@ class App : Application() {
             val mapped = FileUtil.sanitizeDestination(stored, fallback)
             if (stored != mapped) {
                 editor.putString(key, mapped)
-                changed = true
+                // only a folder the user actually had counts as moved: an empty preference is
+                // just a fresh install, and telling a new user their downloads moved is a lie
+                if (stored.isNotBlank()) changed = true
             }
             // keep the display helpers honest about what is stored
             if (mapped != FileUtil.getDestination(this, type)) changed = true

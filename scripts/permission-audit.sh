@@ -117,13 +117,11 @@ PY
   note "$(basename "$f"): $ROWS"
 done
 
-echo "== write probe: can the app write into public Downloads with no permission"
-PUB=$(adb shell "run-as $PKG sh -c 'echo probe > /sdcard/Download/akgrab-probe.txt 2>&1; echo exit=\$?'" 2>&1 | tr -d '\r')
-note "public Downloads write -> $PUB"
-
-echo "== write probe: can the app write into its own app-scoped folder"
-APPW=$(adb shell "run-as $PKG sh -c 'mkdir -p /sdcard/Android/data/$PKG/files/probe 2>&1; echo probe > /sdcard/Android/data/$PKG/files/probe/p.txt 2>&1; cat /sdcard/Android/data/$PKG/files/probe/p.txt 2>&1; echo exit=\$?'" 2>&1 | tr -d '\r')
-note "app-scoped write -> $APPW"
+echo "== MediaStore before the download, as the system sees it"
+adb shell content query --uri content://media/external/downloads --projection _display_name:relative_path 2>/dev/null | tail -5 | tee -a "$NOTES" || true
+adb shell content query --uri content://media/external/video/media --projection _display_name:relative_path 2>/dev/null | tail -5 | tee -a "$NOTES" || true
+# note: a run-as shell does not carry the app's storage access on API 34, so a write probe from
+# outside the app proves nothing either way. The download below is the real probe.
 
 echo "== share panel over another app, with no overlay permission"
 adb shell am start -a android.settings.SETTINGS >/dev/null 2>&1
@@ -159,6 +157,10 @@ sleep 30
 shot 06-download-to-public
 dump ui-download-public
 adb shell ls -l /sdcard/Download/ > "$OUT/download-dir.txt" 2>&1 || true
+echo "--- MediaStore video items after the attempt:" | tee -a "$NOTES"
+adb shell content query --uri content://media/external/video/media --projection _display_name:relative_path 2>/dev/null | tail -5 | tee -a "$NOTES" || true
+echo "--- MediaStore downloads items after the attempt:" | tee -a "$NOTES"
+adb shell content query --uri content://media/external/downloads --projection _display_name:relative_path 2>/dev/null | tail -5 | tee -a "$NOTES" || true
 note "--- /sdcard/Download after the attempt:"
 cat "$OUT/download-dir.txt" >> "$NOTES" 2>/dev/null || true
 

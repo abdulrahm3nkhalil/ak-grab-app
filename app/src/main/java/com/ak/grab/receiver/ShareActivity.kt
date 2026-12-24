@@ -134,7 +134,8 @@ class ShareActivity : BaseActivity() {
     }
 
     private fun handleIntents(intent: Intent) {
-        askPermissions()
+        // the share panel opens without asking for anything: the notification ask belongs to
+        // the first download, not to the moment someone shares a link
 
         val navHostFragment = supportFragmentManager.findFragmentById(R.id.frame_layout) as NavHostFragment
         navController = navHostFragment.findNavController()
