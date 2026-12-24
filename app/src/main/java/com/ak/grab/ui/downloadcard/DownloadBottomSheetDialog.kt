@@ -750,13 +750,13 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
      * fetch brings a better one, and a meta line of duration and site.
      */
     private fun showHeader(item: ResultItem) {
-        title.text = item.title.ifBlank {
+        (title as? TextView)?.text = item.title.ifBlank {
             item.url.substringAfterLast('/').ifBlank { item.url }
         }
         val meta = listOf(item.duration, item.website)
             .filter { it.isNotBlank() }
             .joinToString(" \u00b7 ")
-        subtitle.text = meta.ifBlank { item.url }
+        (subtitle as? TextView)?.text = meta.ifBlank { item.url }
     }
 
     private fun buildFace() {
