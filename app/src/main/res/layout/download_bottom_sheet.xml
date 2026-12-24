@@ -137,11 +137,14 @@
 
         <!-- The face: what the item is, the three choices, and the way into everything else.
              The fields a person sets (name, folder, container) live behind More options, not here. -->
+        <!-- One content column: the sections below the header take the same 16dp the header does,
+             so every label, card and the button share one left and right edge. -->
         <LinearLayout
             android:id="@+id/face_sections"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
+            android:layout_marginHorizontal="16dp"
             android:layout_marginTop="6dp" />
 
         <LinearLayout
@@ -243,7 +246,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:paddingVertical="15dp"
-            android:layout_marginHorizontal="7dp"
+            android:layout_marginHorizontal="16dp"
             android:layout_marginTop="12dp"
             android:background="@drawable/bg_ak_cta"
             android:backgroundTint="@null"
