@@ -138,12 +138,40 @@ class UpdateUtil(var context: Context) {
 
                 val response = when(channel) {
                     "stable", "nightly", "master" -> {
+                        // AK Grab: an engine update can break downloads with nobody touching
+                        // the app, so keep the working binary and prove the new one runs on the
+                        // bundled Python before accepting it. The check is `yt-dlp --version`:
+                        // a runtime/engine mismatch fails at import time, which is exactly the
+                        // failure this guards against. On failure the old binary goes back.
+                        val engineBin = RuntimeManager.getInstance().ytdlpPath
+                        val engineBackup = engineBin?.let { File(it.parentFile, it.name + ".bak") }
+                        if (engineBin != null && engineBin.exists() && engineBackup != null) {
+                            runCatching { engineBin.copyTo(engineBackup, overwrite = true) }
+                        }
+
                         val res = RuntimeManager.getInstance().updateYTDL(context, channelMap[channel]!!)
                         if (res != RuntimeManager.UpdateStatus.DONE) {
                             YTDLPUpdateResponse(YTDLPUpdateStatus.ALREADY_UP_TO_DATE)
                         }else {
-                            val version = RuntimeManager.getInstance().version(context)
-                            YTDLPUpdateResponse(YTDLPUpdateStatus.DONE, "Updated yt-dlp to ${channel}@${version}")
+                            val healthy = runCatching {
+                                val v = RuntimeManager.getInstance().version(context)
+                                !v.isNullOrBlank() && v != "unknown"
+                            }.getOrDefault(false)
+
+                            if (!healthy) {
+                                val restored = engineBin != null && engineBackup != null &&
+                                        engineBackup.exists() &&
+                                        runCatching { engineBackup.copyTo(engineBin, overwrite = true) }.isSuccess
+                                YTDLPUpdateResponse(
+                                    YTDLPUpdateStatus.ERROR,
+                                    if (restored) "The engine update failed its check. Rolled back to the previous yt-dlp."
+                                    else "The engine update failed its check and there was no backup to restore."
+                                )
+                            } else {
+                                runCatching { engineBackup?.delete() }
+                                val version = RuntimeManager.getInstance().version(context)
+                                YTDLPUpdateResponse(YTDLPUpdateStatus.DONE, "Updated yt-dlp to ${channel}@${version}")
+                            }
                         }
                     }
                     else -> {
