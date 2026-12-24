@@ -25,6 +25,9 @@ jobs:
           echo "sdk: $SDK"
           ls "$SDK" || true
 
+      - name: Prepare local.properties
+        run: touch local.properties
+
       - name: Build debug APK for the emulator
         run: |
           chmod +x ./gradlew
