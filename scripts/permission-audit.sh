@@ -156,14 +156,29 @@ note "overlay appop while the panel is open: ${OVL:-<none>}"
 
 echo "== a real download, started from the share panel with nothing granted"
 # the panel is already open from the previous step; tap its download button and let the engine run
+# the button sits at the bottom of one scrolling sheet now: bring it into view first
+adb shell input swipe 540 1800 540 900 400 >/dev/null 2>&1
+sleep 2
+adb shell input swipe 540 1800 540 900 400 >/dev/null 2>&1
+sleep 2
+adb logcat -c >/dev/null 2>&1
 if tap_text "Download"; then
-  note "tapped Download in the share panel"
+  note "tapped Download in the share panel without touching any group"
 else
   note "no Download button found in the share panel"
 fi
 sleep 45
 shot 06-after-download-tap
 dump ui-after-download
+
+echo "== which group the download came from"
+GROUP=$(adb logcat -d 2>/dev/null | grep -m1 "AKGRAB_GROUP" | tr -d '\r')
+note "group line: ${GROUP:-<none>}"
+case "$GROUP" in
+  *"group=1"*) note "default was Auto and best (video group), as designed" ;;
+  "") note "no group line: the download path was never entered" ;;
+  *) fail "default download did not come from Auto and best: $GROUP" ;;
+esac
 
 echo "== did anything land, and where"
 LANDED=$(adb shell content query --uri content://media/external/video/media --projection _display_name 2>/dev/null | grep -c "_display_name" || true)

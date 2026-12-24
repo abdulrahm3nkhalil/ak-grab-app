@@ -79,6 +79,9 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
 
 
     @SuppressLint("RestrictedApi")
+    /** Called when the person starts setting this group up, so the sheet knows which group Download means. */
+    var onGroupTouched: (() -> Unit)? = null
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -308,6 +311,7 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
 
                 }
                 formatCard.setOnClickListener{
+                onGroupTouched?.invoke()
                     if (parentFragmentManager.findFragmentByTag("formatSheet") == null){
                         formatViewModel.setItem(downloadItem, !nonSpecific)
                         val bottomSheet = FormatSelectionBottomSheetDialog(listener)

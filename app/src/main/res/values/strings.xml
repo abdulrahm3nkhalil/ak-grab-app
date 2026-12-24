@@ -707,4 +707,7 @@
     <string name="destination_title">Download folder</string>
     <string name="destination_message">This is a folder inside your phone storage, for example Movies/AK Grab. Files saved there show up in your gallery and the Files app.</string>
     <string name="destination_hint">Movies/AK Grab</string>
+    <string name="ak_group_video">VIDEO</string>
+    <string name="ak_group_audio">AUDIO</string>
+    <string name="ak_group_command">COMMAND</string>
 </resources>

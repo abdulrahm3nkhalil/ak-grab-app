@@ -126,46 +126,39 @@
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 
-        <com.google.android.material.tabs.TabLayout
-            android:id="@+id/download_tablayout"
+        <TextView
+            android:id="@+id/group_header_video"
+            style="@style/AkGroupHeader"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="16dp"
-            android:layout_marginTop="14dp"
-            android:background="@drawable/bg_ak_segment"
-            app:tabBackground="@android:color/transparent"
-            app:tabIndicator="@drawable/bg_ak_segment_indicator"
-            app:tabIndicatorColor="@color/ak_yellow"
-            app:tabIndicatorGravity="stretch"
-            app:tabRippleColor="@android:color/transparent"
-            app:tabGravity="start"
-            app:tabMinWidth="0dp"
-            app:tabMode="scrollable"
-            app:tabPaddingStart="18dp"
-            app:tabPaddingEnd="18dp"
-            app:tabTextColor="@color/ak_tab_text"
-            app:tabSelectedTextColor="@color/ak_yellow">
+            android:text="@string/ak_group_video" />
 
-            <com.google.android.material.tabs.TabItem
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:text="@string/audio" />
+        <FrameLayout
+            android:id="@+id/group_container_video"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
 
-            <com.google.android.material.tabs.TabItem
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:text="@string/video" />
+        <TextView
+            android:id="@+id/group_header_audio"
+            style="@style/AkGroupHeader"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/ak_group_audio" />
 
-            <com.google.android.material.tabs.TabItem
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:text="@string/command" />
+        <FrameLayout
+            android:id="@+id/group_container_audio"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
 
+        <TextView
+            android:id="@+id/group_header_command"
+            style="@style/AkGroupHeader"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/ak_group_command" />
 
-        </com.google.android.material.tabs.TabLayout>
-
-        <androidx.viewpager2.widget.ViewPager2
-            android:id="@+id/download_viewpager"
+        <FrameLayout
+            android:id="@+id/group_container_command"
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />
 

@@ -74,6 +74,9 @@ class DownloadAudioFragment(private var resultItem: ResultItem? = null, private 
     private var selectedThumbnailPrefs: Pair<Boolean, Boolean?>? = null
 
     @SuppressLint("RestrictedApi")
+    /** Called when the person starts setting this group up, so the sheet knows which group Download means. */
+    var onGroupTouched: (() -> Unit)? = null
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -268,6 +271,7 @@ class DownloadAudioFragment(private var resultItem: ResultItem? = null, private 
                     }
                 }
                 formatCard.setOnClickListener{
+                onGroupTouched?.invoke()
                     if (parentFragmentManager.findFragmentByTag("formatSheet") == null){
                         formatViewModel.setItem(downloadItem, !nonSpecific)
                         val bottomSheet = FormatSelectionBottomSheetDialog(listener)
