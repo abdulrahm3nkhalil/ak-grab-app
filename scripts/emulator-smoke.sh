@@ -133,6 +133,34 @@ for POS in 17 50 83; do
   shot "04-tab-$POS"
 done
 
+echo "== the share panel, opened by a real share intent"
+adb shell am start -a android.intent.action.SEND -t text/plain \
+  --es android.intent.extra.TEXT "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4" \
+  -n "$PKG/.receiver.ShareActivity" > "$OUT/share-intent.txt" 2>&1
+sleep 10
+shot 05-share-panel
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+adb shell cat /sdcard/ui.xml > "$OUT/ui-share-panel.xml" 2>/dev/null
+if [ -s "$OUT/ui-share-panel.xml" ]; then
+  for GROUP in VIDEO AUDIO COMMAND; do
+    if grep -q "text=\"$GROUP\"" "$OUT/ui-share-panel.xml"; then
+      echo "   the $GROUP group is on screen"
+    else
+      fail "the $GROUP group is missing from the share panel"
+    fi
+  done
+  if grep -q 'text="Download"' "$OUT/ui-share-panel.xml"; then
+    echo "   the download button is on screen"
+  else
+    fail "the download button is missing from the share panel"
+  fi
+else
+  fail "the share panel produced no ui dump: the emulator or the app stopped answering"
+fi
+# back to the app itself for the engine check below
+adb shell input keyevent 4 >/dev/null 2>&1
+sleep 3
+
 echo "== engine check: run the bundled yt-dlp directly, as the app's own uid"
 # The app runs yt-dlp as a python program, not as an executable. Discover the paths from the host
 # and then run one literal command on the device: nested quoting through adb mangles $(...) badly,
