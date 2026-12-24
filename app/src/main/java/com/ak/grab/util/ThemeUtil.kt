@@ -11,6 +11,7 @@ import android.util.TypedValue
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.text.HtmlCompat
 import androidx.core.text.parseAsHtml
 import androidx.preference.PreferenceManager
 import com.ak.grab.MainActivity
@@ -156,23 +157,10 @@ object ThemeUtil {
      * Get the styled app name
      */
     fun getStyledAppName(context: Context): Spanned {
-        // The wordmark, as the design has it: the pixel face, both words, in the app's yellow.
-        // It used to be the theme's dark accent on one word, which read as dark red on the
-        // near-black surface and was hard to see.
-        val wordmark = "AK GRAB"
-        val spanned = android.text.SpannableString(wordmark)
-        val yellow = androidx.core.content.ContextCompat.getColor(context, R.color.ak_yellow)
-        spanned.setSpan(
-            android.text.style.ForegroundColorSpan(yellow),
-            0, wordmark.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-        )
-        androidx.core.content.res.ResourcesCompat.getFont(context, R.font.ak_pixel)?.let { face ->
-            spanned.setSpan(
-                android.text.style.TypefaceSpan(face),
-                0, wordmark.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-            )
-        }
-        return spanned
+        val colorPrimary = getThemeColor(context, androidx.appcompat.R.attr.colorPrimaryDark)
+        val hexColor = "#%06X".format(0xFFFFFF and colorPrimary)
+        return "<span  style='color:$hexColor';>AK</span> GRAB"
+            .parseAsHtml(HtmlCompat.FROM_HTML_MODE_COMPACT)
     }
 
 

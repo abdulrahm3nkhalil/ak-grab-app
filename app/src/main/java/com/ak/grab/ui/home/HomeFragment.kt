@@ -182,7 +182,8 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         playlistNameFilterScrollView = view.findViewById(R.id.playlist_selection_chips_scrollview)
         playlistNameFilterChipGroup = view.findViewById(R.id.playlist_selection_chips)
 
-        runCatching { materialToolbar!!.title = ThemeUtil.getStyledAppName(requireContext()) }
+        // The header is the logo and the bell, as the render has it: no wordmark beside the mark.
+        runCatching { materialToolbar!!.title = "" }
 
         homeAdapter =
             HomeAdapter(
