@@ -72,8 +72,8 @@
                     android:ellipsize="end"
                     android:text="@string/download"
                     android:textColor="@color/ak_ink"
-                    android:fontFamily="@font/ak_pixel"
-                    android:textSize="14sp" />
+                    android:textStyle="bold"
+                    android:textSize="13.5sp" />
 
                 <com.facebook.shimmer.ShimmerFrameLayout
                     android:visibility="gone"

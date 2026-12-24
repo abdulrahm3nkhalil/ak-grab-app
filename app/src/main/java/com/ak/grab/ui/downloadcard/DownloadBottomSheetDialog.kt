@@ -577,6 +577,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                             shimmerLoading.stopShimmer()
                             shimmerLoadingSubtitle.stopShimmer()
 
+                            showHeader(res)
                             val usingGenericFormatsOrEmpty = res.formats.isEmpty() || res.formats.any { it.format_note.contains("ytdlnisgeneric") }
                             downloadCardViewModel.setResultItem(res)
                             if (usingGenericFormatsOrEmpty && sharedPreferences.getBoolean("update_formats", false)){
@@ -617,6 +618,8 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                 }
             }
         }
+
+        showHeader(result)
 
         // The formats load after the panel is on screen, never before it: starting the engine on
         // the way in is what took the emulator down. The sections are already drawn, so the rows
@@ -737,6 +740,20 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
      * way into everything else. The surfaces behind it keep the download state; their own views
      * stay off the face, so the fields that belong in More options are not on it.
      */
+    /**
+     * The header says what the item is: the title when there is one, the link's own name until the
+     * fetch brings a better one, and a meta line of duration and site.
+     */
+    private fun showHeader(item: ResultItem) {
+        title.text = item.title.ifBlank {
+            item.url.substringAfterLast('/').ifBlank { item.url }
+        }
+        val meta = listOf(item.duration, item.website)
+            .filter { it.isNotBlank() }
+            .joinToString(" \u00b7 ")
+        subtitle.text = meta.ifBlank { item.url }
+    }
+
     private fun buildFace() {
         val container = view?.findViewById<LinearLayout>(R.id.face_sections) ?: return
         val videoFragment = fragmentAdapter.fragments.getOrNull(DownloadGroupsHost.VIDEO) as? DownloadVideoFragment
