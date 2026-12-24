@@ -397,7 +397,9 @@ echo "== the app's own home, with a download in the queue"
 # The QUEUE section only exists when something is queued, so the frame that shows it needs a
 # download running when the shutter opens. This starts one from the panel, comes back to the app
 # and takes the picture while it is still going.
-QUEUE_URL="https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4"
+# 1080p and 30MB, chosen so the download is still running when the shutter opens: the 1MB 360p
+# file was over in about two seconds, so three runs photographed a home screen with no queue on it.
+QUEUE_URL="https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/1080/Big_Buck_Bunny_1080_10s_30MB.mp4"
 if ! open_panel_for "$QUEUE_URL" "bigbuckbunny" "queue"; then
   fail "the panel never showed the queue case's link with a DOWNLOAD button, so no queue frame could be taken"
 elif press_download; then
