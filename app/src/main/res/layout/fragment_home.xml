@@ -89,7 +89,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="16dp"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="0dp"
             android:background="@drawable/bg_ak_card"
             android:orientation="vertical"
             android:padding="14dp">
@@ -109,7 +109,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:background="@null"
-                android:hint="@string/home_card_hint"
+                android:hint=""
                 android:importantForAutofill="no"
                 android:inputType="textUri"
                 android:maxLines="1"
@@ -124,6 +124,11 @@
                 android:layout_marginTop="12dp"
                 android:backgroundTint="@color/ak_yellow"
                 android:fontFamily="@font/ak_pixel"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minHeight="46dp"
+                android:paddingTop="13dp"
+                android:paddingBottom="13dp"
                 android:letterSpacing="0.08"
                 android:text="@string/home_download"
                 android:textColor="@color/ak_bg"
@@ -221,14 +226,13 @@
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/home_toolbar"
             android:layout_width="match_parent"
-            app:logo="@mipmap/ic_launcher"
+            app:logo="@drawable/ak_mark"
             app:title=""
             app:layout_scrollFlags="scroll|enterAlways"
             android:layout_height="wrap_content" />
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
-            android:layout_marginVertical="15dp"
             android:visibility="gone"
             app:layout_scrollFlags="scroll|enterAlways"
             android:layout_height="wrap_content">
