@@ -650,11 +650,21 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
     private fun tameGroupScrolls() {
         fragmentAdapter.fragments.forEach { fragment ->
             runCatching {
-                (fragment.requireView() as? androidx.core.widget.NestedScrollView)?.apply {
+                val root = fragment.requireView() as? androidx.core.widget.NestedScrollView ?: return@runCatching
+                root.apply {
                     isNestedScrollingEnabled = false
                     isFillViewport = false
                     overScrollMode = View.OVER_SCROLL_NEVER
                     layoutParams = layoutParams.apply { height = ViewGroup.LayoutParams.WRAP_CONTENT }
+                }
+                // Each surface's own layout says match_parent, which is a measure loop once the
+                // scroll view around it is wrap_content: the child reports the parent's height, the
+                // parent grows to fit it, and it measures again. The log of the death is that loop,
+                // AutofillManager re-registering the same fields with a new view id on every pass.
+                (root.getChildAt(0))?.let { content ->
+                    content.layoutParams = content.layoutParams.apply {
+                        height = ViewGroup.LayoutParams.WRAP_CONTENT
+                    }
                 }
             }
         }
