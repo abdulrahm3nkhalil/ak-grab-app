@@ -8,7 +8,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import com.ak.grab.R
 import com.ak.grab.database.models.Format
-import com.google.android.material.card.MaterialCardView
+
 
 /**
  * The face of the share panel: what the item is, three choices, and the way into everything else.
@@ -137,8 +137,8 @@ object DownloadFace {
         subtitle: String,
         selected: Boolean,
         onClick: () -> Unit
-    ): MaterialCardView {
-        val card = inflater.inflate(R.layout.face_format_row, null, false) as MaterialCardView
+    ): LinearLayout {
+        val card = inflater.inflate(R.layout.face_format_row, null, false) as LinearLayout
         card.findViewById<TextView>(R.id.face_row_title).text = title
         val meta = card.findViewById<TextView>(R.id.face_row_meta)
         if (subtitle.isBlank()) {
@@ -146,7 +146,7 @@ object DownloadFace {
         } else {
             meta.text = subtitle
         }
-        card.isChecked = selected
+        card.isSelected = selected
         card.setOnClickListener { onClick() }
         card.layoutParams = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,

@@ -1,46 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.card.MaterialCardView
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:checkable="true"
+    android:orientation="vertical"
+    android:background="@drawable/bg_face_row"
     android:clickable="true"
     android:focusable="true"
-    android:backgroundTint="@color/ak_card_bg"
-    app:strokeColor="@color/ak_card_stroke"
-    app:strokeWidth="1dp"
-    app:cardCornerRadius="10dp"
-    app:checkedIcon="@null"
-    app:rippleColor="@android:color/transparent">
+    android:paddingHorizontal="11dp"
+    android:paddingVertical="10dp">
 
-    <LinearLayout
+    <TextView
+        android:id="@+id/face_row_title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingHorizontal="11dp"
-        android:paddingVertical="10dp">
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:textColor="@color/ak_ink"
+        android:textSize="12.5sp"
+        android:textStyle="bold" />
 
-        <TextView
-            android:id="@+id/face_row_title"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:maxLines="1"
-            android:ellipsize="end"
-            android:textColor="@color/ak_ink"
-            android:textSize="12.5sp"
-            android:textStyle="bold" />
+    <TextView
+        android:id="@+id/face_row_meta"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:textColor="@color/ak_dim"
+        android:textSize="10sp" />
 
-        <TextView
-            android:id="@+id/face_row_meta"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:maxLines="1"
-            android:ellipsize="end"
-            android:textColor="@color/ak_dim"
-            android:textSize="10sp" />
-
-    </LinearLayout>
-
-</com.google.android.material.card.MaterialCardView>
+</LinearLayout>
