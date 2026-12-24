@@ -47,6 +47,33 @@ class NotificationUtil(var context: Context) {
 
     private val canPostPromotedNotifications = Build.VERSION.SDK_INT >= 36 && notificationManager.canPostPromotedNotifications()
 
+
+    /**
+     * The AK mark inside the progress ring, as the notification's large icon. One static drawable
+     * per ten percent: RemoteViews cannot animate a custom ring without a service pushing frames,
+     * so the ring shows the real number instead of spinning on its own.
+     */
+    private fun akRingIcon(progress: Int): android.graphics.Bitmap {
+        val step = (progress.coerceIn(0, 100) / 10) * 10
+        val ringRes = context.resources.getIdentifier("ic_ring_$step", "drawable", context.packageName)
+        val ring = androidx.core.content.ContextCompat.getDrawable(
+            context, if (ringRes != 0) ringRes else R.drawable.ic_ring_0
+        )
+        val glyph = androidx.core.content.ContextCompat.getDrawable(context, R.mipmap.ic_launcher)
+        val size = (48 * context.resources.displayMetrics.density).toInt()
+        val layer = android.graphics.drawable.LayerDrawable(arrayOf(ring, glyph)).apply {
+            val inset = (size * 0.22f).toInt()
+            setLayerInset(1, inset, inset, inset, inset)
+        }
+        val bitmap = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bitmap)
+        layer.setBounds(0, 0, size, size)
+        layer.draw(canvas)
+        return bitmap
+    }
+
+    private val akSmallIcon = R.drawable.ic_stat_ak
+
     fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             //downloading worker notification
@@ -116,7 +143,7 @@ class NotificationUtil(var context: Context) {
         return notificationBuilder
             .setContentTitle(resources.getString(R.string.downloading))
             .setOngoing(true)
-            .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setSmallIcon(akSmallIcon)
             .setLargeIcon(
                 BitmapFactory.decodeResource(
                     resources,
@@ -139,7 +166,7 @@ class NotificationUtil(var context: Context) {
             .setContentTitle(resources.getString(R.string.observe_sources))
             .setContentText(title)
             .setOngoing(true)
-            .setSmallIcon(R.drawable.ic_launcher_foreground_large)
+            .setSmallIcon(akSmallIcon)
             .setLargeIcon(
                 BitmapFactory.decodeResource(
                     resources,
@@ -164,7 +191,7 @@ class NotificationUtil(var context: Context) {
             .setContentTitle(title)
             .setOngoing(true)
             .setCategory(Notification.CATEGORY_PROGRESS)
-            .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setSmallIcon(akSmallIcon)
             .setLargeIcon(
                 BitmapFactory.decodeResource(
                     resources,
@@ -188,7 +215,7 @@ class NotificationUtil(var context: Context) {
 
         notificationBuilder
             .setContentTitle(title)
-            .setSmallIcon(R.drawable.ic_launcher_foreground_large)
+            .setSmallIcon(akSmallIcon)
             .setLargeIcon(
                 BitmapFactory.decodeResource(
                     resources,
@@ -218,7 +245,7 @@ class NotificationUtil(var context: Context) {
 
         notificationBuilder
             .setContentTitle(resources.getString(R.string.updating_download_data))
-            .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setSmallIcon(akSmallIcon)
             .setLargeIcon(
                 BitmapFactory.decodeResource(
                     resources,
@@ -257,11 +284,19 @@ class NotificationUtil(var context: Context) {
 
         val contentText = StringBuilder("$title")
 
-        val bitmap = iconType.toBitmap(context)
+        // finished: the ring is complete, and the text says where the file actually went, read
+        // from the same destination the publish step used
+        val destinationType = when (downloadType) {
+            DownloadType.audio -> "audio"
+            DownloadType.video -> "video"
+            else -> "other"
+        }
+        val destination = FileUtil.displayDestination(context, destinationType)
+        contentText.append("\n").append(res.getString(R.string.download_saved_to, destination))
         notificationBuilder
             .setContentTitle("${res.getString(R.string.downloaded)} $title")
-            .setSmallIcon(R.drawable.ic_launcher_foreground_large)
-            .setLargeIcon(bitmap)
+            .setSmallIcon(akSmallIcon)
+            .setLargeIcon(akRingIcon(100))
             .setGroup(DOWNLOAD_FINISHED_NOTIFICATION_ID.toString())
             .setContentText(title)
             .setPriority(NotificationCompat.PRIORITY_MAX)
@@ -332,8 +367,8 @@ class NotificationUtil(var context: Context) {
         ) {
             //make summary notification
             val summaryNotification = getBuilder(DOWNLOAD_WORKER_CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_launcher_foreground_large)
-                .setLargeIcon(bitmap)
+                .setSmallIcon(akSmallIcon)
+                .setLargeIcon(akRingIcon(100))
                 .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
                 .setGroup(DOWNLOAD_FINISHED_NOTIFICATION_ID.toString())
                 .setGroupSummary(true)
@@ -535,7 +570,7 @@ class NotificationUtil(var context: Context) {
                 ).build()
 
                 val builder = Notification.Builder(context, channel)
-                    .setSmallIcon(R.drawable.ic_launcher_foreground_large)
+                    .setSmallIcon(akSmallIcon)
                     .setContentTitle("$progress%")
                     .setContentText(title)
                     .setSubText(contentText)
@@ -554,7 +589,10 @@ class NotificationUtil(var context: Context) {
                 notificationManager.notify(id, builder.build())
             } else {
                 val notificationBuilder = getBuilder(channel)
-                notificationBuilder.setProgress(100, progress, (progress == 0 || progress == 100))
+                // the ring is drawn from the real percentage; when the engine has not reported one
+                // yet the notification shows the indeterminate state and nothing else
+                notificationBuilder.setLargeIcon(akRingIcon(progress))
+                    .setProgress(100, progress, progress <= 0 || progress >= 100)
                     .setContentTitle(title)
                     .setStyle(NotificationCompat.BigTextStyle().bigText(contentText))
                     .setGroup(DOWNLOAD_RUNNING_NOTIFICATION_ID.toString())
@@ -617,7 +655,7 @@ class NotificationUtil(var context: Context) {
         return notificationBuilder
             .setContentTitle(resources.getString(R.string.cleanup_leftover_downloads))
             .setCategory(Notification.CATEGORY_EVENT)
-            .setSmallIcon(R.drawable.ic_launcher_foreground_large)
+            .setSmallIcon(akSmallIcon)
             .setLargeIcon(
                 BitmapFactory.decodeResource(
                     resources,
@@ -639,7 +677,7 @@ class NotificationUtil(var context: Context) {
             .setContentTitle(resources.getString(R.string.move_temporary_files))
             .setOngoing(true)
             .setCategory(Notification.CATEGORY_PROGRESS)
-            .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setSmallIcon(akSmallIcon)
             .setLargeIcon(
                 BitmapFactory.decodeResource(
                     resources,
@@ -676,7 +714,7 @@ class NotificationUtil(var context: Context) {
         notificationBuilder.setContentTitle("Updating YT-DLP...")
             .setOngoing(true)
             .setCategory(Notification.CATEGORY_EVENT)
-            .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setSmallIcon(akSmallIcon)
             .setLargeIcon(
                 BitmapFactory.decodeResource(
                     resources,
@@ -696,7 +734,7 @@ class NotificationUtil(var context: Context) {
             .setContentTitle(resources.getString(R.string.update_formats_background))
             .setOngoing(true)
             .setCategory(Notification.CATEGORY_PROGRESS)
-            .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setSmallIcon(akSmallIcon)
             .setLargeIcon(
                 BitmapFactory.decodeResource(
                     resources,
@@ -753,7 +791,7 @@ class NotificationUtil(var context: Context) {
             .setContentTitle(resources.getString(R.string.updating_download_data))
             .setOngoing(true)
             .setCategory(Notification.CATEGORY_MESSAGE)
-            .setSmallIcon(R.drawable.ic_launcher_foreground_large)
+            .setSmallIcon(akSmallIcon)
             .setLargeIcon(
                 BitmapFactory.decodeResource(
                     resources,
@@ -819,7 +857,7 @@ class NotificationUtil(var context: Context) {
 
         notificationBuilder
             .setContentTitle(resources.getString(R.string.finished_download_notification_channel_name))
-            .setSmallIcon(R.drawable.ic_launcher_foreground_large)
+            .setSmallIcon(akSmallIcon)
             .setLargeIcon(
                 BitmapFactory.decodeResource(
                     resources,
@@ -846,7 +884,7 @@ class NotificationUtil(var context: Context) {
 
         notificationBuilder
             .setContentTitle(resources.getString(R.string.all_queries_finished))
-            .setSmallIcon(R.drawable.ic_launcher_foreground_large)
+            .setSmallIcon(akSmallIcon)
             .setLargeIcon(
                 BitmapFactory.decodeResource(
                     resources,
@@ -872,7 +910,7 @@ class NotificationUtil(var context: Context) {
 
         notificationBuilder
             .setContentTitle(resources.getString(R.string.version_ready_to_download, version))
-            .setSmallIcon(R.drawable.ic_launcher_foreground_large)
+            .setSmallIcon(akSmallIcon)
             .setLargeIcon(
                 BitmapFactory.decodeResource(
                     resources,
@@ -898,7 +936,7 @@ class NotificationUtil(var context: Context) {
 
         notificationBuilder
             .setContentTitle(resources.getString(R.string.package_version_ready_to_download, packageName, version))
-            .setSmallIcon(R.drawable.ic_launcher_foreground_large)
+            .setSmallIcon(akSmallIcon)
             .setLargeIcon(
                 BitmapFactory.decodeResource(
                     resources,
