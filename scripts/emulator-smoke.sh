@@ -136,7 +136,8 @@ done
 echo "== engine check: run the bundled yt-dlp directly, as the app's own uid"
 # the terminal is no longer exported, and driving its keyboard proved unreliable, so the engine is
 # invoked the way the app invokes it: same binary, same PYTHONHOME, same uid
-adb shell "run-as $PKG sh -c 'Y=/data/data/$PKG/no_backup/ytdlnis; P=\$(ls -d \$Y/packages/python/* 2>/dev/null | head -1); export PYTHONHOME=\$P/usr; export LD_LIBRARY_PATH=\$P/usr/lib:\$P/usr/lib/python3.11/lib-dynload; export HOME=\$Y; export PATH=\$P/usr/bin:\$PATH; cd \$Y/yt-dlp; ./yt-dlp --version'" > "$OUT/engine.txt" 2>&1
+# the app runs yt-dlp as a python program, not as an executable: <bundled python> <yt-dlp file>
+adb shell "run-as $PKG sh -c 'Y=/data/data/$PKG/no_backup/ytdlnis; P=\$(ls -d \$Y/packages/python/* 2>/dev/null | head -1); PY=\$P/usr/bin/python3; export PYTHONHOME=\$P/usr; export LD_LIBRARY_PATH=\$P/usr/lib; export HOME=\$Y; ls -l \$Y/yt-dlp/ 2>&1 | head -5; \$PY \$Y/yt-dlp/yt-dlp --version'" > "$OUT/engine.txt" 2>&1
 cat "$OUT/engine.txt" | tee -a "$OUT/engine-note.txt"
 shot 06-engine
 
