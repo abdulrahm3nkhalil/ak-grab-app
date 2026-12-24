@@ -651,6 +651,10 @@
     <string name="write_ytdlp_terminal">Auto write yt-dlp in terminal</string>
     <string name="clear">Clear</string>
 
+    <!-- Home: the card the link goes in, as the render labels it. -->
+    <string name="home_card_label">SEARCH OR PASTE A LINK</string>
+    <string name="home_card_hint">Search or paste a link</string>
+    <string name="home_download">DOWNLOAD</string>
     <string name="welcome_title">Welcome to AK Grab</string>
     <string name="welcome_subtitle">Grab video and audio from anywhere. A few quick things first.</string>
     <string name="welcome_get_started">Get started</string>

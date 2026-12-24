@@ -84,8 +84,57 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
 
+        <LinearLayout
+            android:id="@+id/home_card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_ak_card"
+            android:orientation="vertical"
+            android:padding="14dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/ak_pixel"
+                android:letterSpacing="0.08"
+                android:text="@string/home_card_label"
+                android:textColor="@color/ak_dim"
+                android:textSize="11sp" />
+
+            <EditText
+                android:id="@+id/home_link_input"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:background="@null"
+                android:hint="@string/home_card_hint"
+                android:importantForAutofill="no"
+                android:inputType="textUri"
+                android:maxLines="1"
+                android:textColor="@color/ak_ink"
+                android:textColorHint="@color/ak_dim"
+                android:textSize="13sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/home_download_button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:backgroundTint="@color/ak_yellow"
+                android:fontFamily="@font/ak_pixel"
+                android:letterSpacing="0.08"
+                android:text="@string/home_download"
+                android:textColor="@color/ak_bg"
+                android:textSize="16sp"
+                app:cornerRadius="14dp" />
+
+        </LinearLayout>
+
         <androidx.recyclerview.widget.RecyclerView
             android:layout_width="match_parent"
+            android:layout_below="@id/home_card"
             android:id="@+id/recyclerViewHome"
             android:orientation="vertical"
             android:layout_height="wrap_content"
@@ -99,6 +148,7 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:layout_below="@id/recyclerViewHome"
+            android:layout_marginTop="0dp"
             android:id="@+id/shimmer_results_framelayout"
             android:orientation="vertical">
 
@@ -142,6 +192,7 @@
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
             android:layout_marginVertical="15dp"
+            android:visibility="gone"
             app:layout_scrollFlags="scroll|enterAlways"
             android:layout_height="wrap_content">
 

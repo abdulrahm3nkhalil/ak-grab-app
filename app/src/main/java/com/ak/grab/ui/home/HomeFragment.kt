@@ -24,6 +24,7 @@ import android.view.View.OnClickListener
 import android.view.View.OnTouchListener
 import android.view.View.VISIBLE
 import android.view.ViewGroup
+import android.widget.EditText
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import androidx.activity.addCallback
@@ -184,6 +185,18 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
 
         // The header is the logo and the bell, as the render has it: no wordmark beside the mark.
         runCatching { materialToolbar!!.title = "" }
+
+        // The card is the way in now: the pill and its menu are not on the screen any more. The
+        // button feeds the same search path the pill's editor used, so playlists, providers and
+        // the download card all still work exactly as they did.
+        val linkInput = view.findViewById<EditText>(R.id.home_link_input)
+        view.findViewById<MaterialButton>(R.id.home_download_button)?.setOnClickListener {
+            val link = linkInput?.text?.toString()?.trim().orEmpty()
+            if (link.isEmpty()) return@setOnClickListener
+            searchBar?.setText(link)
+            searchView?.editText?.setText(link)
+            searchView?.let { it1 -> initSearch(it1) }
+        }
 
         homeAdapter =
             HomeAdapter(
