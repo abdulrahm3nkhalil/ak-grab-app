@@ -133,33 +133,21 @@ for POS in 17 50 83; do
   shot "04-tab-$POS"
 done
 
-echo "== engine check: yt-dlp must run on the bundled Python inside the app"
-adb shell am start -n "$PKG/.ui.more.terminal.TerminalActivity" >/dev/null 2>&1 \
-  || fail "could not open the terminal activity"
-sleep 8
-shot 05-terminal
-# the command line has to be focused before it accepts typed text
-SIZE2=$(adb shell wm size | tr -d '\r' | awk -F' ' '{print $3}')
-W2=${SIZE2%x*}
-H2=${SIZE2#*x}
-adb shell input tap $(( W2 / 2 )) $(( H2 * 45 / 100 ))
-sleep 2
-adb shell input text "yt-dlp%--version"
-adb shell input keyevent 66
-sleep 25
-shot 06-terminal-version
+echo "== engine check: run the bundled yt-dlp directly, as the app's own uid"
+# the terminal is no longer exported, and driving its keyboard proved unreliable, so the engine is
+# invoked the way the app invokes it: same binary, same PYTHONHOME, same uid
+adb shell "run-as $PKG sh -c 'Y=/data/data/$PKG/no_backup/ytdlnis; P=\$(ls -d \$Y/packages/python/* 2>/dev/null | head -1); export PYTHONHOME=\$P/usr; export LD_LIBRARY_PATH=\$P/usr/lib:\$P/usr/lib/python3.11/lib-dynload; export HOME=\$Y; export PATH=\$P/usr/bin:\$PATH; cd \$Y; ./yt-dlp --version'" > "$OUT/engine.txt" 2>&1
+cat "$OUT/engine.txt" | tee -a "$OUT/engine-note.txt"
+shot 06-engine
 
 echo "== asserting the engine answered"
 adb logcat -d > "$OUT/logcat.txt" 2>/dev/null || true
 ENGINE_OK=0
-if grep -qE "yt-dlp.*[0-9]{4}\.[0-9]{2}\.[0-9]{2}" "$OUT/logcat.txt" 2>/dev/null; then ENGINE_OK=1; fi
+if grep -qE "^[0-9]{4}\.[0-9]{2}\.[0-9]{2}" "$OUT/engine.txt" 2>/dev/null; then ENGINE_OK=1; fi
 if [ "$ENGINE_OK" = "0" ]; then
-  # the terminal prints on screen, so fall back to the UI dump for a version-shaped string
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  adb shell cat /sdcard/ui.xml > "$OUT/ui-terminal.xml" 2>/dev/null
-  if grep -qE "[0-9]{4}\.[0-9]{2}\.[0-9]{2}" "$OUT/ui-terminal.xml" 2>/dev/null; then ENGINE_OK=1; fi
+  if grep -qE "yt-dlp.*[0-9]{4}\.[0-9]{2}\.[0-9]{2}" "$OUT/logcat.txt" 2>/dev/null; then ENGINE_OK=1; fi
 fi
-[ "$ENGINE_OK" = "1" ] || fail "no yt-dlp version appeared; the engine check did not pass"
+[ "$ENGINE_OK" = "1" ] || fail "the bundled yt-dlp did not answer with a version; see emulator-out/engine.txt"
 
 if grep -qE "FATAL EXCEPTION" "$OUT/logcat.txt" 2>/dev/null; then
   grep -A 25 "FATAL EXCEPTION" "$OUT/logcat.txt" > "$OUT/crash.txt" || true
