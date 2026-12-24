@@ -48,6 +48,7 @@ import com.ak.grab.ui.downloads.DownloadQueueMainFragment
 import com.ak.grab.ui.downloads.HistoryFragment
 import com.ak.grab.ui.more.settings.SettingsActivity
 import com.ak.grab.ui.welcome.WelcomeActivity
+import com.ak.grab.util.AkMotion
 import com.ak.grab.util.ApkInstallUtil
 import com.ak.grab.util.BgUtilsPoTokenGeneratorUtil
 import com.ak.grab.util.CrashListener
@@ -568,6 +569,86 @@ class MainActivity : BaseActivity() {
         }
     }
 
+
+    companion object {
+        private const val TAG = "MainActivity"
+    }
+
+    /**
+     * The active tab is marked by a 33dp yellow bar centred under its label.
+     *
+     * The render puts the bar 8.1dp under the label, not a fixed distance from the bottom of the
+     * bar: the label moves with the item padding and the system inset, so the gap is measured from
+     * the label every time instead of assumed. Both numbers go to logcat under AKNAV, so the frame
+     * and the log can be read against each other rather than trusting either alone.
+     */
+    private fun updateNavIndicator() {
+        val bar = navigationBarView ?: return
+        val indicator = findViewById<View>(R.id.nav_indicator) ?: return
+        val count = bar.menu.size()
+        if (count == 0 || bar.width == 0) return
+        val index = (0 until count).indexOfFirst { bar.menu.getItem(it).itemId == bar.selectedItemId }
+        if (index < 0) return
+
+        val slot = bar.width.toFloat() / count
+        indicator.animate()
+            .translationX(slot * index + slot / 2f - indicator.width / 2f)
+            .setDuration(AkMotion.TAB)
+            .setInterpolator(AkMotion.HARD)
+            .start()
+
+        val density = resources.displayMetrics.density
+        val label = selectedLabel(bar, index)
+        val gapBefore = if (label == null) -1f else gapUnderLabelDp(indicator, label, indicator.translationY, density)
+        if (label != null) {
+            val wanted = 8f * density
+            val current = layoutTopInWindow(indicator) - labelBottomInWindow(label)
+            indicator.translationY = wanted - current
+        }
+        val gapAfter = if (label == null) -1f else gapUnderLabelDp(indicator, label, indicator.translationY, density)
+        Log.d(
+            "AKNAV",
+            "indicator index=$index/$count bar=${bar.width}x${bar.height} " +
+                "elevationBar=${bar.elevation} elevationIndicator=${indicator.elevation} " +
+                "indicatorW=${indicator.width} translationX=${indicator.translationX} " +
+                "translationY=${indicator.translationY} shown=${indicator.isShown} " +
+                "gapBeforeDp=$gapBefore gapAfterDp=$gapAfter"
+        )
+    }
+
+    /** The selected item's own label, found by its text so no Material internal id is depended on. */
+    private fun selectedLabel(bar: NavigationBarView, index: Int): View? {
+        val strip = bar.getChildAt(0) as? android.view.ViewGroup ?: return null
+        val item = strip.getChildAt(index) ?: return null
+        val title = bar.menu.getItem(index).title?.toString().orEmpty()
+        var found: View? = null
+        fun walk(v: View) {
+            if (found != null) return
+            if (v is TextView && v.text?.toString() == title) {
+                found = v
+                return
+            }
+            if (v is android.view.ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
+        }
+        walk(item)
+        return found
+    }
+
+    private fun labelBottomInWindow(v: View): Float {
+        val loc = IntArray(2)
+        v.getLocationInWindow(loc)
+        return (loc[1] + v.height).toFloat()
+    }
+
+    /** The top the indicator would have with no translation, so the gap can be asked for any value. */
+    private fun layoutTopInWindow(v: View): Float {
+        val loc = IntArray(2)
+        v.getLocationInWindow(loc)
+        return loc[1] - v.translationY
+    }
+
+    private fun gapUnderLabelDp(indicator: View, label: View, translationY: Float, density: Float): Float =
+        ((layoutTopInWindow(indicator) + translationY) - labelBottomInWindow(label)) / density
 
     companion object {
         private const val TAG = "MainActivity"
