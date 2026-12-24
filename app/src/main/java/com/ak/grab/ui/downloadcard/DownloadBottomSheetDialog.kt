@@ -643,6 +643,10 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         lifecycleScope.launch {
             resultViewModel.updateFormatsResultData.collectLatest { formats ->
                 if (formats == null) return@collectLatest
+                // the face is rebuilt below, and it reads result.formats: assigning afterwards
+                // rebuilt it with the old, empty list, which is why the rows stayed placeholders
+                // after a fetch that had in fact succeeded
+                if (formats.isNotEmpty()) result.formats = formats
                 kotlin.runCatching {
                     isAudioOnly = formats.isNotEmpty() && formats.none { !it.format_note.contains("audio") }
                     if (isAudioOnly){
