@@ -162,7 +162,8 @@ class DownloadWorker(
                 "AKGRAB_WORK",
                 "emit items=${items.size} running=${running.size} priority=${priorityItemIDs.size} " +
                     "continueAfter=${continueAfterPriorityIds} useScheduler=$useScheduler " +
-                    "statuses=" + items.joinToString(",") { "${it.id}:${it.status}:${it.downloadStartTime}" }
+                    "statuses=" + items.joinToString(",") { "${it.id}:${it.status}:${it.downloadStartTime}" } +
+                    " table=" + dao.recentStatuses().joinToString(",")
             )
             if (items.isEmpty() && running.isEmpty()) {
                 android.util.Log.i("AKGRAB_WORK", "cancel reason=empty-queue items=0 running=0")

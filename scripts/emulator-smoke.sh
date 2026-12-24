@@ -450,7 +450,8 @@ fi
 
 # The logcat the engine step saves is taken before any download is pressed, so the worker's own
 # lines are not in it. They are taken again here, at the end, and put in the notes.
-adb logcat -d -s AKGRAB_WORK:I AKGrabEngine:I > "$OUT/logcat-download.txt" 2>/dev/null || true
+# everything, not a filtered view: the download's own failure line is Log.e from DownloadWorker
+adb logcat -d > "$OUT/logcat-download.txt" 2>/dev/null || true
 if [ -s "$OUT/logcat-download.txt" ]; then
   grep -E "AKGRAB_WORK|AKGRAB_ENGINE" "$OUT/logcat-download.txt" | tail -40 | while IFS= read -r line; do
     echo "worker: $line" >> "$OUT/notes.txt"

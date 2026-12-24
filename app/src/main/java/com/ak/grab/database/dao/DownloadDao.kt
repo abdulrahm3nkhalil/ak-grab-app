@@ -102,6 +102,11 @@ interface DownloadDao {
     @Query("SELECT * FROM downloads WHERE status='Active'")
     fun getActiveDownloadsList() : List<DownloadItem>
 
+    /** What the last few rows look like, for the worker's own log: a download that stops being
+     *  Active a second after it starts is otherwise invisible. */
+    @Query("SELECT id || ':' || status FROM downloads ORDER BY id DESC LIMIT 5")
+    suspend fun recentStatuses(): List<String>
+
     @Query("SELECT * FROM downloads WHERE url=:url AND status='Processing'")
     fun getProcessingDownloadsByUrl(url: String) : List<DownloadItem>
 
