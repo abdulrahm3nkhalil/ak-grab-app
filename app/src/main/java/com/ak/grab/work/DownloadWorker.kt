@@ -557,12 +557,19 @@ class DownloadWorker(
                             // message is empty and the only place the reason exists is the output
                             // the download collected. Say the tail of it here, or a failed
                             // download is a blank line in the log and nothing else.
+                            // logcat cuts a single line at about 4kB, so one 1500-character line
+                            // was losing the end of the traceback - the exception line, which is
+                            // the only part that names the fault. It is written in chunks now, each
+                            // short enough to survive, so the reason is readable in the artifact.
+                            val tail = logString.toString().takeLast(3000)
                             android.util.Log.e(
                                 "AKGRAB_WORK",
                                 "download failed id=${downloadItem.id} type=${it::class.java.simpleName} " +
-                                    "message=[${it.message}] output tail: " +
-                                    logString.toString().takeLast(1500)
+                                    "message=[${it.message}] output tail in ${(tail.length + 499) / 500} chunks:"
                             )
+                            tail.chunked(500).forEachIndexed { index, chunk ->
+                                android.util.Log.e("AKGRAB_WORK", "tail[${index + 1}] $chunk")
+                            }
                             notificationUtil.cancelDownloadNotification(downloadItem.id.toInt())
 
                             downloadItem.status = DownloadRepository.Status.Error.toString()
