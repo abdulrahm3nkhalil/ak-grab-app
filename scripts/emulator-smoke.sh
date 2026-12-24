@@ -16,6 +16,9 @@
 # never a silent skip.
 set -u
 
+# Same cap as the audit: if the emulator goes away, say so instead of waiting on it forever.
+adb() { command timeout 60 adb "$@"; }
+
 APK="${1:?usage: emulator-smoke.sh <apk path>}"
 PKG=com.ak.grab
 OUT=emulator-out
