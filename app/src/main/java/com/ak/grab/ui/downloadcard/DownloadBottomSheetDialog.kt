@@ -142,7 +142,18 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         parentActivity = activity as BaseActivity
 
         dialog.setOnShowListener {
-            behavior = BottomSheetBehavior.from(view.parent as View)
+            // Named so the next run can say whether this listener runs at all: the sheet has been
+            // showing no state logs, and "never called" and "called and threw" look the same
+            // without a line before the first thing that can throw.
+            android.util.Log.i("AKSheet", "show listener entered")
+            val sheetParent = view.parent as? View
+            val found = sheetParent?.let { parent ->
+                runCatching { BottomSheetBehavior.from(parent) }
+                    .onFailure { android.util.Log.e("AKSheet", "no sheet behavior on this view", it) }
+                    .getOrNull()
+            }
+            if (found == null) return@setOnShowListener
+            behavior = found
             // follow the finger, then settle open or gone; never rest at a half-open bounce
             behavior.skipCollapsed = true
             behavior.isHideable = true
