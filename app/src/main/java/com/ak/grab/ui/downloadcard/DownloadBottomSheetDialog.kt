@@ -460,6 +460,10 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         lifecycleScope.launch {
             resultViewModel.uiState.collectLatest { res ->
                 if (res.errorMessage != null){
+                    faceError = res.errorMessage
+                    runCatching { buildFace() }.onFailure {
+                        android.util.Log.e("AKFace", "face rebuild after a format error failed", it)
+                    }
                     kotlin.runCatching {
                         UiUtil.handleNoResults(requireActivity(), res.errorMessage!!,
                             url = result.url,
@@ -614,6 +618,28 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             }
         }
 
+        // The formats load after the panel is on screen, never before it: starting the engine on
+        // the way in is what took the emulator down. The sections are already drawn, so the rows
+        // fill in where the placeholder was, with no tap.
+        view.postDelayed({
+            if (!isAdded || view == null) return@postDelayed
+            if (result.formats.isNotEmpty()) return@postDelayed
+            faceLoading = true
+            buildFace()
+            initUpdateFormats(result)
+        }, 500)
+
+        // the fetch can end without a list (no network, a page it cannot read); the section says
+        // so instead of spinning for ever
+        lifecycleScope.launch {
+            resultViewModel.updatingFormats.collect { updating ->
+                if (!updating && faceLoading) {
+                    faceLoading = false
+                    buildFace()
+                }
+            }
+        }
+
         lifecycleScope.launch {
             resultViewModel.updateFormatsResultData.collectLatest { formats ->
                 if (formats == null) return@collectLatest
@@ -698,6 +724,9 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
     // that it is loading in place instead of snapping back to its empty state
     private var faceLoading = false
 
+    // what the format fetch said when it failed, shown in the section instead of an empty box
+    private var faceError: String? = null
+
     /**
      * Draws what the person actually chooses from: the item, Auto and best, video, audio, and the
      * way into everything else. The surfaces behind it keep the download state; their own views
@@ -728,7 +757,8 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             autoFormat,
             selectedId,
             loading = faceLoading || resultViewModel.updatingFormats.value,
-            onLoad = { faceLoading = true; initUpdateFormats(result); buildFace() }
+            error = faceError,
+            onLoad = { faceError = null; faceLoading = true; initUpdateFormats(result); buildFace() }
         ) { chosen ->
             when {
                 chosen == null -> {

@@ -63,6 +63,7 @@ object DownloadFace {
         autoFormat: Format?,
         selectedId: String?,
         loading: Boolean = false,
+        error: String? = null,
         onLoad: () -> Unit = {},
         onSelect: (Format?) -> Unit
     ) {
@@ -83,7 +84,7 @@ object DownloadFace {
         if (video.isNotEmpty()) {
             addPairs(context, inflater, container, video, selectedId, onSelect)
         } else {
-            container.addView(placeholder(context, inflater, loading, onLoad))
+            container.addView(placeholder(context, inflater, loading, error, onLoad))
         }
 
         val audio = audioFormats(formats)
@@ -91,7 +92,7 @@ object DownloadFace {
         if (audio.isNotEmpty()) {
             addPairs(context, inflater, container, audio, selectedId, onSelect)
         } else {
-            container.addView(placeholder(context, inflater, loading, onLoad))
+            container.addView(placeholder(context, inflater, loading, error, onLoad))
         }
     }
 
@@ -147,17 +148,26 @@ object DownloadFace {
         context: Context,
         inflater: LayoutInflater,
         loading: Boolean,
+        error: String?,
         onLoad: () -> Unit
     ): LinearLayout {
         val card = inflater.inflate(R.layout.face_format_row, null, false) as LinearLayout
         card.findViewById<TextView>(R.id.face_row_title).apply {
-            text = if (loading) "LOADING" else "TAP TO LOAD"
+            text = when {
+                error != null -> "COULD NOT LOAD"
+                loading -> "LOADING"
+                else -> "TAP TO LOAD"
+            }
             typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.ak_pixel)
             textSize = 12f
             letterSpacing = 0.08f
         }
         card.findViewById<TextView>(R.id.face_row_meta).apply {
-            text = if (loading) "formats arrive in a moment" else "formats for this link"
+            text = when {
+                error != null -> error
+                loading -> "formats arrive in a moment"
+                else -> "formats for this link"
+            }
         }
         card.alpha = 0.75f
         card.isClickable = !loading
