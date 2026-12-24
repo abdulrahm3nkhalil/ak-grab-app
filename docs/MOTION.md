@@ -1,0 +1,68 @@
+# AK Grab motion spec
+
+One scale for the whole app. Every animation in the code cites a token from this file; there are no
+durations written inline anywhere else. The tokens themselves live in
+`app/src/main/java/com/ak/grab/util/AkMotion.kt`, so the spec and the code cannot drift apart: this
+file explains and constrains them, the object holds the values.
+
+## The rules
+
+1. **Nothing on the path between a tap and its result.** The tap is instant. Motion happens after it
+   or around it. If an animation delays the person using the app, it does not ship.
+2. **Under 200ms for anything that moves a thing into place.** The only longer motion is the
+   empty-library loop, which is continuous rather than a transition, and the ring, which is a
+   progress indicator and stops when the download does.
+3. **No bounce, no overshoot, no ripple.** Nothing passes its target and comes back. The pixel face
+   is mechanical, not springy.
+4. **One animation at a time, per element.** A new animation replaces the one in flight rather than
+   stacking on it. A row that is already moving does not get a second motion on the same property.
+5. **Motion says something real.** A bar moves because the number moved; a check stamps because the
+   download finished. Nothing moves to look busy.
+6. **Every animation is reversible or terminal.** It ends either back where it started (a press) or
+   in a state that stays (a stamp), never in a half-way pose.
+
+## The scale
+
+| Token | Value | Curve | Used for |
+| --- | --- | --- | --- |
+| `SCREEN` | 180ms | `HARD` | a screen arriving or leaving |
+| `SHEET` | 160ms | `HARD` | a sheet rising from the bottom |
+| `PRESS` | 90ms | `STEP` | a button or card pressing in, whole view |
+| `ROW_IN` | 140ms | `HARD` | a row arriving in the queue |
+| `ROW_OUT` | 140ms | `HARD` | a row collapsing away |
+| `STAMP` | 150ms | `HARD` | the completion check pressing onto a finished row |
+| `SHAKE` | 180ms | `SHAKE_CURVE` | a failed row shaking once, then still |
+| `ARMED` | 160ms | `HARD` | the download button flashing once when a link arms it |
+| `TAB` | 150ms | `HARD` | the tab indicator sliding between tabs |
+| `HEADER_SHRINK` | 160ms | `HARD` | the library header shrinking as the list scrolls |
+| `SPLASH_BLOCK` | 70ms | `STEP` | one block of the launch logo being typed in |
+| `EMPTY_LOOP` | 1400ms | `STEP` | the empty-library loop, the only continuous animation |
+| `PROGRESS_STEPS` | 10 | - | how often a progress bar is allowed to move |
+
+## The curves
+
+- `HARD` - `DecelerateInterpolator(1.6f)`. Starts at speed, settles. Used for everything that moves
+  a thing into place. Fast enough to read as a snap, not as a slide.
+- `STEP` - `LinearInterpolator`. No easing at all, for the pixel-face moves and for anything that
+  should land as a single step: the logo build, the button press, progress.
+- `SHAKE_CURVE` - `DecelerateInterpolator(1.2f)`. One pass out and back for a failure.
+
+## Distances and scales
+
+- Press: the whole card moves, not just its label - scale 0.97, or 1dp of travel, never both.
+- Stamp: the check arrives at 1.35 scale and presses to 1.0. It never goes below 1.0.
+- Sheet and screen: translation only, full distance, no fade under 100ms.
+- Progress: width only. The bar's height and colour do not change while it fills.
+
+## What this covers
+
+Screens and sheets, list and row entrance and exit, tab switching, button press and release, format
+card selection, the queue row appearing and its bar advancing, the completion stamp, the header
+ring, the logo build, the empty-library loop, and inline status changes. An interactive element with
+no motion at all is a gap; one whose motion does not match a token here is a defect.
+
+## Honest limits
+
+- The recording the proof is taken from runs at 30fps and drops frames. Durations are measured from
+  the device's own clock or from logcat timestamps, never from the video.
+- `EMPTY_LOOP` is longer than 200ms by design. It is the only exception and it is not a transition.
