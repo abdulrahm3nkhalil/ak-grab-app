@@ -204,17 +204,10 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         // The default group goes in first so the sheet can paint, then the other two. Inflating all
         // three before the first frame is what the tab version never did, and the emulator did not
         // survive it: one screen at a time, in the order the person will look at them.
+        // BISECT BUILD: one variable. Only the default group is attached; the other two are left
+        // unattached so a run can tell whether the sheet itself is what takes the emulator down, or
+        // the second and third surfaces inflating behind it. Not shippable as it stands.
         fragmentAdapter.attach(childFragmentManager, groupContainers, intArrayOf(DownloadGroupsHost.VIDEO))
-        view.postDelayed({
-            runCatching {
-                fragmentAdapter.attach(
-                    childFragmentManager,
-                    groupContainers,
-                    intArrayOf(DownloadGroupsHost.AUDIO, DownloadGroupsHost.COMMAND)
-                )
-            }
-            tameGroupScrolls()
-        }, 600)
 
         view.post {
             tameGroupScrolls()
