@@ -152,6 +152,14 @@ ZP4M
   sleep 2
   adb shell input tap $bounds >/dev/null 2>&1
   sleep 2
+  dump "field-$id-focus"
+  if grep -q "focused=\"true\"" "$OUT/field-$id-focus.xml" 2>/dev/null; then
+    note "field $id has focus"
+  else
+    note "field $id did not take focus; tapping it again"
+    adb shell input tap $bounds >/dev/null 2>&1
+    sleep 2
+  fi
   shot "field-$id-tapped"
   adb shell input keyevent 123 >/dev/null 2>&1
   for i in $(seq 1 60); do adb shell input keyevent 67 >/dev/null 2>&1; done
@@ -183,11 +191,25 @@ ZP4M
   return 0
 }
 
+# Opens the panel and the More options sheet, and only returns 0 when the sheet's own controls
+# are in the dump, so a case never runs against a screen that is not there.
+open_more_options() {
+  open_panel
+  tap_text "More options" >/dev/null 2>&1
+  for i in 1 2 3 4 5 6; do
+    sleep 3
+    dump ui-more-options-wait
+    if grep -q "com.ak.grab:id/title_textinput" "$OUT/ui-more-options-wait.xml" 2>/dev/null; then
+      return 0
+    fi
+    tap_text "More options" >/dev/null 2>&1
+  done
+  return 1
+}
+
 # Case 1: a typed Title must reach MediaStore as typed.
 note "== case: typed title reaches the file name"
-open_panel
-tap_text "More options" || fail "case title: could not open More options"
-sleep 4
+open_more_options || fail "case title: could not open More options"
 set_field title_textinput "akgrab-title-test"
 RC=$?
 if [ "$RC" -eq 0 ]; then
@@ -213,9 +235,7 @@ fi
 note "== case: typed folder is honoured"
 adb shell am force-stop "$PKG" >/dev/null 2>&1
 sleep 2
-open_panel
-tap_text "More options" || fail "case folder: could not open More options"
-sleep 4
+open_more_options || fail "case folder: could not open More options"
 set_field outputPath "Movies/AKGrabFolderTest"
 RC=$?
 if [ "$RC" -eq 0 ]; then
