@@ -537,8 +537,13 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
             val infoJsonFile = getInfoJsonFile(url)
             //ignore info file if its older than 5 hours. puny measure to prevent expired formats in some cases
             if (infoJsonFile != null && System.currentTimeMillis() - infoJsonFile.lastModified() <= (1000 * 60 * 60 * 5)) {
+                // The download failed on 693fcd5 with yt-dlp reporting this exact file missing, so
+                // what the app believed it had is logged at the moment it decides to load it.
+                Log.d("AKINFO", "load url=$url path=${infoJsonFile.absolutePath} exists=${infoJsonFile.exists()} " +
+                    "size=${infoJsonFile.length()} ageMs=${System.currentTimeMillis() - infoJsonFile.lastModified()}")
                 request.addOption("--load-info-json", infoJsonFile.absolutePath)
             }else {
+                Log.d("AKINFO", "write url=$url found=${infoJsonFile?.absolutePath ?: "none"}")
                 request.addWriteInfoJson(url)
             }
         }
@@ -739,7 +744,9 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
         //yt-dlp doesnt overwrite info json, so delete manually
         File("${cachePath}/${infoJsonName}video.info.json").delete()
         this.addOption("--no-clean-info-json")
-        this.addCommands(listOf("--print-to-file", "video:%()j", "${cachePath}/${infoJsonName}${System.currentTimeMillis()}video.info.json"))
+        val written = "${cachePath}/${infoJsonName}${System.currentTimeMillis()}video.info.json"
+        Log.d("AKINFO", "print-to-file path=$written dirExists=${File(cachePath).isDirectory}")
+        this.addCommands(listOf("--print-to-file", "video:%()j", written))
     }
 
     fun hash(text: String): String {
