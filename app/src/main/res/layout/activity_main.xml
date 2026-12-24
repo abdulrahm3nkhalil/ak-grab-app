@@ -60,4 +60,13 @@
         app:layout_behavior="com.google.android.material.behavior.HideBottomViewOnScrollBehavior"
         app:menu="@menu/bottom_nav_menu"/>
 
+    <View
+        android:id="@+id/nav_indicator"
+        android:layout_width="18dp"
+        android:layout_height="2.5dp"
+        android:layout_marginBottom="6dp"
+        android:background="@color/ak_yellow"
+        app:layout_constraintBottom_toBottomOf="@id/bottomNavigationView"
+        app:layout_constraintStart_toStartOf="@id/bottomNavigationView" />
+
 </androidx.constraintlayout.widget.ConstraintLayout>

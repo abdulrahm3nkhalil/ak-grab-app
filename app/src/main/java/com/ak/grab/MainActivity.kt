@@ -159,6 +159,10 @@ class MainActivity : BaseActivity() {
             val showingDownloadQueue = NavbarUtil.getNavBarItems(this@MainActivity).any { n -> n.itemId == R.id.downloadQueueMainFragment && n.isVisible }
 
             setupWithNavController(navController)
+
+            // AK Grab: the active tab is marked by a short yellow bar under its label.
+            addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateNavIndicator() }
+            navController.addOnDestinationChangedListener { _, _, _ -> updateNavIndicator() }
             setOnItemReselectedListener {
                 when (it.itemId) {
                     R.id.homeFragment -> {
@@ -534,5 +538,16 @@ class MainActivity : BaseActivity() {
 
     companion object {
         private const val TAG = "MainActivity"
+    }
+
+    private fun updateNavIndicator() {
+        val bar = navigationBarView ?: return
+        val indicator = findViewById<View>(R.id.nav_indicator) ?: return
+        val count = bar.menu.size()
+        if (count == 0 || bar.width == 0) return
+        val index = (0 until count).indexOfFirst { bar.menu.getItem(it).itemId == bar.selectedItemId }
+        if (index < 0) return
+        val slot = bar.width.toFloat() / count
+        indicator.animate().translationX(slot * index + slot / 2f - indicator.width / 2f).setDuration(120).start()
     }
 }
