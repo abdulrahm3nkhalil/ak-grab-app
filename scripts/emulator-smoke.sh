@@ -153,14 +153,22 @@ adb shell am start -a android.intent.action.SEND -t text/plain \
   -n "$PKG/.receiver.ShareActivity" > "$OUT/share-intent.txt" 2>&1
 sleep 10
 shot 05-share-panel
-# a sheet taller than the screen only dumps what is visible, so walk it before asserting
-for i in 1 2 3; do
-  adb shell input swipe 160 520 160 200 300 >/dev/null 2>&1
+# A sheet taller than the screen only dumps the part that is on it, so the whole sheet is read by
+# scrolling a little at a time inside the sheet and keeping every dump. One big swipe walks the
+# sheet off the screen instead of scrolling it, which is what made this check cry wolf before.
+SIZE=$(adb shell wm size | tr -d '\r' | awk -F' ' '{print $3}')
+W=${SIZE%x*}
+H=${SIZE#*x}
+FROM=$(( H * 72 / 100 ))
+TO=$(( H * 48 / 100 ))
+: > "$OUT/ui-share-panel.xml"
+for i in 1 2 3 4; do
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb shell cat /sdcard/ui.xml >> "$OUT/ui-share-panel.xml" 2>/dev/null
+  adb shell input swipe $(( W / 2 )) "$FROM" $(( W / 2 )) "$TO" 250 >/dev/null 2>&1
   sleep 1
 done
 shot 05b-share-panel-scrolled
-adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-adb shell cat /sdcard/ui.xml > "$OUT/ui-share-panel.xml" 2>/dev/null
 if [ -s "$OUT/ui-share-panel.xml" ]; then
   # the groups are checked against the whole sheet, not one viewport: the headers are in the
   # dump either before or after the scroll above
