@@ -143,10 +143,31 @@ ZP4M
   [ -n "$bounds" ] || return 1
   adb shell input tap $bounds >/dev/null 2>&1
   sleep 2
+  shot "field-$id-tapped"
   adb shell input keyevent 123 >/dev/null 2>&1
-  for i in $(seq 1 40); do adb shell input keyevent 67 >/dev/null 2>&1; done
+  for i in $(seq 1 60); do adb shell input keyevent 67 >/dev/null 2>&1; done
   adb shell input text "$value" >/dev/null 2>&1
-  sleep 1
+  sleep 2
+  dump "field-$id-after"
+  local got
+  got=$(python3 - "$OUT/field-$id-after.xml" "$id" <<'ZP4M'
+import re, sys
+xml, wanted = sys.argv[1], sys.argv[2]
+try:
+    data = open(xml, encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(0)
+for node in re.finditer(r'<node[^>]*>', data):
+    tag = node.group(0)
+    if 'resource-id="com.ak.grab:id/%s"' % wanted in tag:
+        m = re.search(r'text="([^"]*)"', tag)
+        if m:
+            print(m.group(1))
+            break
+ZP4M
+)
+  note "field $id now reads: ${got:-<empty>}"
+  [ "$got" = "$value" ] || return 2
   return 0
 }
 
@@ -155,8 +176,10 @@ note "== case: typed title reaches the file name"
 open_panel
 tap_text "More options" || fail "case title: could not open More options"
 sleep 4
-if set_field title_textinput "akgrab-title-test"; then
-  note "typed akgrab-title-test into title_textinput"
+set_field title_textinput "akgrab-title-test"
+RC=$?
+if [ "$RC" -eq 0 ]; then
+  note "typed akgrab-title-test into title_textinput, and the field shows exactly that"
   tap_text "OK" || fail "case title: could not press OK"
   sleep 3
   tap_text "DOWNLOAD" || fail "case title: could not press DOWNLOAD"
@@ -168,6 +191,8 @@ if set_field title_textinput "akgrab-title-test"; then
   else
     note "title: FAIL, no MediaStore row carries the typed name"
   fi
+elif [ "$RC" -eq 2 ]; then
+  note "title: FAIL, the field did not take the typed value, so nothing was tested"
 else
   note "title: could not find title_textinput"
 fi
@@ -179,8 +204,10 @@ sleep 2
 open_panel
 tap_text "More options" || fail "case folder: could not open More options"
 sleep 4
-if set_field outputPath "Movies/AKGrabFolderTest"; then
-  note "typed Movies/AKGrabFolderTest into outputPath"
+set_field outputPath "Movies/AKGrabFolderTest"
+RC=$?
+if [ "$RC" -eq 0 ]; then
+  note "typed Movies/AKGrabFolderTest into outputPath, and the field shows exactly that"
   tap_text "OK" || fail "case folder: could not press OK"
   sleep 3
   tap_text "DOWNLOAD" || fail "case folder: could not press DOWNLOAD"
@@ -192,6 +219,8 @@ if set_field outputPath "Movies/AKGrabFolderTest"; then
   else
     note "folder: FAIL, no MediaStore row is in the typed folder"
   fi
+elif [ "$RC" -eq 2 ]; then
+  note "folder: FAIL, the field did not take the typed value, so nothing was tested"
 else
   note "folder: could not find outputPath"
 fi
