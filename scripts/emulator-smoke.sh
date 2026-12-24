@@ -380,7 +380,10 @@ fi
 command -v ffprobe >/dev/null 2>&1 || fail "ffprobe is not on the runner, so the merged file cannot be checked"
 # The folder is emptied first: the case above downloads into it too, and a file that was already
 # there when the snapshot was taken got itself checked against this link's audio on 848d310a.
-adb shell "rm -f '$MEDIA_DIR'/*" >/dev/null 2>&1 || true
+# the glob has to be expanded on the device, and the path has a space in it, so the directory is
+# removed rather than its contents: quoting the star made rm delete nothing and the case above's
+# file survived into this one's snapshot
+adb shell "rm -rf \"$MEDIA_DIR\"" >/dev/null 2>&1 || true
 adb shell "ls -1 '$MEDIA_DIR'" 2>/dev/null | tr -d '\r' | sort > "$OUT/media-before.txt" || true
 adb shell am start -a android.intent.action.SEND -t text/plain \
   --es android.intent.extra.TEXT "$HLS_URL" \
@@ -396,7 +399,9 @@ HH=${SIZEH#*x}
 HLS_PRESSED=0
 for _ in $(seq 1 8); do
   sleep 5
-  adb shell input swipe $(( WH / 2 )) $(( HH * 70 / 100 )) $(( WH / 2 )) $(( HH * 35 / 100 )) 250 >/dev/null 2>&1 || true
+  # a short swipe inside the sheet, not a long one: 70% to 35% starts below the sheet on a short
+  # list and lands on the navigation bar, which takes the app off the panel entirely
+  adb shell input swipe $(( WH / 2 )) $(( HH * 62 / 100 )) $(( WH / 2 )) $(( HH * 48 / 100 )) 300 >/dev/null 2>&1 || true
   if press_download; then
     HLS_PRESSED=1
     break
@@ -407,6 +412,11 @@ adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
 adb shell cat /sdcard/ui.xml > "$OUT/ui-hls-panel.xml" 2>/dev/null
 if [ "$HLS_PRESSED" = "1" ]; then
   note "pressed DOWNLOAD on the HLS link"
+  if grep -q "bipbop" "$OUT/ui-hls-panel.xml" 2>/dev/null; then
+    note "the panel still showed the HLS link when the button was pressed"
+  else
+    note "the panel was not showing the HLS link any more when it was dumped"
+  fi
 else
   fail "no DOWNLOAD button on the panel for the HLS link after forty seconds"
 fi
