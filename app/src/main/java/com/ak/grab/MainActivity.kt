@@ -650,18 +650,4 @@ class MainActivity : BaseActivity() {
     private fun gapUnderLabelDp(indicator: View, label: View, translationY: Float, density: Float): Float =
         ((layoutTopInWindow(indicator) + translationY) - labelBottomInWindow(label)) / density
 
-    companion object {
-        private const val TAG = "MainActivity"
-    }
-
-    private fun updateNavIndicator() {
-        val bar = navigationBarView ?: return
-        val indicator = findViewById<View>(R.id.nav_indicator) ?: return
-        val count = bar.menu.size()
-        if (count == 0 || bar.width == 0) return
-        val index = (0 until count).indexOfFirst { bar.menu.getItem(it).itemId == bar.selectedItemId }
-        if (index < 0) return
-        val slot = bar.width.toFloat() / count
-        indicator.animate().translationX(slot * index + slot / 2f - indicator.width / 2f).setDuration(120).start()
-    }
 }
