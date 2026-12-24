@@ -222,26 +222,39 @@ ZP4M
 # whatever had slid into that spot.
 set_field() {
   local id="$1" value="$2"
-  local bounds
-  bounds=$(field_center "$id")
-  [ -n "$bounds" ] || return 1
-  adb shell input tap $bounds >/dev/null 2>&1
-  sleep 3
-  bounds=$(field_center "$id")
-  [ -n "$bounds" ] || { note "field $id went off screen once the keyboard came up"; return 2; }
-  adb shell input tap $bounds >/dev/null 2>&1
-  sleep 1
-  adb shell input keyevent 123 >/dev/null 2>&1
-  for i in $(seq 1 60); do adb shell input keyevent 67 >/dev/null 2>&1; done
-  sleep 1
-  adb shell input text "$value" >/dev/null 2>&1
-  sleep 2
-  dump ui
-  local got
-  got=$(field_text "$id")
-  note "field $id now reads: ${got:-<empty>}"
-  [ "$got" = "$value" ] || return 2
-  return 0
+  local attempt bounds got
+  for attempt in 1 2 3; do
+    bounds=$(field_center "$id")
+    if [ -z "$bounds" ]; then
+      note "field $id is not in the dump on attempt $attempt"
+      sleep 2
+      continue
+    fi
+    # the tap follows the dump with no sleep in between: the sheet rebuilds itself when the
+    # formats arrive, and a position read before that rebuild is a position on the old layout.
+    # That is how a tap meant for Title landed on the folder row and opened its dialog.
+    adb shell input tap $bounds >/dev/null 2>&1
+    sleep 2
+    dump ui
+    if grep -q "alertTitle" "$OUT/ui.xml" 2>/dev/null; then
+      note "a dialog opened instead of the field; closing it and reading the position again"
+      adb shell input keyevent 4 >/dev/null 2>&1
+      sleep 2
+      continue
+    fi
+    adb shell input keyevent 123 >/dev/null 2>&1
+    for i in $(seq 1 60); do adb shell input keyevent 67 >/dev/null 2>&1; done
+    sleep 1
+    adb shell input text "$value" >/dev/null 2>&1
+    sleep 2
+    dump ui
+    got=$(field_text "$id")
+    note "field $id now reads: ${got:-<not in the dump>}"
+    if [ "$got" = "$value" ]; then
+      return 0
+    fi
+  done
+  return 2
 }
 
 # Opens the panel and the More options sheet, and only returns 0 when the sheet's own controls
@@ -253,6 +266,9 @@ open_more_options() {
     sleep 3
     dump ui-more-options-wait
     if grep -q "com.ak.grab:id/title_textinput" "$OUT/ui-more-options-wait.xml" 2>/dev/null; then
+      # the sheet rebuilds itself when the formats arrive, which moves every row under it; the
+      # fields are only worth touching once that has settled
+      sleep 8
       return 0
     fi
     tap_text "More options" >/dev/null 2>&1
