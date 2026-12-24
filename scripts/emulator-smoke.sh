@@ -201,37 +201,55 @@ adb shell input keyevent 4 >/dev/null 2>&1
 sleep 3
 
 echo "== the loading ring, recorded: a still frame cannot show motion"
+# A direct media link arrives with its format already attached, and the panel only fetches when
+# there is nothing to show, so the ring never turns for one. This case therefore shares a page
+# the engine has to read. The page is served from the runner and answers after a deliberate six
+# second pause: extraction of a local page is over in well under a second, which is too short to
+# catch three frames of a 30fps recording. The pause is on purpose, and it is the only thing
+# slowed down here.
+RINGDIR="$OUT/ringpage"
+mkdir -p "$RINGDIR"
+cat > "$RINGDIR/page.html" <<'ZP1'
+<!doctype html><html><body>
+<video src="https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4" controls width="320"></video>
+</body></html>
+ZP1
+cat > "$RINGDIR/serve.py" <<'ZP2'
+import http.server, os, time
+class Slow(http.server.SimpleHTTPRequestHandler):
+    def do_GET(self):
+        if self.path in ("/", "/page.html"):
+            time.sleep(6)   # deliberate: the capture needs a window wide enough to film
+        return super().do_GET()
+    def log_message(self, *args):
+        pass
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
+http.server.ThreadingHTTPServer(("0.0.0.0", 8765), Slow).serve_forever()
+ZP2
+python3 "$RINGDIR/serve.py" >/dev/null 2>&1 &
+SRV_PID=$!
+sleep 2
 adb shell screenrecord --size 540x960 --bit-rate 2000000 --time-limit 16 /sdcard/ring.mp4 >/dev/null 2>&1 &
 REC_PID=$!
 sleep 2
 adb shell am start -a android.intent.action.SEND -t text/plain \
-  --es android.intent.extra.TEXT "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4" \
+  --es android.intent.extra.TEXT "http://10.0.2.2:8765/page.html" \
   -n "$PKG/.receiver.ShareActivity" >/dev/null 2>&1
 sleep 13
+kill $SRV_PID >/dev/null 2>&1 || true
 adb shell pkill -INT screenrecord >/dev/null 2>&1 || true
 wait $REC_PID 2>/dev/null || true
 adb pull /sdcard/ring.mp4 "$OUT/ring.mp4" >/dev/null 2>&1 || note "could not pull the recording"
 if [ -s "$OUT/ring.mp4" ]; then
   note "recording pulled: $(stat -c%s "$OUT/ring.mp4") bytes"
-  for T in 1.0 1.5 2.0 2.5 3.0 3.5 4.0 4.5 5.0 5.5 6.0 6.5; do
-    ffmpeg -loglevel error -ss "$T" -i "$OUT/ring.mp4" -frames:v 1 -y "$OUT/ring-$T.png" >/dev/null 2>&1 || true
-  done
-  python3 - "$OUT" <<'ZP9Q' | tee -a "$OUT/ring-frames.txt"
-import glob, os, sys
-from PIL import Image
-out = sys.argv[1]
-for path in sorted(glob.glob(os.path.join(out, "ring-*.png"))):
-    im = Image.open(path).convert("RGB")
-    w, h = im.size
-    px = im.load()
-    hits = 0
-    for y in range(int(h*0.03), int(h*0.12)):
-        for x in range(int(w*0.80), w-2):
-            r, g, b = px[x, y]
-            if r > 190 and g > 150 and b < 120:
-                hits += 1
-    print("%s yellow_pixels=%d" % (os.path.basename(path), hits))
-ZP9Q
+  # Frames are cut after the artifact is pulled, not here: this runner has neither ffmpeg nor
+  # PIL, and a step that quietly produced no frames looked exactly like a ring that never drew.
+  adb logcat -d -s AKFace > "$OUT/ring-formats-log.txt" 2>/dev/null || true
+  if grep -q "formats arrived" "$OUT/ring-formats-log.txt"; then
+    note "the fetch ran: $(grep -o "formats arrived: [0-9]*" "$OUT/ring-formats-log.txt" | tail -1)"
+  else
+    note "no fetch line in the log: the ring had nothing to turn for"
+  fi
 else
   note "no recording, so the ring's motion is unproven"
 fi
