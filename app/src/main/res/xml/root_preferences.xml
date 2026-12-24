@@ -72,40 +72,10 @@
             app:key="package_name"
             app:title="@string/package_name" />
         <Preference
-            app:icon="@drawable/ic_discord"
-            app:key="discord"
-            app:summary="https://discord.gg/WW3KYWxAPm"
-            app:title="Discord">
-            <intent
-                android:action="android.intent.action.VIEW"
-                android:data="https://discord.gg/WW3KYWxAPm" />
-        </Preference>
-
-        <Preference
-            app:icon="@drawable/ic_telegram"
-            app:key="telegram"
-            app:summary="https://t.me/ytdlnis"
-            app:title="Telegram">
-            <intent
-                android:action="android.intent.action.VIEW"
-                android:data="https://t.me/ytdlnis" />
-        </Preference>
-
-        <Preference
-            app:icon="@drawable/ic_translate"
-            app:key="translators"
-            app:summary="@string/translators_summary"
-            app:title="@string/translators" />
-
-        <Preference
-            app:icon="@drawable/baseline_security_24"
-            app:key="security"
-            app:summary="🔐 YTDLnis - Privacy Policy"
-            app:title="@string/security">
-            <intent
-                android:action="android.intent.action.VIEW"
-                android:data="https://github.com/deniscerri/ytdlnis/blob/main/SECURITY.md" />
-        </Preference>
+            app:key="disclaimer"
+            app:title="@string/disclaimer_title"
+            app:summary="@string/disclaimer_text"
+            app:selectable="false" />
 
         <Preference
             app:icon="@drawable/ic_license"

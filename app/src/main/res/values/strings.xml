@@ -15,6 +15,8 @@
     <string name="ytdl_update_hint">Useful tip while downloading updates</string>
     <string name="update_ytdl">Update yt-dlp to the new version</string>
     <string name="about">About</string>
+    <string name="disclaimer_title">Personal use</string>
+    <string name="disclaimer_text">AK Grab is for personal use. You are responsible for what you download and for the rights involved.</string>
     <string name="source_code">Source code</string>
     <string name="search_hint">Search or insert URL</string>
     <string name="failed_download">Could not download file</string>
