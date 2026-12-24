@@ -1,13 +1,13 @@
-package com.deniscerri.ytdl.ui.more.settings.updating.ytdlp
+package com.ak.grab.ui.more.settings.updating.ytdlp
 
 import android.os.Bundle
 import androidx.navigation.fragment.findNavController
 import androidx.preference.Preference
 import androidx.preference.PreferenceManager
-import com.deniscerri.ytdl.R
-import com.deniscerri.ytdl.ui.more.settings.BaseSettingsFragment
-import com.deniscerri.ytdl.ui.more.settings.SettingsRegistry
-import com.deniscerri.ytdl.util.UiUtil
+import com.ak.grab.R
+import com.ak.grab.ui.more.settings.BaseSettingsFragment
+import com.ak.grab.ui.more.settings.SettingsRegistry
+import com.ak.grab.util.UiUtil
 
 
 class YtdlpUpdateSettingsFragment : BaseSettingsFragment() {

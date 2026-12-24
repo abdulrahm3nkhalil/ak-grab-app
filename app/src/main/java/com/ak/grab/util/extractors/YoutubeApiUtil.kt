@@ -1,10 +1,10 @@
-package com.deniscerri.ytdl.util.extractors
+package com.ak.grab.util.extractors
 
 import android.content.Context
 import android.content.SharedPreferences
 import android.util.Log
 import androidx.preference.PreferenceManager
-import com.deniscerri.ytdl.database.models.ResultItem
+import com.ak.grab.database.models.ResultItem
 import org.json.JSONException
 import org.json.JSONObject
 import java.util.Locale

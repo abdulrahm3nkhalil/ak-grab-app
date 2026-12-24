@@ -1,4 +1,4 @@
-package com.deniscerri.ytdl.util.extractors
+package com.ak.grab.util.extractors
 
 import org.json.JSONArray
 import org.json.JSONObject

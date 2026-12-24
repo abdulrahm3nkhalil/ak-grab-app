@@ -1,4 +1,4 @@
-package com.deniscerri.ytdl.util.extractors
+package com.ak.grab.util.extractors
 
 object GoogleApiUtil {
     fun getSearchSuggestions(query: String): ArrayList<String> {

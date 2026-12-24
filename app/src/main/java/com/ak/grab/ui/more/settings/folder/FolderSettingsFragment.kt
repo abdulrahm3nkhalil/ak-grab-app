@@ -1,4 +1,4 @@
-package com.deniscerri.ytdl.ui.more.settings.folder
+package com.ak.grab.ui.more.settings.folder
 
 import android.app.Activity
 import android.content.Intent
@@ -19,13 +19,13 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
-import com.deniscerri.ytdl.R
-import com.deniscerri.ytdl.database.viewmodel.DownloadViewModel
-import com.deniscerri.ytdl.ui.more.settings.BaseSettingsFragment
-import com.deniscerri.ytdl.ui.more.settings.SettingsRegistry
-import com.deniscerri.ytdl.util.FileUtil
-import com.deniscerri.ytdl.util.UiUtil
-import com.deniscerri.ytdl.work.MoveCacheFilesWorker
+import com.ak.grab.R
+import com.ak.grab.database.viewmodel.DownloadViewModel
+import com.ak.grab.ui.more.settings.BaseSettingsFragment
+import com.ak.grab.ui.more.settings.SettingsRegistry
+import com.ak.grab.util.FileUtil
+import com.ak.grab.util.UiUtil
+import com.ak.grab.work.MoveCacheFilesWorker
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

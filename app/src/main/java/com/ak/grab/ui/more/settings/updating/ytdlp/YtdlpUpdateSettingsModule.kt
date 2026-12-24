@@ -1,4 +1,4 @@
-package com.deniscerri.ytdl.ui.more.settings.updating.ytdlp
+package com.ak.grab.ui.more.settings.updating.ytdlp
 
 import android.content.Context
 import android.content.SharedPreferences
@@ -10,15 +10,15 @@ import androidx.lifecycle.lifecycleScope
 import androidx.preference.Preference
 import androidx.preference.PreferenceManager
 import com.afollestad.materialdialogs.utils.MDUtil.getStringArray
-import com.deniscerri.ytdl.R
-import com.deniscerri.ytdl.database.viewmodel.YTDLPViewModel
-import com.deniscerri.ytdl.ui.more.settings.SettingHost
-import com.deniscerri.ytdl.ui.more.settings.SettingModule
-import com.deniscerri.ytdl.ui.more.settings.updating.UpdateChannelPreference
-import com.deniscerri.ytdl.ui.more.settings.updating.UpdateStatusCardPreference
-import com.deniscerri.ytdl.util.FileUtil
-import com.deniscerri.ytdl.util.UiUtil
-import com.deniscerri.ytdl.util.UpdateUtil
+import com.ak.grab.R
+import com.ak.grab.database.viewmodel.YTDLPViewModel
+import com.ak.grab.ui.more.settings.SettingHost
+import com.ak.grab.ui.more.settings.SettingModule
+import com.ak.grab.ui.more.settings.updating.UpdateChannelPreference
+import com.ak.grab.ui.more.settings.updating.UpdateStatusCardPreference
+import com.ak.grab.util.FileUtil
+import com.ak.grab.util.UiUtil
+import com.ak.grab.util.UpdateUtil
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
