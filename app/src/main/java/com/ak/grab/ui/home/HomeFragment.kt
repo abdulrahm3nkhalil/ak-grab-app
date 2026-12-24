@@ -286,6 +286,21 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
 
         initToolbarMenu()
 
+        // The app checks for a newer version once a day at launch. When there is one, he hears it
+        // here, in the app - the version, what changed, one button. When there is not, or the check
+        // failed or was not due, he hears nothing at all: no dialog, no toast, no notification.
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                resultViewModel.availableUpdates.collect { updates ->
+                    val hasAppUpdate = updates.any { it is ResultViewModel.AvailableUpdate.App }
+                    if (hasAppUpdate && !updatesNoticeShown) {
+                        updatesNoticeShown = true
+                        showAvailableUpdates()
+                    }
+                }
+            }
+        }
+
         lifecycleScope.launch {
             resultViewModel.paginatedItems.collectLatest {
                 homeAdapter.submitData(it)
@@ -1114,6 +1129,9 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             }
         }
     }
+
+    /** Once per session: a dialog that reappears on every resume is not a notice, it is a nag. */
+    private var updatesNoticeShown = false
 
     private fun showAvailableUpdates() {
         if (childFragmentManager.findFragmentByTag("updates") != null) return

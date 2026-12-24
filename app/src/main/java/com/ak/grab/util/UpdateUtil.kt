@@ -39,15 +39,26 @@ class UpdateUtil(var context: Context) {
     }
 
     @SuppressLint("UnspecifiedRegisterReceiverFlag")
-    fun tryGetNewVersion() : Result<GithubRelease> {
+    fun tryGetNewVersion(force: Boolean = false) : Result<GithubRelease> {
         try {
+            // The gate is read before any network call, and the time of the attempt is written
+            // before it too: a check that fails or times out still counts as this day's check, or a
+            // broken connection turns into a request on every launch and the 60-an-hour limit is
+            // gone. A manual check from the settings card passes force = true.
+            if (!force) {
+                val last = sharedPreferences.getLong(APP_LAST_CHECK_KEY, 0L)
+                if (System.currentTimeMillis() - last < APP_CHECK_INTERVAL_MS) {
+                    return Result.failure(Error("not due"))
+                }
+            }
+            sharedPreferences.edit().putLong(APP_LAST_CHECK_KEY, System.currentTimeMillis()).apply()
+
             val skippedVersions = sharedPreferences.getString("skip_updates", "")?.split(",")?.distinct()?.toMutableList() ?: mutableListOf()
             val res = getGithubReleases()
 
             if (res.isEmpty()){
                 return Result.failure(Error(context.getString(R.string.network_error)))
             }
-            sharedPreferences.edit().putLong(APP_LAST_CHECK_KEY, System.currentTimeMillis()).apply()
 
             val currentVersion = BuildConfig.VERSION_NAME
             val currentVerNumber = currentVersion.tagNameToVersionNumber()
@@ -251,6 +262,9 @@ class UpdateUtil(var context: Context) {
 
     companion object {
         const val APP_LAST_CHECK_KEY = "app_last_update_check"
+
+        /** One check a day: GitHub allows 60 unauthenticated requests an hour per IP. */
+        const val APP_CHECK_INTERVAL_MS = 24L * 60L * 60L * 1000L
 
         /**
          * One default for engine auto-update, read by both the launch path and the settings card.

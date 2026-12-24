@@ -107,7 +107,7 @@ object AppUpdateSettingsModule : SettingModule {
             card?.status = UpdateStatusCardPreference.Status.CHECKING
 
             val res = withContext(Dispatchers.IO){
-                updateUtil.tryGetNewVersion()
+                updateUtil.tryGetNewVersion(force = true)
             }
 
             card?.let { refreshDetails(context, it, preferences) }

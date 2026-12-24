@@ -112,7 +112,10 @@ class ResultViewModel(private val application: Application) : AndroidViewModel(a
     val availableUpdates: MutableStateFlow<List<AvailableUpdate>> = MutableStateFlow(listOf())
 
     fun checkForUpdates(onAppUpdateFound: suspend () -> Unit = {}) {
-        if (BuildConfig.FLAVOR != "github" || !sharedPreferences.getBoolean("update_app", false)) return
+        // On by default, chosen not specified: he asked the app to update itself, and a check that
+        // is off until someone finds the switch is not that. The gate in tryGetNewVersion keeps it
+        // to one request a day.
+        if (BuildConfig.FLAVOR != "github" || !sharedPreferences.getBoolean("update_app", true)) return
 
         viewModelScope.launch(Dispatchers.IO) {
             val updateUtil = UpdateUtil(application)
