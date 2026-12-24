@@ -29,6 +29,25 @@
         <item name="android:windowOptOutEdgeToEdgeEnforcement" tools:targetApi="35">true</item>
     </style>
 
+    
+    <!-- AK Grab identity: the shipped palette, used unless the user picks another accent. -->
+    <style name="Theme.AK" parent="BaseTheme">
+        <item name="colorPrimary">@color/ak_yellow</item>
+        <item name="colorOnPrimary">@color/ak_bg</item>
+        <item name="colorPrimaryContainer">@color/ak_panel2</item>
+        <item name="colorOnPrimaryContainer">@color/ak_yellow</item>
+        <item name="colorSecondary">@color/ak_yellow</item>
+        <item name="colorOnSecondary">@color/ak_bg</item>
+        <item name="android:colorBackground">@color/ak_bg</item>
+        <item name="colorOnBackground">@color/ak_ink</item>
+        <item name="colorSurface">@color/ak_panel</item>
+        <item name="colorOnSurface">@color/ak_ink</item>
+        <item name="colorSurfaceVariant">@color/ak_panel2</item>
+        <item name="colorOnSurfaceVariant">@color/ak_dim</item>
+        <item name="colorOutline">@color/ak_line</item>
+        <item name="colorError">@color/ak_red</item>
+    </style>
+
     <style name="Theme.Red" parent="BaseTheme">
         <item name="colorPrimary">@color/red_md_theme_light_primary</item>
         <item name="colorOnPrimary">@color/red_md_theme_light_onPrimary</item>

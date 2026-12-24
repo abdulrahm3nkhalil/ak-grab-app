@@ -97,13 +97,14 @@ object ThemeUtil {
         val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(activity)
 
         //update accent
-        when (sharedPreferences.getString("theme_accent","blue")) {
+        when (sharedPreferences.getString("theme_accent","ak")) {
             "Default" -> {
                 // AK Grab identity: dynamic colour would replace the palette with the
                 // wallpaper palette on Android 12+, so the AK theme wins instead.
                 // DynamicColors.applyToActivityIfAvailable(activity)
                 activity.setTheme(R.style.BaseTheme)
             }
+            "ak" -> activity.setTheme(R.style.Theme_AK)
             "blue" -> activity.setTheme(R.style.Theme_Blue)
             "red" -> activity.setTheme(R.style.Theme_Red)
             "green" -> activity.setTheme(R.style.Theme_Green)
