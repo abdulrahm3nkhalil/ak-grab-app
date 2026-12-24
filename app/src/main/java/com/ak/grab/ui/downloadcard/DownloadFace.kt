@@ -77,22 +77,85 @@ object DownloadFace {
             }
         )
 
-        // A section is never missing from the face. With no list to show it says what it is and
-        // offers to load one, so the three choices are always where the design puts them.
-        val video = videoFormats(formats)
+        // The quality ladder is on the panel before any engine work, so the shape is there on the
+        // first frame and nothing waits on a tap. The rows carry the qualities a link can
+        // plausibly have with no sizes yet; when the formats arrive the same rows take real sizes,
+        // a quality the link cannot produce is dropped instead of sitting there pretending, and
+        // anything above the ladder is added.
         sectionHeader(context, container, context.getString(R.string.ak_group_video))
-        if (video.isNotEmpty()) {
-            addPairs(context, inflater, container, video, selectedId, onSelect)
-        } else {
-            container.addView(placeholder(context, inflater, loading, error, onLoad))
-        }
+        addLadder(
+            context,
+            inflater,
+            container,
+            ladder(videoFormats(formats), formats.isEmpty()),
+            selectedId,
+            onSelect
+        )
 
         val audio = audioFormats(formats)
         sectionHeader(context, container, context.getString(R.string.ak_group_audio))
-        if (audio.isNotEmpty()) {
-            addPairs(context, inflater, container, audio, selectedId, onSelect)
-        } else {
-            container.addView(placeholder(context, inflater, loading, error, onLoad))
+        when {
+            audio.isNotEmpty() -> addPairs(context, inflater, container, audio, selectedId, onSelect)
+            formats.isEmpty() -> container.addView(
+                row(context, inflater, "Audio", if (error != null) error else "…", false, onLoad)
+            )
+            else -> container.addView(
+                row(context, inflater, "No audio for this link", "", false, onLoad)
+            )
+        }
+    }
+
+    /** The qualities a person expects to see, best first, before a link has told us anything. */
+    private val ladderHeights = listOf(1080, 720, 480, 360)
+
+    /**
+     * Pairs each height with the format that can produce it. With no formats yet, every ladder
+     * height is present with no format behind it; once the formats are in, only heights the link
+     * actually has survive, plus any height above the ladder.
+     */
+    private fun ladder(video: List<Format>, pending: Boolean): List<Pair<Int, Format?>> {
+        if (pending) return ladderHeights.map { it to null }
+        val byHeight = video
+            .filter { (it.height ?: 0) > 0 }
+            .groupBy { it.height!! }
+            .mapValues { (_, list) -> list.maxByOrNull { it.filesize } }
+        return (byHeight.keys + ladderHeights).distinct().sortedDescending().mapNotNull { height ->
+            byHeight[height]?.let { height to it }
+        }
+    }
+
+    private fun addLadder(
+        context: Context,
+        inflater: LayoutInflater,
+        container: LinearLayout,
+        entries: List<Pair<Int, Format?>>,
+        selectedId: String?,
+        onSelect: (Format?) -> Unit
+    ) {
+        entries.chunked(2).forEach { pair ->
+            val line = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+            }
+            pair.forEach { (height, format) ->
+                val cell = row(
+                    context,
+                    inflater,
+                    "${height}p",
+                    format?.let { meta(context, it) } ?: "…",
+                    format != null && format.format_id == selectedId
+                ) { format?.let { onSelect(it) } }
+                line.addView(cell, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginEnd = (6 * context.resources.displayMetrics.density).toInt()
+                })
+            }
+            if (pair.size == 1) {
+                line.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
+            }
+            container.addView(line)
         }
     }
 
@@ -137,46 +200,6 @@ object DownloadFace {
             setPadding(0, (12 * context.resources.displayMetrics.density).toInt(), 0, (6 * context.resources.displayMetrics.density).toInt())
         }
         container.addView(header)
-    }
-
-    /**
-     * What a section shows before its list is in hand: the same shape as a format row, in the
-     * pixel face, saying either that the list is loading or that a tap will load it. The section
-     * never collapses and the panel never changes shape between one link and another.
-     */
-    private fun placeholder(
-        context: Context,
-        inflater: LayoutInflater,
-        loading: Boolean,
-        error: String?,
-        onLoad: () -> Unit
-    ): LinearLayout {
-        val card = inflater.inflate(R.layout.face_format_row, null, false) as LinearLayout
-        card.findViewById<TextView>(R.id.face_row_title).apply {
-            text = when {
-                error != null -> "COULD NOT LOAD"
-                loading -> "LOADING"
-                else -> "TAP TO LOAD"
-            }
-            typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.ak_pixel)
-            textSize = 12f
-            letterSpacing = 0.08f
-        }
-        card.findViewById<TextView>(R.id.face_row_meta).apply {
-            text = when {
-                error != null -> error
-                loading -> "formats arrive in a moment"
-                else -> "formats for this link"
-            }
-        }
-        card.alpha = 0.75f
-        card.isClickable = !loading
-        if (!loading) card.setOnClickListener { onLoad() }
-        card.layoutParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply { bottomMargin = (6 * context.resources.displayMetrics.density).toInt() }
-        return card
     }
 
     private fun row(
