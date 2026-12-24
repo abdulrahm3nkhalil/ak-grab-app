@@ -206,6 +206,20 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         )
 
         view.post {
+            // One scroll, not four. Each surface brought its own NestedScrollView from the tab days;
+            // left alone they are scroll containers inside a scroll container, which is how a sheet
+            // stops answering. The sheet owns the scrolling now, so theirs is off and they wrap.
+            fragmentAdapter.fragments.forEach { fragment ->
+                runCatching {
+                    (fragment.requireView() as? androidx.core.widget.NestedScrollView)?.apply {
+                        isNestedScrollingEnabled = false
+                        isFillViewport = false
+                        overScrollMode = View.OVER_SCROLL_NEVER
+                        layoutParams = layoutParams.apply { height = ViewGroup.LayoutParams.WRAP_CONTENT }
+                    }
+                }
+            }
+
             // the audio group repeats the title and folder fields the video group already shows,
             // so only the video group carries them
             runCatching {
