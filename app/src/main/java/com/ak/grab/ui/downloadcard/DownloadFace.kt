@@ -99,7 +99,6 @@ object DownloadFace {
         // a quality the link cannot produce is dropped instead of sitting there pretending, and
         // anything above the ladder is added.
         sectionHeader(context, container, context.getString(R.string.ak_group_video))
-        sectionSubtitle(context, container, "Video with audio")
         addLadder(
             context,
             inflater,

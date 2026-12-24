@@ -935,7 +935,13 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         (title as? TextView)?.text = item.title.ifBlank {
             item.url.substringAfterLast('/').ifBlank { item.url }
         }
-        val meta = listOf(item.duration, item.website)
+        // The render reads "3:33 · youtube.com": the length, then where the link came from. A
+        // direct file link has no website and no length, and used to fall back to the whole URL;
+        // the host is what that line is for, so it is derived when the field is empty.
+        val source = item.website.ifBlank {
+            runCatching { java.net.URI(item.url).host?.removePrefix("www.") ?: "" }.getOrDefault("")
+        }
+        val meta = listOf(item.duration, source)
             .filter { it.isNotBlank() }
             .joinToString(" \u00b7 ")
         (subtitle as? TextView)?.text = meta.ifBlank { item.url }
