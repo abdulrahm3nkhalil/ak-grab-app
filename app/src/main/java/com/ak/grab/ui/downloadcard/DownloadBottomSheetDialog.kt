@@ -44,6 +44,7 @@ import com.ak.grab.receiver.ShareActivity
 import com.ak.grab.ui.BaseActivity
 import com.ak.grab.ui.more.cookies.WebViewActivity
 import com.ak.grab.util.UiUtil
+import com.ak.grab.util.loadThumbnail
 import com.facebook.shimmer.ShimmerFrameLayout
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
@@ -724,6 +725,18 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             buildFace()
         }
         runCatching { updateFaceSummary() }
+        runCatching {
+            view?.findViewById<android.widget.ImageView>(R.id.face_thumb)
+                ?.loadThumbnail(false, result.thumb)
+        }
+        runCatching {
+            val meta = mutableListOf<String>()
+            if (result.duration.isNotBlank()) meta.add(result.duration)
+            val host = runCatching { android.net.Uri.parse(result.url).host }.getOrNull()
+            if (!host.isNullOrBlank()) meta.add(host.removePrefix("www."))
+            view?.findViewById<TextView>(R.id.bottom_sheet_subtitle)?.text =
+                meta.joinToString(" · ").ifBlank { getString(R.string.configure_download) }
+        }
     }
 
     private fun updateFaceSummary() {
