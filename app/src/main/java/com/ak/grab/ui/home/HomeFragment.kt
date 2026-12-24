@@ -27,6 +27,7 @@ import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.activity.addCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -50,6 +51,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.ak.grab.MainActivity
 import com.ak.grab.R
 import com.ak.grab.database.enums.DownloadType
+import com.ak.grab.database.repository.DownloadRepository
 import com.ak.grab.database.models.ResultItem
 import com.ak.grab.database.models.SearchSuggestionItem
 import com.ak.grab.database.models.SearchSuggestionType
@@ -62,7 +64,10 @@ import com.ak.grab.ui.adapter.SearchSuggestionsAdapter
 import com.ak.grab.ui.more.cookies.WebViewActivity
 import com.ak.grab.util.Extensions.enableFastScroll
 import com.ak.grab.util.Extensions.isURL
+import com.ak.grab.util.AkMotion
+import com.ak.grab.util.FileUtil
 import com.ak.grab.util.NotificationUtil
+import com.ak.grab.util.WorkerEventBus
 import com.ak.grab.util.ThemeUtil
 import com.ak.grab.core.RuntimeManager
 import com.ak.grab.util.UiUtil
@@ -200,6 +205,24 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                 downloadViewModel.activeDownloads.collect { items ->
                     renderQueue(queueRows, items)
                     queueBlock?.visibility = if (items.isEmpty()) View.GONE else View.VISIBLE
+                }
+            }
+        }
+
+        // The bar steps as the download reports, not as the list re-emits: the list only changes
+        // when a row's status does, so the percentage has to come from the worker's own events.
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                WorkerEventBus.events.collect { event ->
+                    queuePercent[event.downloadItemID] = event.progress.coerceIn(0, 100)
+                    val row = queueRowViews[event.downloadItemID] ?: return@collect
+                    val index = queueShown.indexOfFirst { it.id == event.downloadItemID }
+                    if (index < 0) return@collect
+                    val item = queueShown[index]
+                    val somethingRunning = queueShown.any {
+                        it.status == DownloadRepository.Status.Active.toString()
+                    }
+                    bindQueueRow(row, item, index, queueShown.size, somethingRunning)
                 }
             }
         }
@@ -816,85 +839,145 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         showSingleDownloadSheet(item, type!!)
     }
 
+
+    private class QueueRowView(
+        val root: LinearLayout,
+        val tile: TextView,
+        val title: TextView,
+        val meta: TextView,
+        val bar: ProgressBar
+    )
+
+    private val queueRowViews = LinkedHashMap<Long, QueueRowView>()
+    private val queuePercent = HashMap<Long, Int>()
+    private var queueShown: List<com.ak.grab.database.models.DownloadItem> = emptyList()
+
     @OptIn(ExperimentalBadgeUtils::class)
     /**
-     * One row per download in the queue, the way the render draws them: a numbered tile, the
-     * title, a meta line, and a bar under it. The bar is the item's own progress when the engine
-     * reports one, and empty when it does not, so a row never claims progress it does not have.
+     * One row per queued download, as the render has it: a numbered tile, the title, a meta line
+     * and a bar under it. The rows are kept and re-bound rather than rebuilt on every emission,
+     * so the bar is the same view from start to finish and its progress survives a status change.
      */
     private fun renderQueue(container: LinearLayout?, items: List<com.ak.grab.database.models.DownloadItem>) {
         container ?: return
-        container.removeAllViews()
-        items.take(3).forEachIndexed { index, item ->
-            val row = LinearLayout(requireContext()).apply {
-                orientation = LinearLayout.HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = (10 * resources.displayMetrics.density).toInt() }
-                setBackgroundResource(R.drawable.bg_ak_card)
-                setPadding(
-                    (12 * resources.displayMetrics.density).toInt(),
-                    (12 * resources.displayMetrics.density).toInt(),
-                    (12 * resources.displayMetrics.density).toInt(),
-                    (12 * resources.displayMetrics.density).toInt()
-                )
-            }
-            val tile = TextView(requireContext()).apply {
-                text = (index + 1).toString()
-                gravity = android.view.Gravity.CENTER
-                setTextColor(requireContext().getColor(R.color.ak_yellow))
-                textSize = 16f
-                typeface = androidx.core.content.res.ResourcesCompat.getFont(requireContext(), R.font.ak_pixel)
-                setBackgroundResource(R.drawable.bg_ak_thumb)
-                layoutParams = LinearLayout.LayoutParams(
-                    (56 * resources.displayMetrics.density).toInt(),
-                    (56 * resources.displayMetrics.density).toInt()
-                ).apply { rightMargin = (12 * resources.displayMetrics.density).toInt() }
-            }
-            val column = LinearLayout(requireContext()).apply {
-                orientation = LinearLayout.VERTICAL
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            }
-            val title = TextView(requireContext()).apply {
-                text = item.title.ifBlank { item.url }
-                setTextColor(requireContext().getColor(R.color.ak_ink))
-                textSize = 13.5f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                maxLines = 1
-                ellipsize = android.text.TextUtils.TruncateAt.END
-            }
-            val quality = item.format.format_note.ifBlank { item.format.format_id }.take(24)
-            val meta = TextView(requireContext()).apply {
-                text = listOf(quality, item.status).filter { it.isNotBlank() }.joinToString(" · ")
-                setTextColor(requireContext().getColor(R.color.ak_dim))
-                textSize = 11.5f
-                maxLines = 1
-                ellipsize = android.text.TextUtils.TruncateAt.END
-            }
-            val bar = android.widget.ProgressBar(
-                requireContext(), null, android.R.attr.progressBarStyleHorizontal
-            ).apply {
-                max = 100
-                progress = 0
-                progressTintList = android.content.res.ColorStateList.valueOf(
-                    requireContext().getColor(R.color.ak_green)
-                )
-                progressBackgroundTintList = android.content.res.ColorStateList.valueOf(
-                    requireContext().getColor(R.color.ak_panel2)
-                )
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    (4 * resources.displayMetrics.density).toInt()
-                ).apply { topMargin = (8 * resources.displayMetrics.density).toInt() }
-            }
-            column.addView(title)
-            column.addView(meta)
-            column.addView(bar)
-            row.addView(tile)
-            row.addView(column)
-            container.addView(row)
+        queueShown = items
+        val shown = items.take(3)
+        val shownIds = shown.map { it.id }.toSet()
+        queueRowViews.keys.filter { it !in shownIds }.forEach { id ->
+            queueRowViews.remove(id)?.let { container.removeView(it.root) }
+            queuePercent.remove(id)
         }
+        val somethingRunning = shown.any { it.status == DownloadRepository.Status.Active.toString() }
+        shown.forEachIndexed { index, item ->
+            val row = queueRowViews[item.id] ?: buildQueueRow(item).also {
+                queueRowViews[item.id] = it
+                container.addView(it.root)
+            }
+            bindQueueRow(row, item, index, shown.size, somethingRunning)
+        }
+    }
+
+    private fun buildQueueRow(item: com.ak.grab.database.models.DownloadItem): QueueRowView {
+        val d = resources.displayMetrics.density
+        val row = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = (16 * d).toInt() }
+            setBackgroundResource(R.drawable.bg_ak_card)
+            setPadding((12 * d).toInt(), (10 * d).toInt(), (12 * d).toInt(), (10 * d).toInt())
+        }
+        val tile = TextView(requireContext()).apply {
+            gravity = android.view.Gravity.CENTER
+            setTextColor(requireContext().getColor(R.color.ak_yellow))
+            textSize = 16f
+            typeface = androidx.core.content.res.ResourcesCompat.getFont(requireContext(), R.font.ak_pixel)
+            setBackgroundResource(R.drawable.bg_ak_thumb)
+            layoutParams = LinearLayout.LayoutParams((56 * d).toInt(), (56 * d).toInt())
+                .apply { rightMargin = (12 * d).toInt() }
+        }
+        val column = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        val title = TextView(requireContext()).apply {
+            setTextColor(requireContext().getColor(R.color.ak_ink))
+            textSize = 13.5f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        }
+        val meta = TextView(requireContext()).apply {
+            setTextColor(requireContext().getColor(R.color.ak_dim))
+            textSize = 11.5f
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        }
+        val bar = ProgressBar(requireContext(), null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            progress = 0
+            progressTintList = ColorStateList.valueOf(requireContext().getColor(R.color.ak_green))
+            progressBackgroundTintList = ColorStateList.valueOf(requireContext().getColor(R.color.ak_panel2))
+            tag = "${item.id}##progress"
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                (4 * d).toInt()
+            ).apply { topMargin = (8 * d).toInt() }
+        }
+        column.addView(title)
+        column.addView(meta)
+        column.addView(bar)
+        row.addView(tile)
+        row.addView(column)
+        return QueueRowView(row, tile, title, meta, bar)
+    }
+
+    private fun bindQueueRow(
+        row: QueueRowView,
+        item: com.ak.grab.database.models.DownloadItem,
+        index: Int,
+        queueSize: Int,
+        somethingRunning: Boolean
+    ) {
+        row.tile.text = (index + 1).toString()
+        row.title.text = item.title.ifBlank { item.url }
+        row.meta.text = queueMetaLine(item, index, queueSize, somethingRunning)
+        row.bar.progress = stepQueueProgress(queuePercent[item.id] ?: 0)
+    }
+
+    /**
+     * The meta line under a queue title, in the three shapes the render draws:
+     * a running download shows quality, the real percentage and the megabytes it has of its total;
+     * one that is waiting for the slot shows its place in the queue; anything else shows its state,
+     * its quality and its size. The percentage is the true number; only the bar is stepped.
+     */
+    private fun queueMetaLine(
+        item: com.ak.grab.database.models.DownloadItem,
+        index: Int,
+        queueSize: Int,
+        somethingRunning: Boolean
+    ): String {
+        val quality = item.format.format_note.ifBlank { item.format.format_id }.take(24)
+        val bytes = item.format.filesize
+        val size = if (bytes > 1) FileUtil.convertFileSize(bytes) else ""
+        val percent = queuePercent[item.id] ?: 0
+        val running = item.status == DownloadRepository.Status.Active.toString()
+        return when {
+            running -> listOf(
+                quality,
+                "$percent%",
+                if (bytes > 1) "${FileUtil.convertFileSize(bytes * percent / 100L)} of $size" else ""
+            ).filter { it.isNotBlank() }.joinToString(" · ")
+            somethingRunning -> "Waiting · ${index + 1} of $queueSize in queue"
+            else -> listOf(item.status, quality, size).filter { it.isNotBlank() }.joinToString(" · ")
+        }
+    }
+
+    /** A step, not a glide: ten steps, because ten is the real number. */
+    private fun stepQueueProgress(percent: Int): Int {
+        val step = 100 / AkMotion.PROGRESS_STEPS
+        return (percent.coerceIn(0, 100) / step) * step
     }
 
     private fun initToolbarMenu() {
