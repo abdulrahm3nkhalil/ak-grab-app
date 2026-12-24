@@ -155,8 +155,6 @@
     <string name="select">Select</string>
     <string name="selected">Selected</string>
     <string name="all_items_selected">All items selected</string>
-    <string name="access_all_directories">Allow access to all directories</string>
-    <string name="access_all_directories_summary">Let the app download on directories that are restricted by default</string>
     <string name="redownload">Redownload</string>
     <string name="in_queue">In queue</string>
     <plurals name="queue_items"><item quantity="one">%d item</item><item quantity="other">%d items</item></plurals>
@@ -470,7 +468,6 @@
     <string name="grid">Grid</string>
     <string name="use_only_po_token">Use only PO token (ignore player client)</string>
     <string name="cache_directory">Cache folder</string>
-    <string name="cache_directory_warning">Changing the cache folder might cause unexpected issues. If the app cannot write to the configured path, it will resort to the default internal cache directory</string>
     <string name="app_icon_change">Icon could change and application will close</string>
     <string name="use_format_sorting">Use format importance ordering</string>
     <string name="use_code_highlighter">Use code color highlighter</string>
