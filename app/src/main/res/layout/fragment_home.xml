@@ -132,9 +132,46 @@
 
         </LinearLayout>
 
+        <LinearLayout
+            android:id="@+id/home_queue_block"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_below="@id/home_card"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginTop="22dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/ak_pixel"
+                android:letterSpacing="0.1"
+                android:text="@string/home_queue_label"
+                android:textColor="@color/ak_yellow"
+                android:textSize="12sp" />
+
+            <LinearLayout
+                android:id="@+id/home_queue_rows"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="vertical" />
+
+            <TextView
+                android:id="@+id/home_saved_line"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="@string/home_saved_line"
+                android:textColor="@color/ak_dim"
+                android:textSize="11.5sp" />
+
+        </LinearLayout>
+
         <androidx.recyclerview.widget.RecyclerView
             android:layout_width="match_parent"
-            android:layout_below="@id/home_card"
+            android:layout_below="@id/home_queue_block"
             android:id="@+id/recyclerViewHome"
             android:orientation="vertical"
             android:layout_height="wrap_content"

@@ -5,7 +5,7 @@
         android:icon="@drawable/ic_nav_home"
         android:id="@+id/homeFragment"/>
 
-    <item android:title="@string/downloads"
+    <item android:title="@string/library"
         android:icon="@drawable/ic_nav_library"
         android:id="@+id/historyFragment"/>
 

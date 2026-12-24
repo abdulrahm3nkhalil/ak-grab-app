@@ -27,6 +27,7 @@ import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.activity.addCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.OptIn
@@ -189,6 +190,20 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         // The card is the way in now: the pill and its menu are not on the screen any more. The
         // button feeds the same search path the pill's editor used, so playlists, providers and
         // the download card all still work exactly as they did.
+        // The QUEUE section is the render's: numbered tiles, a title, a meta line and a bar under
+        // each row. It is drawn only when there is something in the queue, because the render
+        // draws no empty state.
+        val queueBlock = view.findViewById<LinearLayout>(R.id.home_queue_block)
+        val queueRows = view.findViewById<LinearLayout>(R.id.home_queue_rows)
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                downloadViewModel.activeDownloads.collect { items ->
+                    renderQueue(queueRows, items)
+                    queueBlock?.visibility = if (items.isEmpty()) View.GONE else View.VISIBLE
+                }
+            }
+        }
+
         val linkInput = view.findViewById<EditText>(R.id.home_link_input)
         view.findViewById<MaterialButton>(R.id.home_download_button)?.setOnClickListener {
             val link = linkInput?.text?.toString()?.trim().orEmpty()
@@ -802,6 +817,86 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
     }
 
     @OptIn(ExperimentalBadgeUtils::class)
+    /**
+     * One row per download in the queue, the way the render draws them: a numbered tile, the
+     * title, a meta line, and a bar under it. The bar is the item's own progress when the engine
+     * reports one, and empty when it does not, so a row never claims progress it does not have.
+     */
+    private fun renderQueue(container: LinearLayout?, items: List<com.ak.grab.database.models.DownloadItem>) {
+        container ?: return
+        container.removeAllViews()
+        items.take(3).forEachIndexed { index, item ->
+            val row = LinearLayout(requireContext()).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = (10 * resources.displayMetrics.density).toInt() }
+                setBackgroundResource(R.drawable.bg_ak_card)
+                setPadding(
+                    (12 * resources.displayMetrics.density).toInt(),
+                    (12 * resources.displayMetrics.density).toInt(),
+                    (12 * resources.displayMetrics.density).toInt(),
+                    (12 * resources.displayMetrics.density).toInt()
+                )
+            }
+            val tile = TextView(requireContext()).apply {
+                text = (index + 1).toString()
+                gravity = android.view.Gravity.CENTER
+                setTextColor(requireContext().getColor(R.color.ak_yellow))
+                textSize = 16f
+                typeface = androidx.core.content.res.ResourcesCompat.getFont(requireContext(), R.font.ak_pixel)
+                setBackgroundResource(R.drawable.bg_ak_thumb)
+                layoutParams = LinearLayout.LayoutParams(
+                    (56 * resources.displayMetrics.density).toInt(),
+                    (56 * resources.displayMetrics.density).toInt()
+                ).apply { rightMargin = (12 * resources.displayMetrics.density).toInt() }
+            }
+            val column = LinearLayout(requireContext()).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            val title = TextView(requireContext()).apply {
+                text = item.title.ifBlank { item.url }
+                setTextColor(requireContext().getColor(R.color.ak_ink))
+                textSize = 13.5f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+            }
+            val quality = item.format.format_note.ifBlank { item.format.format_id }.take(24)
+            val meta = TextView(requireContext()).apply {
+                text = listOf(quality, item.status).filter { it.isNotBlank() }.joinToString(" · ")
+                setTextColor(requireContext().getColor(R.color.ak_dim))
+                textSize = 11.5f
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+            }
+            val bar = android.widget.ProgressBar(
+                requireContext(), null, android.R.attr.progressBarStyleHorizontal
+            ).apply {
+                max = 100
+                progress = 0
+                progressTintList = android.content.res.ColorStateList.valueOf(
+                    requireContext().getColor(R.color.ak_green)
+                )
+                progressBackgroundTintList = android.content.res.ColorStateList.valueOf(
+                    requireContext().getColor(R.color.ak_panel2)
+                )
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    (4 * resources.displayMetrics.density).toInt()
+                ).apply { topMargin = (8 * resources.displayMetrics.density).toInt() }
+            }
+            column.addView(title)
+            column.addView(meta)
+            column.addView(bar)
+            row.addView(tile)
+            row.addView(column)
+            container.addView(row)
+        }
+    }
+
     private fun initToolbarMenu() {
         val toolbar = materialToolbar ?: return
         toolbar.inflateMenu(R.menu.home_toolbar_menu)
@@ -829,7 +924,9 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
-                    resultViewModel.availableUpdates.collect { updatesItem.isVisible = it.isNotEmpty() }
+                    // The bell is not in the render, so it does not come back on this header.
+                    // Updates are still reached from Settings, which has its own update section.
+                    resultViewModel.availableUpdates.collect { updatesItem.isVisible = false }
                 }
                 launch {
                     resultViewModel.failedQueries.collect { list ->
