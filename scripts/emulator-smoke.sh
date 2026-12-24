@@ -412,11 +412,22 @@ SIZEH=$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | tail -1)
 WH=${SIZEH%x*}
 HH=${SIZEH#*x}
 HLS_PRESSED=0
+HLS_LINK_ON_PANEL=0
 for _ in $(seq 1 8); do
   sleep 5
   # a short swipe inside the sheet, not a long one: 70% to 35% starts below the sheet on a short
   # list and lands on the navigation bar, which takes the app off the panel entirely
   adb shell input swipe $(( WH / 2 )) $(( HH * 62 / 100 )) $(( WH / 2 )) $(( HH * 48 / 100 )) 300 >/dev/null 2>&1 || true
+  # The panel is checked for this link BEFORE the button is pressed, and the dump that proves it is
+  # kept. The old order pressed first and asked afterwards, so a press that landed on another
+  # screen - or on a panel that had moved on - was only visible after the fact, and the wrong file
+  # could be blamed on the download.
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb shell cat /sdcard/ui.xml > "$OUT/ui-hls-before-press.xml" 2>/dev/null
+  if ! grep -q "bipbop" "$OUT/ui-hls-before-press.xml" 2>/dev/null; then
+    continue
+  fi
+  HLS_LINK_ON_PANEL=1
   if press_download; then
     HLS_PRESSED=1
     break
@@ -432,8 +443,10 @@ if [ "$HLS_PRESSED" = "1" ]; then
   else
     note "the panel was not showing the HLS link any more when it was dumped"
   fi
+elif [ "$HLS_LINK_ON_PANEL" = "1" ]; then
+  fail "the panel showed the HLS link but drew no DOWNLOAD button for it"
 else
-  fail "no DOWNLOAD button on the panel for the HLS link after forty seconds"
+  fail "the panel never showed the HLS link: nothing was pressed, so no file can be blamed on it"
 fi
 MERGED=""
 for _ in $(seq 1 48); do
