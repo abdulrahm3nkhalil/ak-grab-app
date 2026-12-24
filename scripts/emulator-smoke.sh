@@ -138,13 +138,14 @@ echo "== engine check: run the bundled yt-dlp directly, as the app's own uid"
 # and then run one literal command on the device: nested quoting through adb mangles $(...) badly,
 # which is what made the two earlier attempts fail for the wrong reason.
 BASE=/data/data/$PKG/no_backup/ytdlnis
-PYVER=$(adb shell "run-as $PKG ls $BASE/packages/python" 2>/dev/null | tr -d '\r' | head -1)
-PYHOME=$BASE/packages/python/$PYVER/usr
-PYBIN=""
-for CAND in $PYHOME/bin/python3 $PYHOME/bin/python $PYHOME/usr/bin/python3; do
-  if adb shell "run-as $PKG test -x $CAND" >/dev/null 2>&1; then PYBIN=$CAND; break; fi
-done
-echo "python version dir: ${PYVER:-<none>}" | tee "$OUT/engine.txt"
+# the package lays the interpreter out under packages/python/<dir>/bin/python3, and on this build
+# <dir> is literally "usr", so resolve it by searching for the binary instead of assuming a layout
+PYBIN=$(adb shell "run-as $PKG find $BASE/packages/python -maxdepth 4 -type f -name 'python3*' 2>/dev/null" | tr -d '\r' | head -1)
+PYVER=""
+if [ -n "$PYBIN" ]; then PYVER=${PYBIN#$BASE/packages/python/}; fi
+PYHOME=$(dirname "$(dirname "$PYBIN")")
+echo "python binary path: ${PYBIN:-<none>}" | tee "$OUT/engine.txt"
+echo "python home: ${PYHOME:-<none>}" | tee -a "$OUT/engine.txt"
 echo "python binary: ${PYBIN:-<none>}" | tee -a "$OUT/engine.txt"
 echo "yt-dlp file:" | tee -a "$OUT/engine.txt"
 adb shell "run-as $PKG ls -l $BASE/yt-dlp" 2>&1 | tee -a "$OUT/engine.txt"
