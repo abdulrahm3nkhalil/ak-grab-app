@@ -296,35 +296,66 @@ else
   fail "title: the title field is not in the dump, so nothing was tested"
 fi
 
-# Case 2: a typed folder must be the folder the file lands in.
+# Case 2: a typed folder must be the folder the file lands in. The folder is not typed on the
+# sheet: tapping that row opens a dialog with its own text field, and the folder is chosen there.
 note "== case: typed folder is honoured"
 adb shell am force-stop "$PKG" >/dev/null 2>&1
 sleep 2
 open_more_options || fail "case folder: could not open More options"
-set_field outputPath "Movies/AKGrabFolderTest"
-RC=$?
-if [ "$RC" -eq 0 ]; then
-  note "typed Movies/AKGrabFolderTest into outputPath, and the field shows exactly that"
-  tap_text "OK" || fail "case folder: could not press OK"
+FOLDER_ROW=$(field_center outputPath)
+if [ -n "$FOLDER_ROW" ]; then
+  adb shell input tap $FOLDER_ROW >/dev/null 2>&1
   sleep 3
-  tap_text "DOWNLOAD" || fail "case folder: could not press DOWNLOAD"
-  sleep 25
-  ROWS=$(media_row)
-  echo "$ROWS" >> "$NOTES"
-  if echo "$ROWS" | grep -q "AKGrabFolderTest"; then
-    note "folder: PASS, the file landed in the typed folder"
+  dump ui-folder-dialog
+  if grep -q "alertTitle" "$OUT/ui-folder-dialog.xml" 2>/dev/null; then
+    note "the folder row opened its dialog, as it should"
+    DIALOG_FIELD=$(python3 - "$OUT/ui-folder-dialog.xml" <<'ZP4M'
+import re, sys
+try:
+    data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(0)
+for node in re.finditer(r'<node[^>]*>', data):
+    tag = node.group(0)
+    if 'android.widget.EditText' not in tag:
+        continue
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+    if b:
+        x0, y0, x1, y1 = (int(x) for x in b.groups())
+        print((x0 + x1) // 2, (y0 + y1) // 2)
+        break
+ZP4M
+)
+    if [ -n "$DIALOG_FIELD" ]; then
+      adb shell input tap $DIALOG_FIELD >/dev/null 2>&1
+      sleep 2
+      adb shell input keyevent 123 >/dev/null 2>&1
+      for i in $(seq 1 60); do adb shell input keyevent 67 >/dev/null 2>&1; done
+      adb shell input text "Movies/AKGrabFolderTest" >/dev/null 2>&1
+      sleep 2
+      tap_text "OK" >/dev/null 2>&1
+      sleep 3
+      tap_text "OK" || fail "case folder: could not press the sheet's OK"
+      sleep 3
+      tap_text "DOWNLOAD" || fail "case folder: could not press DOWNLOAD"
+      sleep 30
+      ROWS=$(media_row)
+      echo "$ROWS" >> "$NOTES"
+      if echo "$ROWS" | grep -q "AKGrabFolderTest"; then
+        note "folder: PASS, the file landed in the typed folder"
+      else
+        fail "folder: no MediaStore row is in the typed folder"
+      fi
+    else
+      fail "folder: the dialog has no text field, so nothing was tested"
+    fi
   else
-    fail "folder: no MediaStore row is in the typed folder"
+    fail "folder: the folder row did not open its dialog, so nothing was tested"
   fi
-elif [ "$RC" -eq 2 ]; then
-  fail "folder: the field did not take the typed value, so nothing was tested"
 else
-  note "folder: could not find outputPath"
+  fail "folder: the folder row is not in the dump, so nothing was tested"
 fi
 
-for IME in $IMES; do
-  adb shell ime enable "$IME" >/dev/null 2>&1 || true
-done
 adb logcat -d > "$OUT/logcat.txt" 2>/dev/null || true
 note "== what this run proves"
 note "title and folder are tested against MediaStore. Subtitles and cut have no control on this sheet, so they are absent rather than passing. SponsorBlock needs a YouTube link."
