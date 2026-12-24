@@ -230,6 +230,18 @@ if [ -s "$OUT/ui-share-panel.xml" ]; then
 else
   fail "the share panel produced no ui dump: the emulator or the app stopped answering"
 fi
+# The sheet's own lines are taken here, while they are still in the buffer: a dump minutes later
+# had already rolled over, so the open-motion samples were never in an artifact.
+adb logcat -d -s AKSheet:I > "$OUT/aksheet.log" 2>/dev/null || true
+if grep -q "open motion" "$OUT/aksheet.log" 2>/dev/null; then
+  grep "open motion" "$OUT/aksheet.log" | tail -2 | while IFS= read -r line; do
+    echo "sheet: $line" >> "$OUT/notes.txt"
+    echo "NOTE: sheet: $line"
+  done
+else
+  note "no open-motion samples in the sheet log"
+fi
+
 # back to the app itself for the engine check below
 adb shell input keyevent 4 >/dev/null 2>&1
 sleep 3
