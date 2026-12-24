@@ -2,6 +2,11 @@ name: emulator smoke
 
 on:
   workflow_dispatch:
+    inputs:
+      legacy_apk_url:
+        description: 'APK to probe on the same emulator (blank: skip the legacy panel job)'
+        required: false
+        default: ''
   push:
     branches: [ identity ]
 
@@ -152,3 +157,44 @@ jobs:
           path: |
             emulator-out-perms/**
           if-no-files-found: warn
+
+  # The shipped build, unchanged, on the same emulator and the same share intent. This answers
+  # whether the emulator dying at the panel is the machine or our code, with evidence either way.
+  legacy-panel:
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.legacy_apk_url != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the APK to probe
+        run: |
+          curl -sSL -o legacy.apk "${{ github.event.inputs.legacy_apk_url }}"
+          ls -l legacy.apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Boot emulator and probe the share panel
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            chmod +x scripts/legacy-share-panel-probe.sh
+            scripts/legacy-share-panel-probe.sh legacy.apk com.ak.grab.SharePanelActivity
+
+      - name: Upload the probe output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: legacy-panel-output
+          path: emulator-out-legacy/**
