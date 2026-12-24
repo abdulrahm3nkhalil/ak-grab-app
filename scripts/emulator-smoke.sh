@@ -30,8 +30,42 @@ fail() {
   FAILURES=$((FAILURES + 1))
 }
 
+# A note is a fact worth keeping in the artifact, not a failure: what the run saw, in words.
+note() {
+  echo "NOTE: $*"
+  echo "$*" >> "$OUT/notes.txt"
+}
+
 shot() {
   adb exec-out screencap -p > "$OUT/$1.png" 2>/dev/null || fail "screencap $1"
+}
+
+# Tap the panel's DOWNLOAD button. The position is read from a uiautomator dump each time
+# rather than guessed, so a change in the panel's layout cannot silently tap empty space.
+press_download() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb shell cat /sdcard/ui.xml > "$OUT/ui-download.xml" 2>/dev/null
+  local dl
+  dl=$(python3 - "$OUT/ui-download.xml" <<'ZP3Q'
+import re, sys
+try:
+    data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(0)
+for m in re.finditer(r'<node[^>]*>', data):
+    tag = m.group(0)
+    if 'text="DOWNLOAD"' in tag:
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+        if b:
+            print((int(b.group(1)) + int(b.group(3))) // 2, (int(b.group(2)) + int(b.group(4))) // 2)
+            break
+ZP3Q
+)
+  if [ -z "$dl" ]; then
+    return 1
+  fi
+  adb shell input tap $dl >/dev/null 2>&1
+  return 0
 }
 
 # the launcher step below calls this; without it the step failed for the wrong reason
@@ -304,25 +338,7 @@ adb shell am start -a android.intent.action.SEND -t text/plain \
   --es android.intent.extra.TEXT "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4" \
   -n "$PKG/.receiver.ShareActivity" >/dev/null 2>&1
 sleep 9
-adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-adb shell cat /sdcard/ui.xml > "$OUT/ui-download.xml" 2>/dev/null
-DL=$(python3 - "$OUT/ui-download.xml" <<'ZP3Q'
-import re, sys
-try:
-    data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
-except OSError:
-    sys.exit(0)
-for m in re.finditer(r'<node[^>]*>', data):
-    tag = m.group(0)
-    if 'text="DOWNLOAD"' in tag:
-        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
-        if b:
-            print((int(b.group(1)) + int(b.group(3))) // 2, (int(b.group(2)) + int(b.group(4))) // 2)
-            break
-ZP3Q
-)
-if [ -n "$DL" ]; then
-  adb shell input tap $DL >/dev/null 2>&1
+if press_download; then
   note "pressed DOWNLOAD on the panel"
   # the file is a megabyte, so the whole download can be over in a few seconds: the shutter has
   # to open while it is still running or the QUEUE section has nothing to draw
@@ -346,6 +362,74 @@ if [ -n "$DL" ]; then
   fi
 else
   note "could not find the DOWNLOAD button on the panel"
+fi
+
+echo "== a VIDEO row whose source keeps audio in a separate stream, and the file that lands"
+# The direct MP4 above has no audio track, so it can never show whether a merge happened. This is
+# an HLS master whose renditions declare audio as a separate stream group, which is the case that
+# has to be muxed: video downloaded, audio downloaded, the two joined. The proof is not a
+# screenshot of the app saying it worked: the file is pulled off the device and probed.
+HLS_URL="https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8"
+MEDIA_DIR="/sdcard/Movies/AK Grab"
+if ! command -v ffprobe >/dev/null 2>&1; then
+  sudo apt-get install -y ffmpeg >/dev/null 2>&1 || true
+fi
+command -v ffprobe >/dev/null 2>&1 || fail "ffprobe is not on the runner, so the merged file cannot be checked"
+adb shell "ls -1 '$MEDIA_DIR'" 2>/dev/null | tr -d '\r' | sort > "$OUT/media-before.txt" || true
+adb shell am start -a android.intent.action.SEND -t text/plain \
+  --es android.intent.extra.TEXT "$HLS_URL" \
+  -n "$PKG/.receiver.ShareActivity" >/dev/null 2>&1
+sleep 12
+shot 11-hls-panel
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+adb shell cat /sdcard/ui.xml > "$OUT/ui-hls-panel.xml" 2>/dev/null
+if press_download; then
+  note "pressed DOWNLOAD on the HLS link"
+else
+  fail "no DOWNLOAD button on the panel for the HLS link"
+fi
+MERGED=""
+for _ in $(seq 1 48); do
+  sleep 5
+  adb shell "ls -1 '$MEDIA_DIR'" 2>/dev/null | tr -d '\r' | sort > "$OUT/media-now.txt" || true
+  MERGED=$(comm -13 "$OUT/media-before.txt" "$OUT/media-now.txt" 2>/dev/null | grep -vE '\.part$|\.ytdl$|\.temp$' | head -1)
+  if [ -n "$MERGED" ]; then
+    break
+  fi
+done
+if [ -z "$MERGED" ]; then
+  fail "no file appeared in $MEDIA_DIR within four minutes of pressing DOWNLOAD on the HLS link"
+  adb shell "ls -lR /sdcard/Movies /sdcard/Music /sdcard/Download" > "$OUT/media-tree.txt" 2>&1 || true
+else
+  note "the file that landed: $MERGED"
+  adb pull "$MEDIA_DIR/$MERGED" "$OUT/merged-file" >/dev/null 2>&1 || fail "could not pull $MERGED off the device"
+  if [ -f "$OUT/merged-file" ]; then
+    ffprobe -v error -show_entries stream=index,codec_type,codec_name -of csv=p=0 "$OUT/merged-file" > "$OUT/merged-streams.txt" 2>&1 || true
+    cat "$OUT/merged-streams.txt"
+    grep -q ',audio' "$OUT/merged-streams.txt" || fail "the file that landed has no audio stream: $MERGED"
+    grep -q ',video' "$OUT/merged-streams.txt" || fail "the file that landed has no video stream: $MERGED"
+    ffmpeg -hide_banner -nostats -i "$OUT/merged-file" -map 0:a:0 -af volumedetect -f null - 2>&1 \
+      | grep -E "mean_volume|max_volume" | tee "$OUT/merged-volume.txt" || true
+    if grep -q "mean_volume: -inf" "$OUT/merged-volume.txt"; then
+      fail "the audio track in the downloaded file is digital silence"
+    fi
+    ffprobe -v error -show_entries format=duration,size -of default=nw=1 "$OUT/merged-file" \
+      | tee "$OUT/merged-format.txt" || true
+    # both streams have to be the same length, or the mux joined mismatched parts
+    ffprobe -v error -select_streams v:0 -show_entries stream=duration -of default=nw=1:nk=1 "$OUT/merged-file" > "$OUT/merged-vdur.txt" 2>&1 || true
+    ffprobe -v error -select_streams a:0 -show_entries stream=duration -of default=nw=1:nk=1 "$OUT/merged-file" > "$OUT/merged-adur.txt" 2>&1 || true
+    VDUR=$(tr -d '\r\n' < "$OUT/merged-vdur.txt")
+    ADUR=$(tr -d '\r\n' < "$OUT/merged-adur.txt")
+    note "video duration $VDUR, audio duration $ADUR"
+    python3 - "$VDUR" "$ADUR" <<'DURCHK' || fail "the audio and video in the merged file are different lengths"
+import sys
+try:
+    v, a = float(sys.argv[1]), float(sys.argv[2])
+except ValueError:
+    sys.exit(1)
+sys.exit(0 if abs(v - a) < 2.0 else 1)
+DURCHK
+  fi
 fi
 
 echo "== launcher: how the system actually draws the icon, not how the asset looks"

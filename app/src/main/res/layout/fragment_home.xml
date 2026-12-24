@@ -223,17 +223,27 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
 
-        <com.google.android.material.appbar.MaterialToolbar
-            android:id="@+id/home_toolbar"
+        <FrameLayout
             android:layout_width="match_parent"
-            android:minHeight="40dp"
-            android:paddingTop="0dp"
-            android:paddingBottom="0dp"
-            app:contentInsetStart="16dp"
-            app:logo="@drawable/ic_home_mark"
-            app:title=""
-            app:layout_scrollFlags="scroll|enterAlways"
-            android:layout_height="40dp" />
+            android:layout_height="62dp"
+            app:layout_scrollFlags="scroll|enterAlways">
+
+            <com.google.android.material.appbar.MaterialToolbar
+                android:id="@+id/home_toolbar"
+                android:layout_width="match_parent"
+                android:layout_height="62dp"
+                app:contentInsetStart="0dp"
+                app:title="" />
+
+            <ImageView
+                android:layout_width="28dp"
+                android:layout_height="20dp"
+                android:layout_marginStart="20dp"
+                android:layout_marginTop="26dp"
+                android:contentDescription="@null"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ak_mark" />
+        </FrameLayout>
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"

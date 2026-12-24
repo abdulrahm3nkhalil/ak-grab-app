@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- The pixel AK at the size the render draws it. The toolbar sizes its logo from the drawable,
-     so the size is stated here rather than left to the glyph's own pixels. -->
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item
-        android:width="34dp"
-        android:height="34dp"
-        android:drawable="@drawable/ak_mark" />
-</layer-list>
