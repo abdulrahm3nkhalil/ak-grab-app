@@ -15,6 +15,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -146,6 +147,15 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             // follow the finger, then settle open or gone; never rest at a half-open bounce
             behavior.skipCollapsed = true
             behavior.isHideable = true
+            // A tap on a field raised the keyboard, and the sheet fell back to its peek the moment
+            // the keyboard took the bottom of the screen: the field was focused and typing went
+            // into it, but it was under the keyboard where nobody could see it. While a field in
+            // this sheet holds focus the sheet stays expanded, so the field stays on screen.
+            view.viewTreeObserver.addOnGlobalFocusChangeListener { _, focused ->
+                if (focused is EditText && ::behavior.isInitialized) {
+                    view.post { behavior.state = BottomSheetBehavior.STATE_EXPANDED }
+                }
+            }
             val displayMetrics = DisplayMetrics()
             requireActivity().windowManager.defaultDisplay.getMetrics(displayMetrics)
             if(resources.getBoolean(R.bool.isTablet) || resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE){
