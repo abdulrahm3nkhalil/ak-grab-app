@@ -43,10 +43,13 @@ shot() {
 # Tap the panel's DOWNLOAD button. The position is read from a uiautomator dump each time
 # rather than guessed, so a change in the panel's layout cannot silently tap empty space.
 press_download() {
+  # one file per call: every case used to overwrite ui-download.xml, so the artifact only ever held
+  # the last press and a case that found nothing could not be told apart from one that found it
+  PRESS_COUNT=$(( ${PRESS_COUNT:-0} + 1 ))
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  adb shell cat /sdcard/ui.xml > "$OUT/ui-download.xml" 2>/dev/null
+  adb shell cat /sdcard/ui.xml > "$OUT/ui-download-$PRESS_COUNT.xml" 2>/dev/null
   local dl
-  dl=$(python3 - "$OUT/ui-download.xml" <<'ZP3Q'
+  dl=$(python3 - "$OUT/ui-download-$PRESS_COUNT.xml" <<'ZP3Q'
 import re, sys
 try:
     data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
