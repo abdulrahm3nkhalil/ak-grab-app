@@ -67,6 +67,7 @@ import java.net.URL
 class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
     private lateinit var fragmentAdapter: DownloadGroupsHost
     private var activeGroup = DownloadGroupsHost.VIDEO
+    private var autoFormat: com.ak.grab.database.models.Format? = null
     private var videoAvailable = true
     private var commandAvailable = true
     private val groupHeaders = arrayOfNulls<TextView>(3)
@@ -212,6 +213,10 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             runCatching {
                 fragmentAdapter.attach(childFragmentManager, groupContainers)
                 tameGroupScrolls()
+                buildFace()
+            }
+            runCatching {
+                view.findViewById<View>(R.id.face_more_options).setOnClickListener { openMoreOptions() }
             }
         }
 
@@ -626,6 +631,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                                 fragmentAdapter.setResultItem(resultItem)
                                 f1.view?.findViewById<LinearProgressIndicator>(R.id.format_loading_progress)?.visibility = View.GONE
                             }
+                            runCatching { buildFace() }
                         }
 
                         if (formats.isNotEmpty()){
@@ -674,6 +680,89 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                 }
             }
         }
+    }
+
+    /**
+     * Draws what the person actually chooses from: the item, Auto and best, video, audio, and the
+     * way into everything else. The surfaces behind it keep the download state; their own views
+     * stay off the face, so the fields that belong in More options are not on it.
+     */
+    private fun buildFace() {
+        val container = view?.findViewById<LinearLayout>(R.id.face_sections) ?: return
+        val videoFragment = fragmentAdapter.fragments[DownloadGroupsHost.VIDEO] as? DownloadVideoFragment
+        val audioFragment = fragmentAdapter.fragments[DownloadGroupsHost.AUDIO] as? DownloadAudioFragment
+        val formats = result.formats
+        if (formats.isEmpty()) return
+
+        if (autoFormat == null) autoFormat = videoFragment?.downloadItem?.format
+        val selectedId = if (activeGroup == DownloadGroupsHost.AUDIO) {
+            audioFragment?.downloadItem?.format?.format_id
+        } else {
+            videoFragment?.downloadItem?.format?.format_id
+        }
+
+        DownloadFace.render(
+            requireContext(),
+            container,
+            formats,
+            autoFormat,
+            selectedId
+        ) { chosen ->
+            when {
+                chosen == null -> {
+                    activateGroup(DownloadGroupsHost.VIDEO)
+                    videoFragment?.downloadItem?.format = autoFormat
+                }
+                DownloadFace.videoFormats(formats).any { it.format_id == chosen.format_id } -> {
+                    activateGroup(DownloadGroupsHost.VIDEO)
+                    videoFragment?.downloadItem?.format = chosen
+                }
+                else -> {
+                    activateGroup(DownloadGroupsHost.AUDIO)
+                    audioFragment?.downloadItem?.format = chosen
+                }
+            }
+            buildFace()
+        }
+        runCatching { updateFaceSummary() }
+    }
+
+    private fun updateFaceSummary() {
+        val summary = view?.findViewById<TextView>(R.id.face_more_options_summary) ?: return
+        val parts = mutableListOf<String>()
+        val item = getDownloadItem()
+        if (item.title.isNotBlank()) parts.add(item.title)
+        if (item.downloadPath.isNotBlank()) parts.add(item.downloadPath.substringAfterLast('/'))
+        summary.text = if (parts.isEmpty()) {
+            getString(R.string.ak_more_options_summary)
+        } else {
+            parts.joinToString(" · ")
+        }
+    }
+
+    private fun openMoreOptions() {
+        val item = getDownloadItem()
+        val listener = object : ConfigureDownloadBottomSheetDialog.OnDownloadItemUpdateListener {
+            override fun onDownloadItemUpdate(item: DownloadItem) {
+                val videoFragment = fragmentAdapter.fragments[DownloadGroupsHost.VIDEO] as? DownloadVideoFragment
+                val audioFragment = fragmentAdapter.fragments[DownloadGroupsHost.AUDIO] as? DownloadAudioFragment
+                if (activeGroup == DownloadGroupsHost.AUDIO) {
+                    audioFragment?.downloadItem?.apply {
+                        title = item.title
+                        downloadPath = item.downloadPath
+                        container = item.container
+                    }
+                } else {
+                    videoFragment?.downloadItem?.apply {
+                        title = item.title
+                        downloadPath = item.downloadPath
+                        container = item.container
+                    }
+                }
+                runCatching { updateFaceSummary() }
+            }
+        }
+        ConfigureDownloadBottomSheetDialog(item, listener).show(parentFragmentManager, "configureSheet")
     }
 
     /** Marks the group that a tap on Download will download from. */

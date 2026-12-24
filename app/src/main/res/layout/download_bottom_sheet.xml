@@ -23,91 +23,85 @@
             android:layout_marginTop="10dp"
             android:background="@drawable/bg_ak_grab" />
 
-        <androidx.constraintlayout.widget.ConstraintLayout
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
             android:layout_marginHorizontal="16dp"
-            android:layout_marginTop="14dp"
-            android:orientation="horizontal">
+            android:layout_marginTop="14dp">
 
-            <com.facebook.shimmer.ShimmerFrameLayout
-                android:visibility="gone"
+            <ImageView
+                android:id="@+id/face_thumb"
+                android:layout_width="74dp"
+                android:layout_height="52dp"
+                android:scaleType="centerCrop"
+                android:contentDescription="@null"
+                android:background="@drawable/bg_ak_thumb"
+                android:src="@drawable/ic_down" />
+
+            <LinearLayout
                 android:layout_width="0dp"
-                android:layout_marginTop="4dp"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="12dp"
-                app:layout_constraintEnd_toStartOf="@+id/bottomsheet_schedule_button"
-                app:layout_constraintHorizontal_bias="0.0"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent"
-                android:id="@+id/shimmer_loading_title"
-                android:orientation="vertical">
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:layout_marginStart="12dp">
+
+                <com.facebook.shimmer.ShimmerFrameLayout
+                    android:visibility="gone"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:id="@+id/shimmer_loading_title">
+
+                    <TextView
+                        android:id="@+id/bottom_sheet_loading_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:maxLines="2"
+                        android:text="@string/loading"
+                        android:textSize="18sp" />
+
+                </com.facebook.shimmer.ShimmerFrameLayout>
 
                 <TextView
-                    android:id="@+id/bottom_sheet_loading_title"
+                    android:id="@+id/bottom_sheet_title"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:maxLines="2"
                     android:singleLine="false"
-                    android:text="@string/loading"
-                    android:textSize="18sp" />
+                    android:ellipsize="end"
+                    android:text="@string/download"
+                    android:textColor="@color/ak_ink"
+                    android:fontFamily="@font/ak_pixel"
+                    android:textSize="14sp" />
 
-            </com.facebook.shimmer.ShimmerFrameLayout>
-
-
-            <TextView
-                android:id="@+id/bottom_sheet_title"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:maxLines="2"
-                android:layout_marginEnd="12dp"
-                android:singleLine="false"
-                android:text="@string/download"
-                android:textColor="@color/ak_ink"
-                android:fontFamily="@font/ak_pixel"
-                android:textSize="16sp"
-                app:layout_constraintEnd_toStartOf="@+id/bottomsheet_schedule_button"
-                app:layout_constraintHorizontal_bias="0.0"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
-
-            <com.facebook.shimmer.ShimmerFrameLayout
-                android:visibility="gone"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                app:layout_constraintHorizontal_bias="0.0"
-                android:layout_marginEnd="12dp"
-                app:layout_constraintEnd_toStartOf="@+id/bottomsheet_schedule_button"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@+id/shimmer_loading_title"
-                android:id="@+id/shimmer_loading_subtitle"
-                android:orientation="vertical">
-
-                <TextView
+                <com.facebook.shimmer.ShimmerFrameLayout
+                    android:visibility="gone"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:maxLines="2"
-                    android:singleLine="false"
-                    android:text="@string/please_wait"
+                    android:id="@+id/shimmer_loading_subtitle">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:maxLines="2"
+                        android:text="@string/please_wait"
+                        android:textSize="11sp" />
+
+                </com.facebook.shimmer.ShimmerFrameLayout>
+
+                <TextView
+                    android:id="@+id/bottom_sheet_subtitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:layout_marginTop="3dp"
+                    android:text="@string/configure_download"
+                    android:textColor="@color/ak_dim"
                     android:textSize="11sp" />
 
-            </com.facebook.shimmer.ShimmerFrameLayout>
-
-            <TextView
-                android:id="@+id/bottom_sheet_subtitle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:maxLines="2"
-                android:layout_marginTop="4dp"
-                android:layout_marginEnd="12dp"
-                android:singleLine="false"
-                android:text="@string/configure_download"
-                android:textColor="@color/ak_dim"
-                android:textSize="11sp"
-                app:layout_constraintHorizontal_bias="0.0"
-                app:layout_constraintEnd_toStartOf="@+id/bottomsheet_schedule_button"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@+id/bottom_sheet_title" />
+            </LinearLayout>
 
             <Button
                 android:id="@+id/bottomsheet_schedule_button"
@@ -118,56 +112,119 @@
                 app:iconTint="@color/ak_yellow"
                 android:outlineProvider="none"
                 app:icon="@drawable/ic_clock"
-                android:contentDescription="@string/schedule"
-                app:layout_constraintBottom_toBottomOf="@id/bottom_sheet_subtitle"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="@id/bottom_sheet_title" />
+                android:contentDescription="@string/schedule" />
 
+        </LinearLayout>
 
-        </androidx.constraintlayout.widget.ConstraintLayout>
-
-        <TextView
-            android:id="@+id/group_header_video"
-            style="@style/AkGroupHeader"
+        <!-- The face: what the item is, the three choices, and the way into everything else.
+             The fields a person sets (name, folder, container) live behind More options, not here. -->
+        <LinearLayout
+            android:id="@+id/face_sections"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/ak_group_video" />
+            android:orientation="vertical"
+            android:layout_marginTop="6dp" />
 
-        <FrameLayout
-            android:id="@+id/group_container_video"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
-
-        <TextView
-            android:id="@+id/group_header_audio"
-            style="@style/AkGroupHeader"
+        <LinearLayout
+            android:id="@+id/face_more_options"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/ak_group_audio" />
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:clickable="true"
+            android:focusable="true"
+            android:background="@drawable/bg_ak_more"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginTop="12dp"
+            android:paddingHorizontal="13dp"
+            android:paddingVertical="11dp">
 
-        <FrameLayout
-            android:id="@+id/group_container_audio"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/group_header_command"
-            style="@style/AkGroupHeader"
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/ak_more_options"
+                    android:textColor="@color/ak_ink"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/face_more_options_summary"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/ak_more_options_summary"
+                    android:textColor="@color/ak_dim"
+                    android:textSize="10sp" />
+
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="›"
+                android:textColor="@color/ak_yellow"
+                android:textSize="18sp" />
+
+        </LinearLayout>
+
+        <!-- The three surfaces still hold the download state; their own views stay off the face. -->
+        <LinearLayout
+            android:id="@+id/group_hidden_holder"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/ak_group_command" />
+            android:visibility="gone"
+            android:orientation="vertical">
 
-        <FrameLayout
-            android:id="@+id/group_container_command"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
+            <TextView
+                android:id="@+id/group_header_video"
+                style="@style/AkGroupHeader"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/ak_group_video" />
+
+            <FrameLayout
+                android:id="@+id/group_container_video"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+            <TextView
+                android:id="@+id/group_header_audio"
+                style="@style/AkGroupHeader"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/ak_group_audio" />
+
+            <FrameLayout
+                android:id="@+id/group_container_audio"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+            <TextView
+                android:id="@+id/group_header_command"
+                style="@style/AkGroupHeader"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/ak_group_command" />
+
+            <FrameLayout
+                android:id="@+id/group_container_command"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+        </LinearLayout>
 
         <Button
             android:id="@+id/bottomsheet_download_button"
             android:layout_width="match_parent"
             android:layout_height="52dp"
             android:layout_marginHorizontal="16dp"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="12dp"
             android:background="@drawable/bg_ak_cta"
             android:backgroundTint="@null"
             android:fontFamily="@font/ak_pixel"
@@ -218,8 +275,6 @@
                 app:layout_constraintTop_toTopOf="parent" />
 
         </androidx.constraintlayout.widget.ConstraintLayout>
-
-
 
         <LinearLayout
             android:layout_width="match_parent"
