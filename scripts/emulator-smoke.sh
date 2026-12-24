@@ -278,6 +278,23 @@ if [ -s "$OUT/ui-share-panel.xml" ]; then
 else
   fail "the share panel produced no ui dump: the emulator or the app stopped answering"
 fi
+# The tab indicator: a gap to the label is not enough. On ac5ea9c the log said 8.0dp under the
+# label while the frame showed the bar below the bottom of the navigation bar, off screen. What is
+# asserted is where it is on the screen, and the same line is kept in the artifact.
+adb logcat -d -s AKNAV:D > "$OUT/aknav.log" 2>/dev/null || true
+if grep -q "AKNAV" "$OUT/aknav.log" 2>/dev/null; then
+  NAVLINE=$(grep "AKNAV" "$OUT/aknav.log" | tail -1)
+  echo "NOTE: $NAVLINE" >> "$OUT/notes.txt"
+  echo "NAV: $NAVLINE"
+  if echo "$NAVLINE" | grep -q "onScreen=true"; then
+    echo "   the tab indicator is inside the frame"
+  else
+    fail "the tab indicator is not inside the frame: $NAVLINE"
+  fi
+else
+  fail "no AKNAV line: the indicator never placed itself, so nothing can be said about it"
+fi
+
 # The sheet's own lines are taken here, while they are still in the buffer: a dump minutes later
 # had already rolled over, so the open-motion samples were never in an artifact.
 adb logcat -d -s AKSheet:I > "$OUT/aksheet.log" 2>/dev/null || true

@@ -961,11 +961,14 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         somethingRunning: Boolean
     ) {
         row.tile.text = (index + 1).toString()
-        row.title.text = item.title.ifBlank { item.url }
+        row.title.text = queueTitle(item)
         row.meta.text = queueMetaLine(item, index, queueSize, somethingRunning)
-        val stepped = stepQueueProgress(queuePercent[item.id] ?: 0)
-        (row.barFill.layoutParams as LinearLayout.LayoutParams).apply { weight = stepped.toFloat() }
-        (row.barRest.layoutParams as LinearLayout.LayoutParams).apply { weight = (100 - stepped).toFloat() }
+        // The bar is the same number the meta line prints. It still steps rather than glides -
+        // nothing interpolates it - but quantising it to tens made the bar and the percentage
+        // disagree for most of a download, which is a row that does not add up on screen.
+        val shown = (queuePercent[item.id] ?: 0).coerceIn(0, 100)
+        (row.barFill.layoutParams as LinearLayout.LayoutParams).apply { weight = shown.toFloat() }
+        (row.barRest.layoutParams as LinearLayout.LayoutParams).apply { weight = (100 - shown).toFloat() }
         row.barFill.requestLayout()
         row.barRest.requestLayout()
     }
@@ -998,10 +1001,20 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         }
     }
 
-    /** A step, not a glide: ten steps, because ten is the real number. */
-    private fun stepQueueProgress(percent: Int): Int {
-        val step = 100 / AkMotion.PROGRESS_STEPS
-        return (percent.coerceIn(0, 100) / step) * step
+    /**
+     * The row's first line: a title, or the closest thing a direct file link has to one.
+     *
+     * A pasted MP4 has no title, and the raw URL ran the width of the row. The file's own name is
+     * what a person recognises, so that comes first, then the host, and the URL only if neither
+     * exists. Chosen, not specified: the render's rows all have titles and say nothing about this.
+     */
+    private fun queueTitle(item: com.ak.grab.database.models.DownloadItem): String {
+        if (item.title.isNotBlank()) return item.title
+        val last = item.url.substringBefore('?').trimEnd('/').substringAfterLast('/')
+        val name = last.substringBeforeLast('.', last)
+        if (name.isNotBlank() && !name.startsWith("http")) return name
+        val host = runCatching { java.net.URI(item.url).host?.removePrefix("www.") ?: "" }.getOrDefault("")
+        return host.ifBlank { item.url }
     }
 
     private fun initToolbarMenu() {

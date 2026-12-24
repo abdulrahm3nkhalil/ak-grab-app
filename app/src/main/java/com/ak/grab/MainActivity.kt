@@ -598,13 +598,23 @@ class MainActivity : BaseActivity() {
             indicator.translationY = wanted - current
         }
         val gapAfter = if (label == null) -1f else gapUnderLabelDp(indicator, label, indicator.translationY, density)
+        // where it actually is on the screen, not only how far it is from the label: a bar 23dp
+        // under the label was drawn below the bottom of the bar and off the frame entirely, and a
+        // gap check alone called that a pass
+        val rect = IntArray(2)
+        indicator.getLocationInWindow(rect)
+        val rectTop = rect[1]
+        val rectBottom = rect[1] + indicator.height
+        val screenH = resources.displayMetrics.heightPixels
         Log.d(
             "AKNAV",
             "indicator index=$index/$count bar=${bar.width}x${bar.height} " +
                 "elevationBar=${bar.elevation} elevationIndicator=${indicator.elevation} " +
                 "indicatorW=${indicator.width} translationX=${indicator.translationX} " +
                 "translationY=${indicator.translationY} shown=${indicator.isShown} " +
-                "gapBeforeDp=$gapBefore gapAfterDp=$gapAfter"
+                "gapBeforeDp=$gapBefore gapAfterDp=$gapAfter " +
+                "rectTop=$rectTop rectBottom=$rectBottom screenH=$screenH " +
+                "onScreen=${rectTop >= 0 && rectBottom <= screenH && indicator.height > 0}"
         )
     }
 
