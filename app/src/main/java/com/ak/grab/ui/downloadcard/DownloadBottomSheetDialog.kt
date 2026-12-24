@@ -711,7 +711,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             when {
                 chosen == null -> {
                     activateGroup(DownloadGroupsHost.VIDEO)
-                    videoFragment?.downloadItem?.format = autoFormat
+                    autoFormat?.let { videoFragment?.downloadItem?.format = it }
                 }
                 DownloadFace.videoFormats(formats).any { it.format_id == chosen.format_id } -> {
                     activateGroup(DownloadGroupsHost.VIDEO)
