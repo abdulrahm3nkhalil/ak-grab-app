@@ -148,8 +148,15 @@ class ShareActivity : BaseActivity() {
             ) {
                 navController.removeOnDestinationChangedListener(this)
                 CoroutineScope(SupervisorJob()).launch {
+                    // The panel closes itself when the person backs out of it, which is when the
+                    // back stack becomes empty. It starts empty, though, so finishing on the first
+                    // empty emission closed the panel a few hundred milliseconds after it opened,
+                    // which is why a share sometimes did nothing at all.
+                    var opened = false
                     navController.currentBackStack.collectLatest {
-                        if (it.isEmpty()){
+                        if (it.isNotEmpty()) {
+                            opened = true
+                        } else if (opened) {
                             this@ShareActivity.finish()
                         }
                     }
