@@ -410,4 +410,16 @@
     <color name="update_status_ok_container">#C4EED0</color>
     <color name="update_status_on_ok_container">#0F3D1E</color>
 
+    <!-- AK Grab identity -->
+    <color name="ak_bg">#0B0E17</color>
+    <color name="ak_bg2">#0F1424</color>
+    <color name="ak_panel">#171D31</color>
+    <color name="ak_panel2">#1F2740</color>
+    <color name="ak_ink">#E9EDF9</color>
+    <color name="ak_dim">#8791B4</color>
+    <color name="ak_yellow">#FFD23F</color>
+    <color name="ak_yellow_d">#B98A00</color>
+    <color name="ak_green">#43E07A</color>
+    <color name="ak_red">#FF5F56</color>
+    <color name="ak_line">#2C3557</color>
 </resources>
