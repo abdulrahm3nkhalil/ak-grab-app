@@ -699,6 +699,11 @@
     <string name="download_folder_moved_title">Downloads moved</string>
     <string name="download_folder_moved_message">Downloads now go to Movies/AK Grab and Music/AK Grab instead of an old folder that newer Android versions do not let apps write to. They still show up in your gallery and the Files app, and you can change the folder in Settings.</string>
     <string name="download_folder_moved_settings">Settings</string>
+    <string name="permission_notifications_reason">Show progress while a download runs? Without this the download still finishes, you just cannot see how far along it is.</string>
+    <string name="permission_battery_reason">Android killed a download. Allow AK Grab to keep running in the background so a long download can finish?</string>
+    <string name="permission_alarms_reason">Scheduled downloads need alarm access so Android can start them on time.</string>
+    <string name="permission_allow">Allow</string>
+    <string name="permission_not_now">Not now</string>
     <string name="destination_title">Download folder</string>
     <string name="destination_message">This is a folder inside your phone storage, for example Movies/AK Grab. Files saved there show up in your gallery and the Files app.</string>
     <string name="destination_hint">Movies/AK Grab</string>

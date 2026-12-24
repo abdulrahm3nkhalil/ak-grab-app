@@ -52,6 +52,7 @@ import com.ak.grab.util.ApkInstallUtil
 import com.ak.grab.util.BgUtilsPoTokenGeneratorUtil
 import com.ak.grab.util.CrashListener
 import com.ak.grab.util.FileUtil
+import com.ak.grab.util.PermissionPrompts
 import com.ak.grab.util.NavbarUtil
 import com.ak.grab.util.NavbarUtil.applyNavBarStyle
 import com.ak.grab.util.ThemeUtil
@@ -415,6 +416,9 @@ class MainActivity : BaseActivity() {
     }
 
     override fun onResume() {
+        super.onResume()
+        // a permission ask is only ever shown after the thing that needs it happened
+        PermissionPrompts.flush(this)
         super.onResume()
         //incognito header
         val incognitoHeader = findViewById<TextView>(R.id.incognito_header)

@@ -41,6 +41,10 @@ class ObserveSourcesViewModel(private val application: Application) : AndroidVie
     }
 
     suspend fun insertUpdate(item: ObserveSourcesItem) : Long {
+        // a schedule is being created, so exact-alarm access is now worth asking for
+        androidx.preference.PreferenceManager.getDefaultSharedPreferences(application).edit()
+            .putBoolean(com.ak.grab.util.PermissionPrompts.pendingAlarms(), true)
+            .apply()
         if (item.id > 0) {
             repository.update(item)
             alarmScheduler.schedule(item)

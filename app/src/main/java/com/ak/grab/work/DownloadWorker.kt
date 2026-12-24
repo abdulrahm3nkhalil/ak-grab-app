@@ -35,6 +35,7 @@ import com.ak.grab.util.Extensions.fixYtdlpPath
 import com.ak.grab.util.Extensions.getMediaDuration
 import com.ak.grab.util.Extensions.toStringDuration
 import com.ak.grab.util.FileUtil
+import com.ak.grab.util.PermissionPrompts
 import com.ak.grab.util.NotificationUtil
 import com.ak.grab.util.WorkerEventBus
 import com.ak.grab.util.extractors.ytdlp.YTDLPUtil
@@ -407,6 +408,12 @@ class DownloadWorker(
 
                                 // the staged files become MediaStore items and the staged copies go
                                 // away, so what history remembers is the item's own location
+                                // the first download is the moment the notification permission
+                                // becomes worth asking for, not a welcome screen
+                                PreferenceManager.getDefaultSharedPreferences(context).edit()
+                                    .putBoolean(PermissionPrompts.pendingNotifications(), true)
+                                    .apply()
+
                                 val destinationType = when (downloadItem.type) {
                                     DownloadType.audio -> "audio"
                                     DownloadType.video -> "video"

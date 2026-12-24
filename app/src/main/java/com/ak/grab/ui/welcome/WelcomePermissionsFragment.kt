@@ -201,7 +201,9 @@ class WelcomePermissionsFragment : Fragment(R.layout.fragment_welcome_permission
             if (row.summary != 0) row.summaryView.setText(row.summary)
             row.requiredBadge = item.findViewById(R.id.permission_required)
             row.action = item.findViewById<MaterialButton>(R.id.permission_action).apply {
-                setOnClickListener { row.request() }
+                // nothing is asked on this screen any more: each permission is requested at the
+                // moment it is actually needed, so the row only explains what it buys
+                visibility = View.GONE
             }
             list.addView(item)
         }

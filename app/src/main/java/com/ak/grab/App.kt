@@ -62,6 +62,15 @@ class App : Application() {
                 }
 
                 val db = DBManager.getInstance(this@App)
+                // a download still marked as running when the app starts again means the process
+                // was killed mid-download, which is the moment to offer the battery exemption
+                runCatching {
+                    if (db.downloadDao.getDownloadsCountByStatus(listOf("Processing")) > 0) {
+                        sharedPreferences.edit()
+                            .putBoolean(com.ak.grab.util.PermissionPrompts.pendingBattery(), true)
+                            .apply()
+                    }
+                }
                 val scheduler = ObserveAlarmScheduler(this@App)
                 db.observeSourcesDao.getAllSources()
                     .filter { it.status == ObserveSourcesRepository.SourceStatus.ACTIVE && !it.hasReachedEnd() }
