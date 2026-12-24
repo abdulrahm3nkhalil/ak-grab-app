@@ -82,7 +82,15 @@ class DownloadWorker(
     @SuppressLint("RestrictedApi")
     override suspend fun runWork(): Result {
         val workManager = WorkManager.Companion.getInstance(context)
-        if (workManager.isRunning("download") || isStopped) return Result.Failure()
+        if (workManager.isRunning("download") || isStopped) {
+            android.util.Log.i("AKGRAB_WORK", "start refused running=${workManager.isRunning("download")} stopped=$isStopped")
+            return Result.Failure()
+        }
+        android.util.Log.i(
+            "AKGRAB_WORK",
+            "start id=${this@DownloadWorker.id} priority=${inputData.getLongArray("priority_item_ids")?.size ?: 0} " +
+                "continueAfter=${inputData.getBoolean("continue_after_priority_ids", true)}"
+        )
 
         setForegroundSafely()
 
@@ -146,19 +154,32 @@ class DownloadWorker(
 
             val running = ArrayList(runningYTDLInstances)
             val useScheduler = sharedPreferences.getBoolean("use_scheduler", false)
+            // Every cancel below stops the whole download with nothing on disk to show for it, so
+            // each one says which branch it took and what it saw, and the emission itself is
+            // logged: a worker that stops five seconds in is otherwise indistinguishable from one
+            // that never started.
+            android.util.Log.i(
+                "AKGRAB_WORK",
+                "emit items=${items.size} running=${running.size} priority=${priorityItemIDs.size} " +
+                    "continueAfter=${continueAfterPriorityIds} useScheduler=$useScheduler " +
+                    "statuses=" + items.joinToString(",") { "${it.id}:${it.status}:${it.downloadStartTime}" }
+            )
             if (items.isEmpty() && running.isEmpty()) {
+                android.util.Log.i("AKGRAB_WORK", "cancel reason=empty-queue items=0 running=0")
                 WorkManager.Companion.getInstance(context).cancelWorkById(this@DownloadWorker.id)
                 return@collectLatest
             }
 
             if (useScheduler){
                 if (items.none{it.downloadStartTime > 0L} && running.isEmpty() && !alarmScheduler.isDuringTheScheduledTime()) {
+                    android.util.Log.i("AKGRAB_WORK", "cancel reason=scheduler none-scheduled running=0 outside-window")
                     WorkManager.Companion.getInstance(context).cancelWorkById(this@DownloadWorker.id)
                     return@collectLatest
                 }
             }
 
             if (priorityItemIDs.isEmpty() && !continueAfterPriorityIds) {
+                android.util.Log.i("AKGRAB_WORK", "cancel reason=no-priority priority=0 continueAfter=false")
                 WorkManager.Companion.getInstance(context).cancelWorkById(this@DownloadWorker.id)
                 return@collectLatest
             }

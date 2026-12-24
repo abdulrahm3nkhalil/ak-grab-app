@@ -379,14 +379,23 @@ adb shell "ls -1 '$MEDIA_DIR'" 2>/dev/null | tr -d '\r' | sort > "$OUT/media-bef
 adb shell am start -a android.intent.action.SEND -t text/plain \
   --es android.intent.extra.TEXT "$HLS_URL" \
   -n "$PKG/.receiver.ShareActivity" >/dev/null 2>&1
-sleep 12
+# An HLS master is a playlist, so the panel has to read it before it can draw a DOWNLOAD button:
+# the button is waited for, not assumed to be there after one fixed sleep.
+HLS_PRESSED=0
+for _ in $(seq 1 8); do
+  sleep 5
+  if press_download; then
+    HLS_PRESSED=1
+    break
+  fi
+done
 shot 11-hls-panel
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
 adb shell cat /sdcard/ui.xml > "$OUT/ui-hls-panel.xml" 2>/dev/null
-if press_download; then
+if [ "$HLS_PRESSED" = "1" ]; then
   note "pressed DOWNLOAD on the HLS link"
 else
-  fail "no DOWNLOAD button on the panel for the HLS link"
+  fail "no DOWNLOAD button on the panel for the HLS link after forty seconds"
 fi
 MERGED=""
 for _ in $(seq 1 48); do
