@@ -30,11 +30,15 @@ class DownloadGroupsHost(
         DownloadCommandFragment(result, downloadItem)
     )
 
-    /** Puts each surface in its container, in the order the containers are given. */
-    fun attach(fragmentManager: FragmentManager, containerIds: IntArray) {
-        fragments.forEachIndexed { index, fragment ->
+    /**
+     * Puts the given surfaces in their containers, in the order the containers are given.
+     * The sheet attaches its default group first so it can paint before the others inflate.
+     */
+    fun attach(fragmentManager: FragmentManager, containerIds: IntArray, groups: IntArray = intArrayOf(AUDIO, VIDEO, COMMAND)) {
+        groups.forEach { index ->
+            val fragment = fragments[index]
             val tag = "download_group_$index"
-            if (fragmentManager.findFragmentByTag(tag) != null) return@forEachIndexed
+            if (fragmentManager.findFragmentByTag(tag) != null) return@forEach
             val transaction = fragmentManager.beginTransaction()
                 .add(containerIds[index], fragment, tag)
             runCatching { transaction.commitNow() }.onFailure { runCatching { transaction.commit() } }

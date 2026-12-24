@@ -90,6 +90,11 @@ adb shell dumpsys package "$PKG" 2>/dev/null | grep -E "android.permission\.[A-Z
 
 adb logcat -c || true
 
+# Stream the device log to the host from here on. When the emulator dies mid-audit, an
+# on-device logcat dump dies with it; this file survives and says what the app did last.
+command timeout 1800 adb logcat -v time > "$OUT/logcat-live.txt" 2>&1 &
+LOGCAT_PID=$!
+
 echo "== launching with nothing granted"
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || fail "could not launch"
 sleep 15
@@ -211,6 +216,8 @@ if grep -qE "FATAL EXCEPTION" "$OUT/logcat.txt" 2>/dev/null; then
   grep -A 25 "FATAL EXCEPTION" "$OUT/logcat.txt" > "$OUT/crash.txt" || true
   fail "a crash appeared in logcat, see $OUT/crash.txt"
 fi
+
+kill "$LOGCAT_PID" 2>/dev/null || true
 
 echo "== done"
 ls -l "$OUT"
