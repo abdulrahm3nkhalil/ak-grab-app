@@ -290,6 +290,20 @@ class DownloadWorker(
                             dao.update(downloadItem)
                         }
 
+                        // The info.json exists when the request is built and is gone when yt-dlp
+                        // opens it. This line splits that window at the process boundary: if it is
+                        // here, the app still had it when the worker started and something inside
+                        // the run removes it; if it is not, it went before the worker ever ran.
+                        runCatching {
+                            request.getArguments("--load-info-json")?.firstOrNull()?.let { path ->
+                                val f = java.io.File(path)
+                                android.util.Log.d(
+                                    "AKINFO",
+                                    "worker-pre-exec pid=${android.os.Process.myPid()} path=$path " +
+                                        "exists=${f.exists()} size=${f.length()}"
+                                )
+                            }
+                        }
                         runCatching {
                             RuntimeManager.getInstance().destroyProcessById(downloadItem.id.toString())
                             RuntimeManager.getInstance().execute(
