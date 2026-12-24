@@ -113,18 +113,6 @@ object FolderSettingsModule: SettingModule {
                     }
                 }
             }
-            "cache_downloads" -> {
-                (pref as SwitchPreferenceCompat).apply {
-                    if (FileUtil.hasAllFilesAccess()) {
-                        isEnabled = true
-                    } else {
-                        isEnabled = false
-                        preferences.edit(commit = true) {
-                            putBoolean(pref.key, true)
-                        }
-                    }
-                }
-            }
             "file_name_template" -> {
                 pref.apply {
                     title = "${context.getString(R.string.file_name_template)} [${context.getString(R.string.video)}]"

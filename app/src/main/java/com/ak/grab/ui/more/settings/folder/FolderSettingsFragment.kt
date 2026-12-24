@@ -61,20 +61,9 @@ class FolderSettingsFragment : BaseSettingsFragment() {
     override fun onResume() {
         super.onResume()
 
-        val allFilesPref = findPreference<Preference>("access_all_files")
-        val cachePref = findPreference<Preference>("cache_downloads")
-        val cachePath = findPreference<Preference>("cache_path")
-
-        if (FileUtil.hasAllFilesAccess()) {
-            allFilesPref?.isVisible = false
-            cachePref?.isEnabled = true
-            cachePath?.isEnabled = true
-        } else {
-            editor.putBoolean("cache_downloads", true).apply()
-            allFilesPref?.isVisible = true
-            cachePref?.isEnabled = false
-            cachePath?.isEnabled = false
-        }
+        // the app writes only to its own storage and publishes through MediaStore, so the cache
+        // folder is always reachable through the system picker and nothing here needs gating
+        findPreference<Preference>("cache_path")?.isEnabled = true
 
         // sizes may have changed in the temporary files screen
         findPreference<Preference>("temporary_files")?.let { FolderSettingsModule.bindLogic(it, this) }
