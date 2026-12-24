@@ -159,7 +159,7 @@ class CookieViewModel(private val application: Application) : AndroidViewModel(a
             val clipboard: ClipboardManager =
                 application.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             var clip = clipboard.primaryClip!!.getItemAt(0).text
-            Log.e("Aaa", clip.toString())
+            // no logging of the clipboard: an imported cookie file is a set of live credentials
 
             if (clip.startsWith("# Netscape HTTP Cookie File")){
                 clip = clip.removePrefix(CookieRepository.cookieHeader)
