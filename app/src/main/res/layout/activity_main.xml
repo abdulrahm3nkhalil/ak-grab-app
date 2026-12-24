@@ -66,6 +66,7 @@
     <View
         android:id="@+id/nav_indicator"
         android:layout_width="33dp"
+        android:translationZ="12dp"
         android:layout_height="2.5dp"
         android:layout_marginBottom="8dp"
         android:background="@color/ak_yellow"

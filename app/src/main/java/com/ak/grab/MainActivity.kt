@@ -609,6 +609,29 @@ class MainActivity : BaseActivity() {
         // not necessarily the one drawn. The layout's own margin is what the render's numbers come
         // from - bar bottom 7.9dp above the bottom of the strip - so the layout places it and the
         // log says where it ended up.
+        // The navigation bar's own bottom can sit below the screen: with edge-to-edge the bar is
+        // laid out behind the system gesture area, and on 4876e94 the indicator's layout position
+        // was at y 1955..1962 on a 1920px screen - drawn, and off the bottom. It is lifted to 8dp
+        // above the bar's VISIBLE bottom, whichever of the two is higher on the screen.
+        val density = resources.displayMetrics.density
+        val barLoc = IntArray(2)
+        bar.getLocationInWindow(barLoc)
+        val screenH = resources.displayMetrics.heightPixels
+        val indicatorLoc = IntArray(2)
+        indicator.getLocationInWindow(indicatorLoc)
+        val untranslatedTop = (indicatorLoc[1] - indicator.translationY).toFloat()
+        // Where the bar goes: 8dp under the selected tab's label when the label can be found, and
+        // otherwise a fixed fraction of the strip - the label sits at about 40% of the bar's height
+        // and the render puts the bar 8.1dp under it.
+        val label = drawnLabel(bar, index)
+        val wantedTop = if (label != null) {
+            val labelLoc = IntArray(2)
+            label.getLocationInWindow(labelLoc)
+            (labelLoc[1] + label.baseline).toFloat() + 8f * density
+        } else {
+            barLoc[1] + bar.height * 0.61f
+        }
+        indicator.translationY = wantedTop - untranslatedTop
         val gapBefore = -1f
         val gapAfter = -1f
         // where it actually is on the screen, not only how far it is from the label: a bar 23dp
@@ -618,7 +641,6 @@ class MainActivity : BaseActivity() {
         indicator.getLocationInWindow(rect)
         val rectTop = rect[1]
         val rectBottom = rect[1] + indicator.height
-        val screenH = resources.displayMetrics.heightPixels
         Log.d(
             "AKNAV",
             "indicator index=$index/$count bar=${bar.width}x${bar.height} " +
@@ -629,6 +651,24 @@ class MainActivity : BaseActivity() {
                 "rectTop=$rectTop rectBottom=$rectBottom screenH=$screenH " +
                 "onScreen=${rectTop >= 0 && rectBottom <= screenH && indicator.height > 0}"
         )
+    }
+
+    /** The selected tab's label that is actually on screen, or null if none is drawn. */
+    private fun drawnLabel(bar: NavigationBarView, index: Int): View? {
+        val strip = bar.getChildAt(0) as? android.view.ViewGroup ?: return null
+        val item = strip.getChildAt(index) ?: return null
+        val title = bar.menu.getItem(index).title?.toString().orEmpty()
+        var found: View? = null
+        fun walk(v: View) {
+            if (found != null) return
+            if (v is TextView && v.text?.toString() == title && v.isShown && v.height > 0) {
+                found = v
+                return
+            }
+            if (v is android.view.ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
+        }
+        walk(item)
+        return found
     }
 
 }
