@@ -135,11 +135,17 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         super.setupDialog(dialog, style)
         view = LayoutInflater.from(context).inflate(R.layout.download_bottom_sheet, null)
         dialog.setContentView(view)
+        // The sheet's own motion: 180ms in, 150ms out, decelerating, no spring. The content is
+        // laid out before the window arrives, so nothing inside fades or staggers.
+        dialog.window?.setWindowAnimations(R.style.AkSheetAnimation)
         dialog.window?.navigationBarColor = SurfaceColors.SURFACE_1.getColor(requireActivity())
         parentActivity = activity as BaseActivity
 
         dialog.setOnShowListener {
             behavior = BottomSheetBehavior.from(view.parent as View)
+            // follow the finger, then settle open or gone; never rest at a half-open bounce
+            behavior.skipCollapsed = true
+            behavior.isHideable = true
             val displayMetrics = DisplayMetrics()
             requireActivity().windowManager.defaultDisplay.getMetrics(displayMetrics)
             if(resources.getBoolean(R.bool.isTablet) || resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE){

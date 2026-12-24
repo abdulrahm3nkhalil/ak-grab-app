@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The sheet arrives from the bottom edge and stops. 180ms, decelerating, no spring, no
+     overshoot: the content is already laid out, so nothing fades or staggers inside it. -->
+<translate xmlns:android="http://schemas.android.com/apk/res/android"
+    android:fromYDelta="100%p"
+    android:toYDelta="0"
+    android:duration="180"
+    android:interpolator="@android:anim/decelerate_interpolator" />
