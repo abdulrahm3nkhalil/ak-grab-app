@@ -603,15 +603,14 @@ class MainActivity : BaseActivity() {
             indicator.post { updateNavIndicator() }
         }
 
-        val density = resources.displayMetrics.density
-        val label = selectedLabel(bar, index)
-        val gapBefore = if (label == null) -1f else gapUnderLabelDp(indicator, label, indicator.translationY, density)
-        if (label != null) {
-            val wanted = 8f * density
-            val current = layoutTopInWindow(indicator) - labelBottomInWindow(label)
-            indicator.translationY = wanted - current
-        }
-        val gapAfter = if (label == null) -1f else gapUnderLabelDp(indicator, label, indicator.translationY, density)
+        // The bar's height comes from the layout (8dp above the bottom of the navigation bar), not
+        // from a measured label: two attempts to measure the label disagreed with the frame by 15dp,
+        // because a navigation item carries more than one label view and the one that is found is
+        // not necessarily the one drawn. The layout's own margin is what the render's numbers come
+        // from - bar bottom 7.9dp above the bottom of the strip - so the layout places it and the
+        // log says where it ended up.
+        val gapBefore = -1f
+        val gapAfter = -1f
         // where it actually is on the screen, not only how far it is from the label: a bar 23dp
         // under the label was drawn below the bottom of the bar and off the frame entirely, and a
         // gap check alone called that a pass
@@ -631,53 +630,5 @@ class MainActivity : BaseActivity() {
                 "onScreen=${rectTop >= 0 && rectBottom <= screenH && indicator.height > 0}"
         )
     }
-
-    /**
-     * The selected item's own label, found by its text so no Material internal id is depended on.
-     *
-     * A navigation item carries more than one label view and the one that is not drawn is still
-     * laid out, so the first match can be a label nobody sees: measuring to it put the gap at 8dp
-     * while the frame showed 23dp. Only a drawn, non-empty label counts.
-     */
-    private fun selectedLabel(bar: NavigationBarView, index: Int): View? {
-        val strip = bar.getChildAt(0) as? android.view.ViewGroup ?: return null
-        val item = strip.getChildAt(index) ?: return null
-        val title = bar.menu.getItem(index).title?.toString().orEmpty()
-        var found: View? = null
-        fun walk(v: View) {
-            if (found != null) return
-            if (v is TextView && v.text?.toString() == title && v.isShown && v.height > 0) {
-                found = v
-                return
-            }
-            if (v is android.view.ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
-        }
-        walk(item)
-        return found
-    }
-
-    /**
-     * The bottom of the label's ink, not the bottom of its view.
-     *
-     * A TextView's box carries font padding and descent below the glyphs, and the first run showed
-     * exactly that: the log reported an 8.0dp gap while the frame showed 23.2dp under the visible
-     * text. The baseline is the ink bottom for a label like "Home", which has no descenders.
-     */
-    private fun labelBottomInWindow(v: View): Float {
-        val loc = IntArray(2)
-        v.getLocationInWindow(loc)
-        val baseline = (v as? TextView)?.baseline ?: -1
-        return (loc[1] + if (baseline > 0) baseline else v.height).toFloat()
-    }
-
-    /** The top the indicator would have with no translation, so the gap can be asked for any value. */
-    private fun layoutTopInWindow(v: View): Float {
-        val loc = IntArray(2)
-        v.getLocationInWindow(loc)
-        return loc[1] - v.translationY
-    }
-
-    private fun gapUnderLabelDp(indicator: View, label: View, translationY: Float, density: Float): Float =
-        ((layoutTopInWindow(indicator) + translationY) - labelBottomInWindow(label)) / density
 
 }
