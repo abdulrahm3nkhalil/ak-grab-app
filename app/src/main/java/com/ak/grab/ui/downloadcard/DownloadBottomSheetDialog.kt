@@ -393,10 +393,15 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             true
         }
 
+        // The render has no link row under the button: the URL is one of the fields behind More
+        // options, so the face stays a face. The button is kept in the layout and never shown on
+        // this panel, because the main app's download card still uses it.
         val link = view.findViewById<Button>(R.id.bottom_sheet_link)
-        link.visibility = if(shownFields.contains("url")){
+        link.visibility = if (activity is ShareActivity) {
+            View.GONE
+        } else if (shownFields.contains("url")) {
             View.VISIBLE
-        }else{
+        } else {
             View.GONE
         }
 
