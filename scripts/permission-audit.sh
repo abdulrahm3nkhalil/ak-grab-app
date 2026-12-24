@@ -12,6 +12,10 @@
 # write probes run with the app's own uid and the app's own scoped-storage rules.
 set -u
 
+# Every adb call gets a hard cap. A wedged emulator, or an app that stops answering
+# uiautomator, otherwise hangs the job until its timeout and tells us nothing.
+adb() { command timeout 60 adb "$@"; }
+
 APK="${1:?usage: permission-audit.sh <apk path>}"
 PKG=com.ak.grab
 OUT=emulator-out-perms
