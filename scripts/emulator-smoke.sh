@@ -122,6 +122,11 @@ done
 sleep 4
 shot 03-after-onboarding
 
+# 320x640 is not a phone anyone owns; screenshots should show what a user sees
+adb shell wm size 1080x2400 >/dev/null 2>&1 || true
+adb shell wm density 420 >/dev/null 2>&1 || true
+sleep 3
+
 echo "== checking the app is on its own screens, not stuck in onboarding"
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
 adb shell cat /sdcard/ui.xml > "$OUT/ui.xml" 2>/dev/null
