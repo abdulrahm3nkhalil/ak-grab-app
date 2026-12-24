@@ -1,0 +1,189 @@
+#!/usr/bin/env bash
+# AK Grab permission audit.
+#
+# Runs the app on a clean emulator with NOTHING granted, then answers three questions
+# with observed behaviour instead of with the manifest:
+#
+#   1. which permission rows does onboarding actually show on Android 14
+#   2. can the app write a file where its downloads go, with no permission granted
+#   3. does the share panel open over another app without SYSTEM_ALERT_WINDOW
+#
+# Nothing is granted before the probes. run-as works because the APK is debuggable, so the
+# write probes run with the app's own uid and the app's own scoped-storage rules.
+set -u
+
+APK="${1:?usage: permission-audit.sh <apk path>}"
+PKG=com.ak.grab
+OUT=emulator-out-perms
+mkdir -p "$OUT"
+NOTES="$OUT/notes.txt"
+: > "$NOTES"
+FAILURES=0
+
+note() { echo "$*" | tee -a "$NOTES"; }
+fail() { note "AUDIT FAIL: $*"; FAILURES=$((FAILURES + 1)); }
+shot() { adb exec-out screencap -p > "$OUT/$1.png" 2>/dev/null || note "screencap failed: $1"; }
+dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > "$OUT/$1.xml" 2>/dev/null; }
+
+tap_text() {
+  local pattern="$1"
+  dump ui
+  local bounds
+  bounds=$(python3 - "$OUT/ui.xml" "$pattern" <<'PY'
+import re, sys
+xml, pat = sys.argv[1], sys.argv[2]
+try:
+    data = open(xml, encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(0)
+for node in re.finditer(r'<node[^>]*>', data):
+    tag = node.group(0)
+    text = re.search(r'text="([^"]*)"', tag)
+    desc = re.search(r'content-desc="([^"]*)"', tag)
+    label = (text.group(1) if text else '') + ' ' + (desc.group(1) if desc else '')
+    if pat.lower() in label.lower():
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+        if b:
+            x1, y1, x2, y2 = map(int, b.groups())
+            print(f"{(x1 + x2) // 2} {(y1 + y2) // 2}")
+            break
+PY
+)
+  [ -z "$bounds" ] && return 1
+  adb shell input tap $bounds
+  return 0
+}
+
+echo "== waiting for device"
+adb wait-for-device
+BOOTED=""
+for i in $(seq 1 60); do
+  BOOTED=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+  [ "$BOOTED" = "1" ] && break
+  sleep 2
+done
+[ "${BOOTED:-}" = "1" ] || fail "emulator did not finish booting"
+
+echo "== installing $APK"
+adb install -r "$APK" > "$OUT/install.txt" 2>&1 || fail "install failed, see $OUT/install.txt"
+
+echo "== recording what the package asks for and what it has been granted"
+adb shell dumpsys package "$PKG" > "$OUT/dumpsys-package.txt" 2>/dev/null || true
+for P in SYSTEM_ALERT_WINDOW MANAGE_EXTERNAL_STORAGE WRITE_EXTERNAL_STORAGE READ_EXTERNAL_STORAGE \
+         POST_NOTIFICATIONS READ_MEDIA_VIDEO READ_MEDIA_AUDIO; do
+  L=$(adb shell appops get "$PKG" "$P" 2>/dev/null | tr -d '\r')
+  note "appops $P: ${L:-<none>}"
+done
+note "--- declared permissions in the installed package:"
+adb shell dumpsys package "$PKG" 2>/dev/null | grep -E "android.permission\.[A-Z_]+" \
+  | grep -E "requested permissions|granted=true|^\s+android" | head -40 >> "$NOTES" || true
+
+adb logcat -c || true
+
+echo "== launching with nothing granted"
+adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || fail "could not launch"
+sleep 15
+[ -n "$(adb shell pidof "$PKG" | tr -d '\r')" ] || fail "app is not running after launch"
+shot 01-launch
+
+echo "== walking onboarding, screenshotting every screen"
+for i in $(seq 1 12); do
+  shot "02-onboarding-$i"
+  dump "ui-onboarding-$i"
+  if tap_text "Get started"; then note "step $i: Get started"
+  elif tap_text "Next"; then note "step $i: Next"
+  elif tap_text "Continue"; then note "step $i: Continue"
+  elif tap_text "Done"; then note "step $i: Done"
+  elif tap_text "Finish"; then note "step $i: Finish"
+  elif tap_text "Allow"; then note "step $i: Allow"
+  elif tap_text "Skip"; then note "step $i: Skip"
+  else note "step $i: nothing to tap"; break
+  fi
+  sleep 4
+done
+sleep 3
+shot 03-after-onboarding
+
+echo "== what the onboarding permission screen offered"
+for f in "$OUT"/ui-onboarding-*.xml; do
+  [ -e "$f" ] || continue
+  ROWS=$(python3 - "$f" <<'PY'
+import re, sys
+data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+texts = [t for t in re.findall(r'text="([^"]+)"', data)]
+print(" | ".join(texts[:14]))
+PY
+)
+  note "$(basename "$f"): $ROWS"
+done
+
+echo "== write probe: can the app write into public Downloads with no permission"
+PUB=$(adb shell "run-as $PKG sh -c 'echo probe > /sdcard/Download/akgrab-probe.txt 2>&1; echo exit=\$?'" 2>&1 | tr -d '\r')
+note "public Downloads write -> $PUB"
+
+echo "== write probe: can the app write into its own app-scoped folder"
+APPW=$(adb shell "run-as $PKG sh -c 'mkdir -p /sdcard/Android/data/$PKG/files/probe 2>&1; echo probe > /sdcard/Android/data/$PKG/files/probe/p.txt 2>&1; cat /sdcard/Android/data/$PKG/files/probe/p.txt 2>&1; echo exit=\$?'" 2>&1 | tr -d '\r')
+note "app-scoped write -> $APPW"
+
+echo "== share panel over another app, with no overlay permission"
+adb shell am start -a android.settings.SETTINGS >/dev/null 2>&1
+sleep 6
+shot 04-settings-foreground
+adb shell am start -a android.intent.action.SEND -t text/plain \
+  --es android.intent.extra.TEXT "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4" \
+  -n "$PKG/.receiver.ShareActivity" > "$OUT/share-intent.txt" 2>&1
+sleep 8
+shot 05-share-panel-over-settings
+dump ui-share-panel
+RESUMED=$(adb shell dumpsys activity activities 2>/dev/null | grep -m3 -E "ResumedActivity|topResumedActivity" | tr -d '\r')
+note "resumed after share intent: $RESUMED"
+if grep -qi "ShareActivity" <<< "$RESUMED"; then
+  note "share panel took the foreground as an activity"
+else
+  note "share panel did not come to the foreground"
+fi
+if grep -qiE "ak grab|download" "$OUT/ui-share-panel.xml" 2>/dev/null; then
+  note "share panel content is on screen over Settings"
+else
+  note "share panel text not found in the ui dump"
+fi
+OVL=$(adb shell appops get "$PKG" SYSTEM_ALERT_WINDOW 2>/dev/null | tr -d '\r')
+note "overlay appop while the panel is open: ${OVL:-<none>}"
+
+echo "== real download attempt with no storage permission, straight to public Downloads"
+adb shell am start -n "$PKG/.ui.more.terminal.TerminalActivity" >/dev/null 2>&1 || fail "could not open terminal"
+sleep 8
+adb shell input text "yt-dlp%s-o%s/sdcard/Download/akgrab-probe.mp4%shttps://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4"
+adb shell input keyevent 66
+sleep 30
+shot 06-download-to-public
+dump ui-download-public
+adb shell ls -l /sdcard/Download/ > "$OUT/download-dir.txt" 2>&1 || true
+note "--- /sdcard/Download after the attempt:"
+cat "$OUT/download-dir.txt" >> "$NOTES" 2>/dev/null || true
+
+echo "== real download attempt into the app-scoped folder"
+adb shell input text "yt-dlp%s-o%s/sdcard/Android/data/$PKG/files/probe/probe.mp4%shttps://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4"
+adb shell input keyevent 66
+sleep 40
+shot 07-download-to-app-scoped
+APPF=$(adb shell "run-as $PKG sh -c 'ls -l /sdcard/Android/data/$PKG/files/probe 2>&1'" | tr -d '\r')
+note "app-scoped folder after the attempt -> $APPF"
+
+adb logcat -d > "$OUT/logcat.txt" 2>/dev/null || true
+grep -iE "EACCES|Permission denied|EROFS" "$OUT/logcat.txt" > "$OUT/permission-errors.txt" 2>/dev/null || true
+note "--- permission errors in logcat:"
+cat "$OUT/permission-errors.txt" >> "$NOTES" 2>/dev/null || true
+
+if grep -qE "FATAL EXCEPTION" "$OUT/logcat.txt" 2>/dev/null; then
+  grep -A 25 "FATAL EXCEPTION" "$OUT/logcat.txt" > "$OUT/crash.txt" || true
+  fail "a crash appeared in logcat, see $OUT/crash.txt"
+fi
+
+echo "== done"
+ls -l "$OUT"
+if [ "$FAILURES" -ne 0 ]; then
+  echo "AUDIT: $FAILURES failure(s)"
+  exit 1
+fi
+echo "AUDIT: completed"

@@ -78,8 +78,9 @@ echo "== installing $APK"
 adb install -r "$APK" > "$OUT/install.txt" 2>&1 || fail "install failed, see emulator-out/install.txt"
 
 echo "== granting runtime permissions"
-for P in android.permission.POST_NOTIFICATIONS android.permission.READ_MEDIA_VIDEO \
-         android.permission.READ_MEDIA_AUDIO android.permission.WRITE_EXTERNAL_STORAGE; do
+# only the notification permission: the app is supposed to work without storage access,
+# and granting storage here would hide exactly the bug this run exists to catch
+for P in android.permission.POST_NOTIFICATIONS; do
   adb shell pm grant "$PKG" "$P" >/dev/null 2>&1 || true
 done
 
