@@ -217,7 +217,8 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                     } else {
                         0
                     }
-                    val typing = view.findFocus() is EditText
+                    val focused = view.findFocus()
+                    val typing = focused is EditText
                     val wanted = if (typing && ime > 0) -ime.toFloat() else 0f
                     if (view.translationY != wanted) {
                         view.translationY = wanted
@@ -225,6 +226,23 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                             "AKSheet",
                             "keyboard ime=" + ime + " typing=" + typing + " translationY=" + wanted
                         )
+                    }
+                    // Lifting the sheet only helps if the window says how tall the keyboard is. If
+                    // it says nothing, the field is brought to the top of the sheet instead, which
+                    // is the part the keyboard cannot reach.
+                    if (typing && ime == 0 && focused is View) {
+                        val scroll = view as? androidx.core.widget.NestedScrollView
+                        val topInSheet = runCatching {
+                            val loc = IntArray(2)
+                            focused.getLocationInWindow(loc)
+                            val sheetLoc = IntArray(2)
+                            view.getLocationInWindow(sheetLoc)
+                            loc[1] - sheetLoc[1]
+                        }.getOrDefault(-1)
+                        if (scroll != null && topInSheet > 0) {
+                            scroll.smoothScrollTo(0, topInSheet)
+                            android.util.Log.i("AKSheet", "scrolled the field to " + topInSheet)
+                        }
                     }
                     view.postDelayed(this, 300L)
                 }
