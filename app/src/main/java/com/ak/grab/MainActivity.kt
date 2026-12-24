@@ -200,23 +200,8 @@ class MainActivity : BaseActivity() {
                 }
             }
 
-            val activeDownloadsBadge = if (showingDownloadQueue) {
-                getOrCreateBadge(R.id.downloadQueueMainFragment)
-            }else{
-                getOrCreateBadge(R.id.historyFragment)
-            }
-            lifecycleScope.launch {
-                downloadViewModel.activePausedDownloadsCount.collectLatest {
-                    if (it == 0) {
-                        activeDownloadsBadge.isVisible = false
-                        activeDownloadsBadge.clearNumber()
-                    }
-                    else {
-                        activeDownloadsBadge.isVisible = true
-                        activeDownloadsBadge.number = it
-                    }
-                }
-            }
+            // The render has no count badge on the tab strip, and the queue it would count is on
+            // the home screen in full. The badge is not created at all, so it cannot come back.
 
             val showingNavbarItems = NavbarUtil.getNavBarItems(this@MainActivity).filter { it.isVisible }.map { it.itemId }
             navController.addOnDestinationChangedListener { _, destination, _ ->
