@@ -280,6 +280,9 @@ if [ -s "$OUT/ui-share-panel.xml" ]; then
 else
   fail "the share panel produced no ui dump: the emulator or the app stopped answering"
 fi
+# The tab indicator: a gap to the label is not enough. On ac5ea9c the log said 8.0dp under the
+# label while the frame showed the bar below the bottom of the navigation bar, off screen. What is
+# asserted is where it is on the screen, and the same line is kept in the artifact.
 # The tab indicator, in pixels: the log said it was placed for three runs while nothing of it was
 # on the screen, so the frame is the test. "Home" is about 15dp wide, the bar is 33dp.
 if python3 scripts/assert_indicator.py "$OUT/07-home-queued.png" 2.625; then
@@ -288,9 +291,6 @@ else
   fail "the tab indicator is not in the frame: no accent run of 25dp or more in the bottom strip"
 fi
 
-# The tab indicator: a gap to the label is not enough. On ac5ea9c the log said 8.0dp under the
-# label while the frame showed the bar below the bottom of the navigation bar, off screen. What is
-# asserted is where it is on the screen, and the same line is kept in the artifact.
 adb logcat -d -s AKNAV:D > "$OUT/aknav.log" 2>/dev/null || true
 if grep -q "AKNAV" "$OUT/aknav.log" 2>/dev/null; then
   NAVLINE=$(grep "AKNAV" "$OUT/aknav.log" | tail -1)
