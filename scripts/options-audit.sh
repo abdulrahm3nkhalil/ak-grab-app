@@ -147,13 +147,27 @@ try:
     data = open(xml, encoding='utf-8', errors='ignore').read()
 except OSError:
     sys.exit(0)
+box = None
 for node in re.finditer(r'<node[^>]*>', data):
     tag = node.group(0)
     if 'resource-id="com.ak.grab:id/%s"' % wanted in tag:
         b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
         if b:
-            print((int(b.group(1)) + int(b.group(3))) // 2, (int(b.group(2)) + int(b.group(4))) // 2)
-            break
+            box = tuple(int(x) for x in b.groups())
+        break
+if box is None:
+    sys.exit(0)
+for node in re.finditer(r'<node[^>]*>', data):
+    tag = node.group(0)
+    if 'android.widget.EditText' not in tag:
+        continue
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+    if not b:
+        continue
+    x0, y0, x1, y1 = (int(x) for x in b.groups())
+    if x0 >= box[0] - 4 and y0 >= box[1] - 4 and x1 <= box[2] + 4 and y1 <= box[3] + 4:
+        print((x0 + x1) // 2, (y0 + y1) // 2)
+        break
 ZP4M
 )
   [ -n "$bounds" ] || return 1
@@ -248,10 +262,10 @@ if [ "$RC" -eq 0 ]; then
   if echo "$ROWS" | grep -qi "akgrab.title.test"; then
     note "title: PASS, the typed name is in MediaStore"
   else
-    note "title: FAIL, no MediaStore row carries the typed name"
+    fail "title: no MediaStore row carries the typed name"
   fi
 elif [ "$RC" -eq 2 ]; then
-  note "title: FAIL, the field did not take the typed value, so nothing was tested"
+  fail "title: the field did not take the typed value, so nothing was tested"
 else
   note "title: could not find title_textinput"
 fi
@@ -274,10 +288,10 @@ if [ "$RC" -eq 0 ]; then
   if echo "$ROWS" | grep -q "AKGrabFolderTest"; then
     note "folder: PASS, the file landed in the typed folder"
   else
-    note "folder: FAIL, no MediaStore row is in the typed folder"
+    fail "folder: no MediaStore row is in the typed folder"
   fi
 elif [ "$RC" -eq 2 ]; then
-  note "folder: FAIL, the field did not take the typed value, so nothing was tested"
+  fail "folder: the field did not take the typed value, so nothing was tested"
 else
   note "folder: could not find outputPath"
 fi
