@@ -378,6 +378,9 @@ if ! command -v ffprobe >/dev/null 2>&1; then
   sudo apt-get install -y ffmpeg >/dev/null 2>&1 || true
 fi
 command -v ffprobe >/dev/null 2>&1 || fail "ffprobe is not on the runner, so the merged file cannot be checked"
+# The folder is emptied first: the case above downloads into it too, and a file that was already
+# there when the snapshot was taken got itself checked against this link's audio on 848d310a.
+adb shell "rm -f '$MEDIA_DIR'/*" >/dev/null 2>&1 || true
 adb shell "ls -1 '$MEDIA_DIR'" 2>/dev/null | tr -d '\r' | sort > "$OUT/media-before.txt" || true
 adb shell am start -a android.intent.action.SEND -t text/plain \
   --es android.intent.extra.TEXT "$HLS_URL" \
