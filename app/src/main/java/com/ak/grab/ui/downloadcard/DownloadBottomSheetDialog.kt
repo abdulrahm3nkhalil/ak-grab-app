@@ -1095,6 +1095,19 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        // Set here as well as in setupDialog, because the dialog sets its own mode when it starts
+        // and overwrites the one from setup: the window has to give up the keyboard's space, or
+        // the sheet keeps its full height and the keyboard covers the fields that are being typed
+        // into. The log says which mode actually took.
+        dialog?.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        android.util.Log.i(
+            "AKSheet",
+            "onStart softInputMode=" + Integer.toHexString(dialog?.window?.attributes?.softInputMode ?: 0)
+        )
+    }
+
     override fun onDismiss(dialog: DialogInterface) {
         lifecycleScope.launch {
             resultViewModel.cancelUpdateItemData()
