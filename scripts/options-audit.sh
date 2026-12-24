@@ -78,11 +78,17 @@ sleep 3
 open_panel() {
   adb shell am start -a android.intent.action.SEND -t text/plain \
     --es android.intent.extra.TEXT "$URL" -n "$PKG/.receiver.ShareActivity" >/dev/null 2>&1
-  for i in 1 2 3 4 5 6 7 8; do
+  for i in 1 2 3 4 5 6 7 8 9 10; do
     adb shell dumpsys activity activities 2>/dev/null | tr -d '\r' | grep -q "com.ak.grab/.receiver.ShareActivity" && break
     sleep 2
   done
-  sleep 6
+  sleep 8
+  if ! adb shell dumpsys activity activities 2>/dev/null | tr -d '\r' | grep -q "com.ak.grab/.receiver.ShareActivity"; then
+    note "the share panel did not come to the foreground; sending the intent once more"
+    adb shell am start -a android.intent.action.SEND -t text/plain \
+      --es android.intent.extra.TEXT "$URL" -n "$PKG/.receiver.ShareActivity" >> "$OUT/share-intent.txt" 2>&1
+    sleep 8
+  fi
 }
 
 note "== the panel's own view of the entries"
@@ -141,11 +147,17 @@ for node in re.finditer(r'<node[^>]*>', data):
 ZP4M
 )
   [ -n "$bounds" ] || return 1
+  # tap twice: the first tap brings the keyboard up and can move the layout under the finger
+  adb shell input tap $bounds >/dev/null 2>&1
+  sleep 2
   adb shell input tap $bounds >/dev/null 2>&1
   sleep 2
   shot "field-$id-tapped"
   adb shell input keyevent 123 >/dev/null 2>&1
   for i in $(seq 1 60); do adb shell input keyevent 67 >/dev/null 2>&1; done
+  sleep 1
+  adb shell input tap $bounds >/dev/null 2>&1
+  sleep 1
   adb shell input text "$value" >/dev/null 2>&1
   sleep 2
   dump "field-$id-after"
