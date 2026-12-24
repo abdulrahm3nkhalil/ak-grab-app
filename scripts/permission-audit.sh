@@ -148,29 +148,26 @@ fi
 OVL=$(adb shell appops get "$PKG" SYSTEM_ALERT_WINDOW 2>/dev/null | tr -d '\r')
 note "overlay appop while the panel is open: ${OVL:-<none>}"
 
-echo "== real download attempt with no storage permission, straight to public Downloads"
-adb shell am start -n "$PKG/.ui.more.terminal.TerminalActivity" >/dev/null 2>&1 || fail "could not open terminal"
-sleep 8
-adb shell input text "yt-dlp%s-o%s/sdcard/Download/akgrab-probe.mp4%shttps://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4"
-adb shell input keyevent 66
-sleep 30
-shot 06-download-to-public
-dump ui-download-public
-adb shell ls -l /sdcard/Download/ > "$OUT/download-dir.txt" 2>&1 || true
-echo "--- MediaStore video items after the attempt:" | tee -a "$NOTES"
-adb shell content query --uri content://media/external/video/media --projection _display_name:relative_path 2>/dev/null | tail -5 | tee -a "$NOTES" || true
-echo "--- MediaStore downloads items after the attempt:" | tee -a "$NOTES"
-adb shell content query --uri content://media/external/downloads --projection _display_name:relative_path 2>/dev/null | tail -5 | tee -a "$NOTES" || true
-note "--- /sdcard/Download after the attempt:"
-cat "$OUT/download-dir.txt" >> "$NOTES" 2>/dev/null || true
+echo "== a real download, started from the share panel with nothing granted"
+# the panel is already open from the previous step; tap its download button and let the engine run
+if tap_text "Download"; then
+  note "tapped Download in the share panel"
+else
+  note "no Download button found in the share panel"
+fi
+sleep 45
+shot 06-after-download-tap
+dump ui-after-download
 
-echo "== real download attempt into the app-scoped folder"
-adb shell input text "yt-dlp%s-o%s/sdcard/Android/data/$PKG/files/probe/probe.mp4%shttps://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4"
-adb shell input keyevent 66
-sleep 40
-shot 07-download-to-app-scoped
-APPF=$(adb shell "run-as $PKG sh -c 'ls -l /sdcard/Android/data/$PKG/files/probe 2>&1'" | tr -d '\r')
-note "app-scoped folder after the attempt -> $APPF"
+echo "== did anything land, and where"
+echo "--- MediaStore video items:" | tee -a "$NOTES"
+adb shell content query --uri content://media/external/video/media --projection _display_name:relative_path 2>/dev/null | tail -5 | tee -a "$NOTES" || true
+echo "--- MediaStore downloads items:" | tee -a "$NOTES"
+adb shell content query --uri content://media/external/downloads --projection _display_name:relative_path 2>/dev/null | tail -5 | tee -a "$NOTES" || true
+echo "--- /sdcard/Download listing:" | tee -a "$NOTES"
+adb shell ls -l /sdcard/Download/ 2>&1 | tail -8 | tee -a "$NOTES" || true
+echo "--- app staging folder:" | tee -a "$NOTES"
+adb shell "run-as $PKG ls -R /data/data/$PKG/files 2>/dev/null | head -30" | tee -a "$NOTES" || true
 
 adb logcat -d > "$OUT/logcat.txt" 2>/dev/null || true
 grep -iE "EACCES|Permission denied|EROFS" "$OUT/logcat.txt" > "$OUT/permission-errors.txt" 2>/dev/null || true
