@@ -167,6 +167,14 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                             " height=" + bottomSheet.height + " root=" + bottomSheet.rootView.height
                     )
                     if (newState == BottomSheetBehavior.STATE_COLLAPSED) {
+                        // With the keyboard up the window is shorter than the sheet, and the peek
+                        // it falls back to is the header and the tabs: the fields end up below the
+                        // window, which is what a person sees too. The peek becomes the whole
+                        // window, so there is no lower resting place left, and the sheet goes up.
+                        val rootHeight = bottomSheet.rootView.height
+                        if (rootHeight > 0 && rootHeight != behavior.peekHeight) {
+                            behavior.peekHeight = rootHeight
+                        }
                         val now = System.currentTimeMillis()
                         if (now - lastRestoreAt > 400L) {
                             lastRestoreAt = now
