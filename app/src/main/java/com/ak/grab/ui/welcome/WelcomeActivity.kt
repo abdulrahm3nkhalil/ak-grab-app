@@ -40,6 +40,22 @@ class WelcomeActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_welcome)
 
+        // The welcome screen came out in Material's baseline colours - a lavender Get started button
+        // on a #1C1C1E background - while Theme.AK defines all of those roles. This says which
+        // theme the activity actually resolved and what colourPrimary and colorSurface are, so the
+        // cause is read rather than guessed.
+        runCatching {
+            val tv = android.util.TypedValue()
+            val hasTheme = theme.resolveAttribute(com.google.android.material.R.attr.colorPrimary, tv, true)
+            val surface = android.util.TypedValue()
+            val hasSurface = theme.resolveAttribute(com.google.android.material.R.attr.colorSurface, surface, true)
+            android.util.Log.d(
+                "AKTHEME",
+                "welcome theme=${theme} colorPrimaryResolved=$hasTheme 0x${Integer.toHexString(tv.data)} " +
+                    "colorSurfaceResolved=$hasSurface 0x${Integer.toHexString(surface.data)} " +
+                    "windowBackground=${window.decorView.background}"
+            )
+        }
         viewModel = ViewModelProvider(this)[WelcomeViewModel::class.java]
         bottomBar = findViewById(R.id.bottom_bar)
         backButton = findViewById(R.id.welcome_back)
