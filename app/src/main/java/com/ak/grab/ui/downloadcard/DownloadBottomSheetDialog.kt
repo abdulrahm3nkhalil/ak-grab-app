@@ -211,7 +211,11 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         // attached once the sheet has actually been laid out, not during setup.
         view.post {
             runCatching {
-                fragmentAdapter.attach(childFragmentManager, groupContainers)
+                fragmentAdapter.attach(
+                    childFragmentManager,
+                    groupContainers,
+                    intArrayOf(DownloadGroupsHost.VIDEO)
+                )
                 tameGroupScrolls()
                 buildFace()
             }
@@ -766,11 +770,29 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
     }
 
     /** Marks the group that a tap on Download will download from. */
+    /** Builds a surface the first time it is asked for, instead of all three at open. */
+    private fun ensureGroupAttached(group: Int) {
+        if (group == DownloadGroupsHost.VIDEO) return
+        runCatching {
+            fragmentAdapter.attach(
+                childFragmentManager,
+                intArrayOf(
+                    R.id.group_container_audio,
+                    R.id.group_container_video,
+                    R.id.group_container_command
+                ),
+                intArrayOf(group)
+            )
+            tameGroupScrolls()
+        }
+    }
+
     private fun activateGroup(group: Int, scroll: Boolean = false) {
         if (group == DownloadGroupsHost.COMMAND && !commandAvailable) {
             showCommandUnavailable()
             return
         }
+        ensureGroupAttached(group)
         activeGroup = if (group == DownloadGroupsHost.VIDEO && !videoAvailable) {
             Toast.makeText(context, getString(R.string.audio_only_item), Toast.LENGTH_SHORT).show()
             DownloadGroupsHost.AUDIO
