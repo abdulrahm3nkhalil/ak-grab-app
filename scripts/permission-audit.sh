@@ -150,9 +150,16 @@ shot 04-settings-foreground
 adb shell am start -a android.intent.action.SEND -t text/plain \
   --es android.intent.extra.TEXT "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4" \
   -n "$PKG/.receiver.ShareActivity" > "$OUT/share-intent.txt" 2>&1
-sleep 8
+# the panel does real work on the way up (thumbnail, formats), so give it room and look twice
+# before concluding it is not there
+sleep 12
 shot 05-share-panel-over-settings
 dump ui-share-panel
+for attempt in 1 2 3; do
+  if grep -qiE "download|ak grab" "$OUT/ui-share-panel.xml" 2>/dev/null; then break; fi
+  sleep 4
+  dump ui-share-panel
+done
 RESUMED=$(adb shell dumpsys activity activities 2>/dev/null | grep -m3 -E "ResumedActivity|topResumedActivity" | tr -d '\r')
 note "resumed after share intent: $RESUMED"
 if grep -qi "ShareActivity" <<< "$RESUMED"; then
