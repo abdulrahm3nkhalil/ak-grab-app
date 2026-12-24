@@ -1182,8 +1182,15 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
                 val infoJsonFile = getInfoJsonFile(infoJsonURL)
                 //ignore info file if its older than 5 hours. puny measure to prevent expired formats in some cases
                 if (infoJsonFile != null && System.currentTimeMillis() - infoJsonFile.lastModified() <= (1000 * 60 * 60 * 5)) {
+                    // this is the site the download actually loads from; the fetch site logs too, and
+                    // on 0b93935 it never once logged a load, which is how this one was missed
+                    Log.d("AKINFO", "download-load url=$infoJsonURL path=${infoJsonFile.absolutePath} " +
+                        "exists=${infoJsonFile.exists()} size=${infoJsonFile.length()} " +
+                        "ageMs=${System.currentTimeMillis() - infoJsonFile.lastModified()} " +
+                        "dir=${File(FileUtil.getInfoJsonPath(context)).listFiles()?.joinToString(",") { it.name }}")
                     request.addOption("--load-info-json", infoJsonFile.absolutePath)
                 }else {
+                    Log.d("AKINFO", "download-write url=$infoJsonURL found=${infoJsonFile?.absolutePath ?: "none"}")
                     ytDlRequest.addWriteInfoJson(infoJsonURL)
                 }
             }
