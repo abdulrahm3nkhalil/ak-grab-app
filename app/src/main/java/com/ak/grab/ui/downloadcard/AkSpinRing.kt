@@ -57,8 +57,10 @@ class AkSpinRing @JvmOverloads constructor(
         super.onDraw(canvas)
         val cx = width / 2f
         val cy = height / 2f
-        val radius = width / 2f
         val dash = width / 9f
+        // dashes sit inside the view's own bounds, not on them: a dash centred on the edge is
+        // clipped to a sliver by the view's canvas, which is why the ring looked like nothing
+        val radius = width / 2f - dash / 2f
         val rotation = step * (360f / steps)
         for (i in 0 until steps) {
             val angle = Math.toRadians((rotation + i * (360f / steps)).toDouble())

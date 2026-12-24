@@ -659,7 +659,14 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         // so instead of spinning for ever
         lifecycleScope.launch {
             resultViewModel.updatingFormats.collect { updating ->
-                if (!updating && faceLoading) {
+                // A fetch can start from the setup path, before anything asks for a row, and that
+                // path never set the loading flag: the ring stayed hidden for the whole fetch and
+                // only the ladder's own placeholder moved. The flag follows the fetch itself now,
+                // whichever path started it.
+                if (updating && !faceLoading) {
+                    faceLoading = true
+                    buildFace()
+                } else if (!updating && faceLoading) {
                     faceLoading = false
                     buildFace()
                 }
@@ -807,6 +814,10 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         // their way and stops the moment the ladder arrives
         (view?.findViewById<AkSpinRing>(R.id.face_mark_ring))?.let { ring ->
             val spinning = faceLoading || resultViewModel.updatingFormats.value
+            android.util.Log.i(
+                "AKFace",
+                "ring spinning=$spinning faceLoading=$faceLoading updating=${resultViewModel.updatingFormats.value}"
+            )
             ring.visibility = if (spinning) View.VISIBLE else View.INVISIBLE
             ring.setSpinning(spinning)
         }
