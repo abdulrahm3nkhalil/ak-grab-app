@@ -160,11 +160,15 @@ shot 06-engine
 echo "== asserting the engine answered"
 adb logcat -d > "$OUT/logcat.txt" 2>/dev/null || true
 ENGINE_OK=0
-if grep -qE "^[0-9]{4}\.[0-9]{2}\.[0-9]{2}" "$OUT/engine.txt" 2>/dev/null; then ENGINE_OK=1; fi
-if [ "$ENGINE_OK" = "0" ]; then
-  if grep -qE "yt-dlp.*[0-9]{4}\.[0-9]{2}\.[0-9]{2}" "$OUT/logcat.txt" 2>/dev/null; then ENGINE_OK=1; fi
+# the assertion is the app's own line: it resolved the engine with the same code a download uses
+if grep -qE "AKGRAB_ENGINE_VERSION=[0-9]{4}\.[0-9]{2}\.[0-9]{2}" "$OUT/logcat.txt" 2>/dev/null; then
+  ENGINE_OK=1
+  grep -E "AKGRAB_ENGINE_VERSION=" "$OUT/logcat.txt" | tail -1 | tee "$OUT/engine-version.txt"
 fi
-[ "$ENGINE_OK" = "1" ] || fail "the bundled yt-dlp did not answer with a version; see emulator-out/engine.txt"
+if grep -qE "AKGRAB_ENGINE_ERROR=" "$OUT/logcat.txt" 2>/dev/null; then
+  grep -E "AKGRAB_ENGINE_ERROR=" "$OUT/logcat.txt" | tail -1 | tee "$OUT/engine-error.txt"
+fi
+[ "$ENGINE_OK" = "1" ] || fail "the app did not log an engine version; see emulator-out/engine-error.txt and engine.txt"
 
 if grep -qE "FATAL EXCEPTION" "$OUT/logcat.txt" 2>/dev/null; then
   grep -A 25 "FATAL EXCEPTION" "$OUT/logcat.txt" > "$OUT/crash.txt" || true

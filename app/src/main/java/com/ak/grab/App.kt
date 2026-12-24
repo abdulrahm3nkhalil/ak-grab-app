@@ -53,6 +53,10 @@ class App : Application() {
             try {
                 createNotificationChannels()
                 initLibraries()
+                // one line, once, with the engine version the app itself resolved. This is the
+                // signal the automated test greps for, and the same line a user can send us when
+                // a download will not start.
+                logEngineVersion()
 
                 val appVer = sharedPreferences.getString("version", "")!!
                 if(appVer.isEmpty() || appVer != BuildConfig.VERSION_NAME){
@@ -84,6 +88,22 @@ class App : Application() {
             }
         }
     }
+    private fun logEngineVersion() {
+        applicationScope.launch(Dispatchers.IO) {
+            runCatching {
+                val request = com.ak.grab.core.models.YTDLRequest(emptyList())
+                request.addOption("--version")
+                val response = RuntimeManager.getInstance().execute(request)
+                val version = response.out.lineSequence()
+                    .map { it.trim() }
+                    .firstOrNull { it.isNotBlank() } ?: "unknown"
+                android.util.Log.i("AKGrabEngine", "AKGRAB_ENGINE_VERSION=$version")
+            }.onFailure {
+                android.util.Log.e("AKGrabEngine", "AKGRAB_ENGINE_ERROR=${it.message}")
+            }
+        }
+    }
+
     @Throws(ExecuteException::class)
     private fun initLibraries() {
         RuntimeManager.getInstance().init(this)
