@@ -101,6 +101,10 @@ open_panel() {
   fi
 }
 
+# The run's own log is kept whatever happens to the script: it is where the sheet's state and the
+# engine's start are written, and a run that stops early is exactly the one worth reading.
+trap 'adb logcat -d > "$OUT/logcat.txt" 2>/dev/null || true' EXIT
+
 note "== the panel's own view of the entries"
 open_panel
 dump ui-panel
@@ -284,7 +288,10 @@ if [ -n "$TITLE_BOUNDS" ]; then
   tap_text "OK" || fail "case title: could not press OK"
   sleep 3
   tap_text "DOWNLOAD" || fail "case title: could not press DOWNLOAD"
-  sleep 30
+  sleep 3
+  shot 03-after-download
+  dump ui-after-download
+  sleep 27
   ROWS=$(media_row)
   echo "$ROWS" >> "$NOTES"
   if echo "$ROWS" | grep -qi "akgrab.title.test"; then
@@ -356,7 +363,7 @@ else
   fail "folder: the folder row is not in the dump, so nothing was tested"
 fi
 
-adb logcat -d > "$OUT/logcat.txt" 2>/dev/null || true
+
 note "== what this run proves"
 note "title and folder are tested against MediaStore. Subtitles and cut have no control on this sheet, so they are absent rather than passing. SponsorBlock needs a YouTube link."
 
