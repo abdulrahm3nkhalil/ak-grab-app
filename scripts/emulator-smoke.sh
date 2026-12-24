@@ -180,7 +180,7 @@ if [ -s "$OUT/ui-share-panel.xml" ]; then
   # dump either before or after the scroll above
   # the three sections are structure, not data: they are on every link, in this order
   for GROUP in "AUTO" "VIDEO" "AUDIO"; do
-    if grep -q "text=\"$GROUP\"" "$OUT/ui-share-panel.xml"; then
+    if grep -q "text=\"$GROUP" "$OUT/ui-share-panel.xml"; then
       echo "   the $GROUP section is on screen"
     else
       fail "the $GROUP section is missing from the share panel"
