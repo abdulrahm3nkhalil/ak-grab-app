@@ -69,6 +69,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Boot emulator and run the smoke test
+        id: smoke
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -80,6 +81,26 @@ jobs:
             set -x
             chmod +x scripts/emulator-smoke.sh
             scripts/emulator-smoke.sh "${{ steps.apk.outputs.path }}"
+
+      # The job has been concluding failure while every one of its steps - including the smoke
+      # script, which prints "all assertions passed" - concluded success. This step exists only to
+      # put a line on that: what the runner itself reported, what the device and the host look like
+      # afterwards, and how the emulator went down. It is bounded to one step and prints, it does
+      # not assert.
+      - name: Report the emulator step's own outcome
+        if: always()
+        run: |
+          echo "smoke step outcome:   ${{ steps.smoke.outcome }}"
+          echo "smoke step conclusion:${{ steps.smoke.conclusion }}"
+          echo "job status:           ${{ job.status }}"
+          echo "--- adb devices"; adb devices || true
+          echo "--- boot_completed"; adb -s emulator-5554 shell getprop sys.boot_completed || true
+          echo "--- host memory"; free -m || true
+          echo "--- last emulator lines"
+          find "$HOME/.android" -name "*.log" -newermt "-2 hours" 2>/dev/null | head -5 | while read -r f; do
+            echo "== $f"; tail -40 "$f" || true
+          done
+          echo "--- kernel, last 30 lines"; (sudo dmesg 2>/dev/null || dmesg 2>/dev/null || true) | tail -30
 
       - name: Upload screenshots and logs
         if: always()
