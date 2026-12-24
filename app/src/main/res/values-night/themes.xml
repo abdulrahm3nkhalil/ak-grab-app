@@ -13,6 +13,7 @@
         <item name="snackbarStyle">@style/snackBarStyle</item>
         <item name="preferenceTheme">@style/PreferenceTheme</item>
         <item name="android:windowOptOutEdgeToEdgeEnforcement" tools:targetApi="35">true</item>
+        <item name="android:windowBackground">@color/ak_bg</item>
     </style>
 
     <style name="Theme.Red" parent="BaseTheme">

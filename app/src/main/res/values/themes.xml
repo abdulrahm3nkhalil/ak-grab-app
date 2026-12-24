@@ -27,11 +27,24 @@
         <item name="textAppearanceLabelMedium">@style/TextAppearance.AK.Label</item>
         <item name="textAppearanceLabelSmall">@style/TextAppearance.AK.Label</item>
         <item name="android:windowOptOutEdgeToEdgeEnforcement" tools:targetApi="35">true</item>
+        <item name="android:windowBackground">@color/ak_bg</item>
     </style>
 
     
-    <!-- AK Grab identity: the shipped palette, used unless the user picks another accent. -->
+    <!-- AK Grab identity: the shipped palette, used unless the user picks another accent. Every
+         surface below is measured off the render files, not taken from the Material defaults:
+         the page #0B0E17, the card and the queue rows #171D31 with a #2C3557 line, the tiles and
+         the sheet's rows #1F2740, the sheet and the nav bar #0F1424. -->
     <style name="Theme.AK" parent="BaseTheme">
+        <item name="android:windowBackground">@color/ak_bg</item>
+        <item name="android:colorBackground">@color/ak_bg</item>
+        <item name="colorSurfaceContainerLowest">@color/ak_bg</item>
+        <item name="colorSurfaceContainerLow">@color/ak_bg2</item>
+        <item name="colorSurfaceContainer">@color/ak_panel</item>
+        <item name="colorSurfaceContainerHigh">@color/ak_panel2</item>
+        <item name="colorSurfaceContainerHighest">@color/ak_panel2</item>
+        <item name="colorSurfaceDim">@color/ak_bg</item>
+        <item name="colorSurfaceBright">@color/ak_panel2</item>
         <item name="colorPrimary">@color/ak_yellow</item>
         <item name="colorOnPrimary">@color/ak_bg</item>
         <item name="colorPrimaryContainer">@color/ak_panel2</item>
