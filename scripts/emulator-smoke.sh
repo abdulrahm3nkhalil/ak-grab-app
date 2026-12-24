@@ -61,7 +61,9 @@ open_panel_for() {
     adb shell input swipe $(( w / 2 )) $(( h * 62 / 100 )) $(( w / 2 )) $(( h * 48 / 100 )) 300 >/dev/null 2>&1 || true
     adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
     adb shell cat /sdcard/ui.xml > "$OUT/ui-panel-$label.xml" 2>/dev/null
-    grep -q "$token" "$OUT/ui-panel-$label.xml" 2>/dev/null || continue
+    # case-insensitive: the panel shows the link's title and host, not the URL, so the token has
+    # to survive the title's own capitalisation
+    grep -qi "$token" "$OUT/ui-panel-$label.xml" 2>/dev/null || continue
     grep -q 'text="DOWNLOAD"' "$OUT/ui-panel-$label.xml" 2>/dev/null || continue
     cp "$OUT/ui-panel-$label.xml" "$OUT/ui-panel-$label-before-press.xml"
     return 0
@@ -417,7 +419,7 @@ echo "== the app's own home, with a download in the queue"
 # 1080p and 30MB, chosen so the download is still running when the shutter opens: the 1MB 360p
 # file was over in about two seconds, so three runs photographed a home screen with no queue on it.
 QUEUE_URL="https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/1080/Big_Buck_Bunny_1080_10s_30MB.mp4"
-if ! open_panel_for "$QUEUE_URL" "bigbuckbunny" "queue"; then
+if ! open_panel_for "$QUEUE_URL" "big_buck_bunny" "queue"; then
   fail "the panel never showed the queue case's link with a DOWNLOAD button, so no queue frame could be taken"
 elif press_download; then
   note "pressed DOWNLOAD on the panel"
