@@ -591,11 +591,18 @@ class MainActivity : BaseActivity() {
         if (index < 0) return
 
         val slot = bar.width.toFloat() / count
-        indicator.animate()
-            .translationX(slot * index + slot / 2f - indicator.width / 2f)
-            .setDuration(AkMotion.TAB)
-            .setInterpolator(AkMotion.HARD)
-            .start()
+        // The indicator's own width is 0 until it is measured; centring on a zero width left it at
+        // 180px instead of 136.5 on the first run, so the move waits for a real width.
+        val centre = slot * index + slot / 2f
+        if (indicator.width > 0) {
+            indicator.animate()
+                .translationX(centre - indicator.width / 2f)
+                .setDuration(AkMotion.TAB)
+                .setInterpolator(AkMotion.HARD)
+                .start()
+        } else {
+            indicator.post { updateNavIndicator() }
+        }
 
         val density = resources.displayMetrics.density
         val label = selectedLabel(bar, index)
@@ -634,10 +641,18 @@ class MainActivity : BaseActivity() {
         return found
     }
 
+    /**
+     * The bottom of the label's ink, not the bottom of its view.
+     *
+     * A TextView's box carries font padding and descent below the glyphs, and the first run showed
+     * exactly that: the log reported an 8.0dp gap while the frame showed 23.2dp under the visible
+     * text. The baseline is the ink bottom for a label like "Home", which has no descenders.
+     */
     private fun labelBottomInWindow(v: View): Float {
         val loc = IntArray(2)
         v.getLocationInWindow(loc)
-        return (loc[1] + v.height).toFloat()
+        val baseline = (v as? TextView)?.baseline ?: -1
+        return (loc[1] + if (baseline > 0) baseline else v.height).toFloat()
     }
 
     /** The top the indicator would have with no translation, so the gap can be asked for any value. */
