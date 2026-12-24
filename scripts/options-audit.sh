@@ -291,8 +291,17 @@ if [ -n "$TITLE_BOUNDS" ]; then
   sleep 3
   shot 03-after-download
   dump ui-after-download
-  sleep 27
-  ROWS=$(media_row)
+  # The engine is a bundled python that has to start before anything is fetched, so the file does
+  # not appear in the first half minute: the row is looked for every ten seconds for a minute and
+  # a half rather than once.
+  ROWS=""
+  for WAIT in $(seq 1 9); do
+    sleep 10
+    ROWS=$(media_row)
+    if echo "$ROWS" | grep -qi "akgrab.title.test"; then
+      break
+    fi
+  done
   echo "$ROWS" >> "$NOTES"
   if echo "$ROWS" | grep -qi "akgrab.title.test"; then
     note "title: PASS, the typed name reached MediaStore"
@@ -345,8 +354,14 @@ ZP4M
       tap_text "OK" || fail "case folder: could not press the sheet's OK"
       sleep 3
       tap_text "DOWNLOAD" || fail "case folder: could not press DOWNLOAD"
-      sleep 30
-      ROWS=$(media_row)
+      ROWS=""
+      for WAIT in $(seq 1 9); do
+        sleep 10
+        ROWS=$(media_row)
+        if echo "$ROWS" | grep -q "AKGrabFolderTest"; then
+          break
+        fi
+      done
       echo "$ROWS" >> "$NOTES"
       if echo "$ROWS" | grep -q "AKGrabFolderTest"; then
         note "folder: PASS, the file landed in the typed folder"
