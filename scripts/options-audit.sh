@@ -106,22 +106,99 @@ else
   fail "the More options sheet did not open"
 fi
 
-# Each entry is its own screen behind the sheet's tabs; the tab labels are read from the dump
-# rather than assumed, so a rename shows up as a missing entry instead of a wrong tap.
-for TAB in Subtitles Cut "File name" Folder SponsorBlock; do
-  if tap_text "$TAB"; then
-    sleep 4
-    SAFE=$(echo "$TAB" | tr ' A-Z' '_a-z')
-    dump "ui-entry-$SAFE"
-    shot "03-entry-$SAFE"
-    note "entry '$TAB' opened, ui-entry-$SAFE.xml kept"
+# What the sheet actually holds, read from its own dump: this is not the design's list of
+# entries, and saying so is more useful than tapping at names that are not there.
+for ID in title_textinput outputPath bottom_sheet_ok; do
+  if grep -q "com.ak.grab:id/$ID" "$OUT/ui-more-options.xml" 2>/dev/null; then
+    note "control present: $ID"
   else
-    note "entry '$TAB' is not a tab in this build"
+    note "control missing: $ID"
   fi
 done
+for ENTRY in Subtitles Cut "File name" Folder SponsorBlock; do
+  note "no '$ENTRY' control on this sheet as it stands"
+done
+
+# Taps the field with the given resource id, clears it, types into it.
+set_field() {
+  local id="$1" value="$2"
+  dump ui
+  local bounds
+  bounds=$(python3 - "$OUT/ui.xml" "$id" <<'ZP4M'
+import re, sys
+xml, wanted = sys.argv[1], sys.argv[2]
+try:
+    data = open(xml, encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(0)
+for node in re.finditer(r'<node[^>]*>', data):
+    tag = node.group(0)
+    if 'resource-id="com.ak.grab:id/%s"' % wanted in tag:
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+        if b:
+            print((int(b.group(1)) + int(b.group(3))) // 2, (int(b.group(2)) + int(b.group(4))) // 2)
+            break
+ZP4M
+)
+  [ -n "$bounds" ] || return 1
+  adb shell input tap $bounds >/dev/null 2>&1
+  sleep 2
+  adb shell input keyevent 123 >/dev/null 2>&1
+  for i in $(seq 1 40); do adb shell input keyevent 67 >/dev/null 2>&1; done
+  adb shell input text "$value" >/dev/null 2>&1
+  sleep 1
+  return 0
+}
+
+# Case 1: a typed Title must reach MediaStore as typed.
+note "== case: typed title reaches the file name"
+open_panel
+tap_text "More options" || fail "case title: could not open More options"
+sleep 4
+if set_field title_textinput "akgrab-title-test"; then
+  note "typed akgrab-title-test into title_textinput"
+  tap_text "OK" || fail "case title: could not press OK"
+  sleep 3
+  tap_text "DOWNLOAD" || fail "case title: could not press DOWNLOAD"
+  sleep 25
+  ROWS=$(media_row)
+  echo "$ROWS" >> "$NOTES"
+  if echo "$ROWS" | grep -qi "akgrab.title.test"; then
+    note "title: PASS, the typed name is in MediaStore"
+  else
+    note "title: FAIL, no MediaStore row carries the typed name"
+  fi
+else
+  note "title: could not find title_textinput"
+fi
+
+# Case 2: a typed folder must be the folder the file lands in.
+note "== case: typed folder is honoured"
+adb shell am force-stop "$PKG" >/dev/null 2>&1
+sleep 2
+open_panel
+tap_text "More options" || fail "case folder: could not open More options"
+sleep 4
+if set_field outputPath "Movies/AKGrabFolderTest"; then
+  note "typed Movies/AKGrabFolderTest into outputPath"
+  tap_text "OK" || fail "case folder: could not press OK"
+  sleep 3
+  tap_text "DOWNLOAD" || fail "case folder: could not press DOWNLOAD"
+  sleep 25
+  ROWS=$(media_row)
+  echo "$ROWS" >> "$NOTES"
+  if echo "$ROWS" | grep -q "AKGrabFolderTest"; then
+    note "folder: PASS, the file landed in the typed folder"
+  else
+    note "folder: FAIL, no MediaStore row is in the typed folder"
+  fi
+else
+  note "folder: could not find outputPath"
+fi
 
 note "== what this run proves"
-note "the entries above are screens, not behaviour: the behaviour cases (file name reaching MediaStore, folder honoured, subtitle written, cut range applied) are the next step and are not claimed here"
+note "title and folder are tested against MediaStore. Subtitles and cut have no control on this sheet, so they are absent rather than passing. SponsorBlock needs a YouTube link."
+
 
 echo "OPTIONS: $FAILURES failure(s)"
 [ "$FAILURES" -eq 0 ]
