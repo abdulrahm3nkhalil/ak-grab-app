@@ -296,6 +296,49 @@ if grep -qE "FATAL EXCEPTION" "$OUT/logcat.txt" 2>/dev/null; then
   fail "a crash appeared in logcat, see emulator-out/crash.txt"
 fi
 
+echo "== the app's own home, with a download in the queue"
+# The QUEUE section only exists when something is queued, so the frame that shows it needs a
+# download running when the shutter opens. This starts one from the panel, comes back to the app
+# and takes the picture while it is still going.
+adb shell am start -a android.intent.action.SEND -t text/plain \
+  --es android.intent.extra.TEXT "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4" \
+  -n "$PKG/.receiver.ShareActivity" >/dev/null 2>&1
+sleep 9
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+adb shell cat /sdcard/ui.xml > "$OUT/ui-download.xml" 2>/dev/null
+DL=$(python3 - "$OUT/ui-download.xml" <<'ZP3Q'
+import re, sys
+try:
+    data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(0)
+for m in re.finditer(r'<node[^>]*>', data):
+    tag = m.group(0)
+    if 'text="DOWNLOAD"' in tag:
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+        if b:
+            print((int(b.group(1)) + int(b.group(3))) // 2, (int(b.group(2)) + int(b.group(4))) // 2)
+            break
+ZP3Q
+)
+if [ -n "$DL" ]; then
+  adb shell input tap $DL >/dev/null 2>&1
+  note "pressed DOWNLOAD on the panel"
+  sleep 6
+  adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
+  sleep 4
+  shot 07-home-queued
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb shell cat /sdcard/ui.xml > "$OUT/ui-home-queued.xml" 2>/dev/null
+  if grep -q 'text="QUEUE"' "$OUT/ui-home-queued.xml" 2>/dev/null; then
+    note "the QUEUE section is on the home screen with a download running"
+  else
+    note "no QUEUE section on the home screen: nothing was in the queue when the frame was taken"
+  fi
+else
+  note "could not find the DOWNLOAD button on the panel"
+fi
+
 echo "== launcher: how the system actually draws the icon, not how the asset looks"
 adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1
 sleep 4
