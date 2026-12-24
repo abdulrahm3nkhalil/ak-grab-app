@@ -1,3 +1,20 @@
+> **This is a modified fork of YTDLnis.**
+>
+> AK Grab is built on [YTDLnis](https://github.com/deniscerri/ytdlnis) by deniscerri,
+> forked from tag `v1.9.1.1` (commit `2bec7edf`). The download engine, the UI structure
+> and the feature set are upstream work. What this fork changes is the application
+> identity: name, icon, colour scheme, typography, and the package name.
+>
+> Upstream project: <https://github.com/deniscerri/ytdlnis>
+>
+> Both YTDLnis and this fork are licensed under the GNU General Public License v3.0.
+> The full text is in [LICENSE](LICENSE) and the third-party credits are in
+> [NOTICE](NOTICE). If you redistribute this app you must do so under GPL-3.0 and you
+> must make the corresponding source available.
+>
+> Everything below is the upstream README, kept for reference. Where it says YTDLnis,
+> read it as the upstream project this fork is built from.
+
 <h1 align="center">
 	<img src="fastlane/metadata/android/en-US/images/icon.png" width="25%" /> <br>
 	YTDLnis

@@ -1,0 +1,43 @@
+AK Grab - fork of YTDLnis
+Copyright (C) 2026 Abdulrahman Khalil
+Copyright (C) 2022-2026 the YTDLnis contributors
+
+This program is free software: you can redistribute it and/or modify it under the
+terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later version.
+The full licence text is in the LICENSE file next to this one.
+
+AK Grab is a modified fork of YTDLnis, by deniscerri:
+    https://github.com/deniscerri/ytdlnis
+Forked from tag v1.9.1.1, commit 2bec7edf34801c4a633223023a229c2ad591776d.
+
+The changes made in this fork are its application identity (name, icon, colour
+scheme, typography) and the package name. The download engine, UI structure and
+feature set are upstream YTDLnis work. Every upstream copyright header is kept
+in the files it belongs to. If you redistribute this app, you must do so under
+GPL-3.0 and you must make the corresponding source available.
+
+-------------------------------------------------------------------------------
+Third-party components
+
+1. YTDLnis - https://github.com/deniscerri/ytdlnis - GPL-3.0
+   The upstream project this app is forked from. Copyright the YTDLnis
+   contributors.
+
+2. youtubedl-android - https://github.com/yausername/youtubedl-android - GPL-3.0
+   The yt-dlp and ffmpeg wrapper the engine is built on. This fork uses the
+   JunkFood02 build published as io.github.junkfood02.youtubedl-android.
+
+3. yt-dlp - https://github.com/yt-dlp/yt-dlp - Unlicense
+   Bundled as a payload and executed by the Python runtime the app ships.
+
+4. Python for Android - packaged by the yt-dlp Android builds above.
+   PSF licence.
+
+5. ffmpeg - https://ffmpeg.org - LGPL/GPL depending on build configuration,
+   as shipped by the youtubedl-android ffmpeg artifact.
+
+6. AndroidX, Material Components, Kotlin and kotlinx - Apache-2.0 and the
+   Kotlin licence, as declared by their own artifacts.
+
+The app's own source, as modified here, is published at the project repository.
