@@ -1,19 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout android:layout_width="match_parent"
-    android:layout_height="match_parent"
+<androidx.core.widget.NestedScrollView android:layout_width="match_parent"
+    android:scrollbars="none"
     android:orientation="vertical"
+    android:layout_height="wrap_content"
     android:background="@drawable/bg_ak_sheet"
+    android:fillViewport="false"
+    app:layout_constraintEnd_toEndOf="parent"
+    app:layout_constraintStart_toStartOf="parent"
+    app:layout_constraintTop_toTopOf="parent"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:android="http://schemas.android.com/apk/res/android">
-
-    <!-- The primary action is pinned: on a 320x640 screen a button that has to be hunted for
-         is a design failure. The sheet scrolls, the button does not. -->
-    <androidx.core.widget.NestedScrollView
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:scrollbars="none"
-        android:fillViewport="false">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -166,10 +162,6 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />
 
-        </LinearLayout>
-
-    </androidx.core.widget.NestedScrollView>
-
         <Button
             android:id="@+id/bottomsheet_download_button"
             android:layout_width="match_parent"
@@ -254,4 +246,4 @@
 
     </LinearLayout>
 
-
+</androidx.core.widget.NestedScrollView>
