@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       legacy_apk_url:
-        description: 'APK to probe on the same emulator (blank: skip the legacy panel job)'
+        description: 'APK to probe on the same emulator (defaults to the shipped 3.0.71)'
         required: false
-        default: ''
+        default: 'https://github.com/abdulrahm3nkhalil/ak-grab/releases/download/v3.0.71/AK-Grab-3.0.71-universal.apk'
   push:
     branches: [ identity ]
 
@@ -161,7 +161,9 @@ jobs:
   # The shipped build, unchanged, on the same emulator and the same share intent. This answers
   # whether the emulator dying at the panel is the machine or our code, with evidence either way.
   legacy-panel:
-    if: github.event_name == 'workflow_dispatch' && github.event.inputs.legacy_apk_url != ''
+    # Permanent, on every push: the shipped build on the same emulator as our build. It costs one
+    # emulator and no build, and it is the only test that says whether a failure is ours or the
+    # machine's. Four runs were spent guessing at an environment this would have cleared in one.
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
@@ -170,7 +172,11 @@ jobs:
 
       - name: Download the APK to probe
         run: |
-          curl -sSL -o legacy.apk "${{ github.event.inputs.legacy_apk_url }}"
+          URL="${{ github.event.inputs.legacy_apk_url }}"
+          if [ -z "$URL" ]; then
+            URL="https://github.com/abdulrahm3nkhalil/ak-grab/releases/download/v3.0.71/AK-Grab-3.0.71-universal.apk"
+          fi
+          curl -sSL -o legacy.apk "$URL"
           ls -l legacy.apk
 
       - name: Enable KVM
