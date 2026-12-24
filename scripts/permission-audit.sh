@@ -40,13 +40,19 @@ for node in re.finditer(r'<node[^>]*>', data):
     tag = node.group(0)
     text = re.search(r'text="([^"]*)"', tag)
     desc = re.search(r'content-desc="([^"]*)"', tag)
-    label = (text.group(1) if text else '') + ' ' + (desc.group(1) if desc else '')
-    if pat.lower() in label.lower():
-        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
-        if b:
-            x1, y1, x2, y2 = map(int, b.groups())
-            print(f"{(x1 + x2) // 2} {(y1 + y2) // 2}")
-            break
+    clickable = 'clickable="true"' in tag
+    labels = [x for x in [(text.group(1) if text else ''), (desc.group(1) if desc else '')] if x]
+    # exact label first, then clickable nodes only: a substring match once tapped "Adjust download"
+    # instead of the Download button and the run looked like a broken download
+    if not any(l.strip().lower() == pat.strip().lower() for l in labels):
+        continue
+    if not clickable:
+        continue
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+    if b:
+        x1, y1, x2, y2 = map(int, b.groups())
+        print(f"{(x1 + x2) // 2} {(y1 + y2) // 2}")
+        break
 PY
 )
   [ -z "$bounds" ] && return 1
@@ -160,6 +166,14 @@ shot 06-after-download-tap
 dump ui-after-download
 
 echo "== did anything land, and where"
+LANDED=$(adb shell content query --uri content://media/external/video/media --projection _display_name 2>/dev/null | grep -c "_display_name" || true)
+LANDED2=$(adb shell content query --uri content://media/external/downloads --projection _display_name 2>/dev/null | grep -c "_display_name" || true)
+if [ "${LANDED:-0}" -gt 0 ] || [ "${LANDED2:-0}" -gt 0 ]; then
+  note "a MediaStore item exists after the download attempt"
+else
+  fail "no MediaStore item appeared: the download did not complete with every permission denied"
+fi
+
 echo "--- MediaStore video items:" | tee -a "$NOTES"
 adb shell content query --uri content://media/external/video/media --projection _display_name:relative_path 2>/dev/null | tail -5 | tee -a "$NOTES" || true
 echo "--- MediaStore downloads items:" | tee -a "$NOTES"
