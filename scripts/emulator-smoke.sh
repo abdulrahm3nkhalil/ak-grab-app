@@ -381,9 +381,16 @@ adb shell am start -a android.intent.action.SEND -t text/plain \
   -n "$PKG/.receiver.ShareActivity" >/dev/null 2>&1
 # An HLS master is a playlist, so the panel has to read it before it can draw a DOWNLOAD button:
 # the button is waited for, not assumed to be there after one fixed sleep.
+# A link with six formats makes the sheet taller than the screen, and the DOWNLOAD button sits
+# below the fold: on the 0613e032 run the dump listed every format and no button at all. The sheet
+# is scrolled up before the button is looked for.
+SIZEH=$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | tail -1)
+WH=${SIZEH%x*}
+HH=${SIZEH#*x}
 HLS_PRESSED=0
 for _ in $(seq 1 8); do
   sleep 5
+  adb shell input swipe $(( WH / 2 )) $(( HH * 70 / 100 )) $(( WH / 2 )) $(( HH * 35 / 100 )) 250 >/dev/null 2>&1 || true
   if press_download; then
     HLS_PRESSED=1
     break
@@ -439,6 +446,16 @@ except ValueError:
 sys.exit(0 if abs(v - a) < 2.0 else 1)
 DURCHK
   fi
+fi
+
+# The logcat the engine step saves is taken before any download is pressed, so the worker's own
+# lines are not in it. They are taken again here, at the end, and put in the notes.
+adb logcat -d -s AKGRAB_WORK:I AKGrabEngine:I > "$OUT/logcat-download.txt" 2>/dev/null || true
+if [ -s "$OUT/logcat-download.txt" ]; then
+  grep -E "AKGRAB_WORK|AKGRAB_ENGINE" "$OUT/logcat-download.txt" | tail -40 | while IFS= read -r line; do
+    echo "worker: $line" >> "$OUT/notes.txt"
+    echo "NOTE: worker: $line"
+  done
 fi
 
 echo "== launcher: how the system actually draws the icon, not how the asset looks"

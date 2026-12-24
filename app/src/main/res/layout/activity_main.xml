@@ -52,6 +52,7 @@
         android:layout_height="wrap_content"
         android:background="@color/ak_bg2"
         app:labelVisibilityMode="labeled"
+        app:itemActiveIndicatorEnabled="false"
         app:itemIconTint="@color/nav_item_tint"
         app:itemTextColor="@color/nav_item_tint"
         app:layout_constraintBottom_toBottomOf="parent"
@@ -63,7 +64,7 @@
 
     <View
         android:id="@+id/nav_indicator"
-        android:layout_width="18dp"
+        android:layout_width="33dp"
         android:layout_height="2.5dp"
         android:layout_marginBottom="6dp"
         android:background="@color/ak_yellow"
