@@ -60,6 +60,13 @@ media_row() {
     --projection _display_name:relative_path:date_added 2>/dev/null | tr -d '\r' | tail -3
 }
 
+# What is actually on the disk. A file the app writes itself is not necessarily in the MediaStore
+# collection this query reads, so both are asked.
+files_row() {
+  adb shell ls -la /sdcard/Download 2>/dev/null | tr -d '\r' | tail -15
+  adb shell find /sdcard -iname "*akgrab*" 2>/dev/null | tr -d '\r' | tail -10
+}
+
 # The AVD boots at 320x640; the sheet's controls are laid out for a phone, so the screen is set
 # before anything draws, the same way the other emulator jobs do it.
 WM=$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | tail -1)
@@ -303,8 +310,10 @@ if [ -n "$TITLE_BOUNDS" ]; then
     fi
   done
   echo "$ROWS" >> "$NOTES"
-  if echo "$ROWS" | grep -qi "akgrab.title.test"; then
-    note "title: PASS, the typed name reached MediaStore"
+  FILES=$(files_row)
+  echo "$FILES" >> "$NOTES"
+  if echo "$ROWS$FILES" | grep -qi "akgrab.title.test"; then
+    note "title: PASS, the typed name reached the device"
   else
     fail "title: no MediaStore row carries the typed name"
   fi
@@ -363,7 +372,9 @@ ZP4M
         fi
       done
       echo "$ROWS" >> "$NOTES"
-      if echo "$ROWS" | grep -q "AKGrabFolderTest"; then
+      FILES=$(files_row)
+      echo "$FILES" >> "$NOTES"
+      if echo "$ROWS$FILES" | grep -q "AKGrabFolderTest"; then
         note "folder: PASS, the file landed in the typed folder"
       else
         fail "folder: no MediaStore row is in the typed folder"
