@@ -141,6 +141,37 @@ pointing at upstream art is how a fork ends up with two identities on the home s
 
 ---
 
+## 4b. Footer credit (he asked for this explicitly, do not drop it)
+
+The old app carried a developer credit in its footer, and it was fed to the WebView from
+`Bridge.java` lines 41-42 of the recovered source:
+
+    public static final String DEV_NAME = "Abdulrahman Khalil";
+    public static final String DEV_URL  = "https://www.facebook.com/share/196MSWHufz/";
+
+and surfaced in `status()` at lines 909-910 as `devName` / `devUrl`, which the front end
+rendered as **"MADE BY ABDULRAHMAN KHALIL"** with the name linking to `DEV_URL`.
+
+Where it goes in the fork:
+
+- `app/src/main/res/values/strings.xml`: add `dev_credit` = `MADE BY ABDULRAHMAN KHALIL`
+  and `dev_url` = `https://www.facebook.com/share/196MSWHufz/`.
+- `app/src/main/res/xml/root_preferences.xml`: the About category starts at line 61
+  (`<PreferenceCategory android:title="@string/about">`). Add a `Preference` there with
+  `android:title="@string/dev_credit"` and `android:summary="@string/dev_url"`.
+- `app/src/main/java/com/deniscerri/ytdl/ui/more/settings/MainSettingsFragment.kt`: the
+  about section starts around line 138. Wire the new preference to
+  `startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.dev_url))))`.
+- Keep the credit visible without hunting: the About category is the natural place, and
+  the old app showed it in the main footer, so a second placement on the home screen
+  footer is closer to the original.
+
+One risk worth flagging: `facebook.com/share/...` links are share links and can rot or
+land on a login wall. It is the exact URL he asked for, so it ships as given, but if it
+ever stops resolving the fix is one string, not a code change.
+
+---
+
 ## 5. Package rename, as its own commit
 
 `com.deniscerri.ytdl` appears in 261 source files plus these non-code places:
