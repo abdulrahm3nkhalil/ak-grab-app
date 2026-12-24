@@ -81,4 +81,23 @@
         <item name="android:textSize">0sp</item>
     </style>
 
+
+    <!-- AK Grab typography: pixel type for headings, numbers, buttons and titles;
+         the readable system face for body text, summaries and anything longer than a label.
+         Arabic falls back to the system Arabic font because the pixel face has no Arabic glyphs. -->
+    <style name="TextAppearance.AK.Display" parent="TextAppearance.Material3.DisplayLarge">
+        <item name="android:fontFamily">@font/ak_pixel</item>
+    </style>
+    <style name="TextAppearance.AK.Headline" parent="TextAppearance.Material3.HeadlineMedium">
+        <item name="android:fontFamily">@font/ak_pixel</item>
+    </style>
+    <style name="TextAppearance.AK.Title" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:fontFamily">@font/ak_pixel</item>
+    </style>
+    <style name="TextAppearance.AK.Body" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
+    <style name="TextAppearance.AK.Label" parent="TextAppearance.Material3.LabelLarge">
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
 </resources>
