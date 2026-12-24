@@ -41,6 +41,11 @@
         <item name="android:colorBackground">@color/ak_bg</item>
         <item name="colorOnBackground">@color/ak_ink</item>
         <item name="colorSurface">@color/ak_panel</item>
+        <item name="colorSurfaceContainerHighest">@color/ak_panel2</item>
+        <item name="colorSurfaceContainerHigh">@color/ak_panel2</item>
+        <item name="colorSurfaceContainer">@color/ak_panel2</item>
+        <item name="colorSurfaceContainerLow">@color/ak_panel</item>
+        <item name="colorSurfaceContainerLowest">@color/ak_bg</item>
         <item name="colorOnSurface">@color/ak_ink</item>
         <item name="colorSurfaceVariant">@color/ak_panel2</item>
         <item name="colorOnSurfaceVariant">@color/ak_dim</item>

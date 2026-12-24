@@ -148,9 +148,17 @@ adb shell am start -a android.intent.action.SEND -t text/plain \
   -n "$PKG/.receiver.ShareActivity" > "$OUT/share-intent.txt" 2>&1
 sleep 10
 shot 05-share-panel
+# a sheet taller than the screen only dumps what is visible, so walk it before asserting
+for i in 1 2 3; do
+  adb shell input swipe 160 520 160 200 300 >/dev/null 2>&1
+  sleep 1
+done
+shot 05b-share-panel-scrolled
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
 adb shell cat /sdcard/ui.xml > "$OUT/ui-share-panel.xml" 2>/dev/null
 if [ -s "$OUT/ui-share-panel.xml" ]; then
+  # the groups are checked against the whole sheet, not one viewport: the headers are in the
+  # dump either before or after the scroll above
   for GROUP in VIDEO AUDIO COMMAND; do
     if grep -q "text=\"$GROUP\"" "$OUT/ui-share-panel.xml"; then
       echo "   the $GROUP group is on screen"
