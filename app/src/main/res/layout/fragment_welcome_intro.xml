@@ -25,9 +25,13 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
+            android:fontFamily="@font/ak_pixel"
             android:gravity="center"
+            android:letterSpacing="0.08"
             android:text="@string/welcome_title"
-            android:textAppearance="?attr/textAppearanceHeadlineMedium" />
+            android:textAllCaps="true"
+            android:textColor="@color/ak_ink"
+            android:textSize="20sp" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -35,7 +39,8 @@
             android:layout_marginTop="12dp"
             android:gravity="center"
             android:text="@string/welcome_subtitle"
-            android:textAppearance="?attr/textAppearanceBodyLarge" />
+            android:textColor="@color/ak_dim"
+            android:textSize="14sp" />
 
         <com.google.android.material.progressindicator.LinearProgressIndicator
             android:id="@+id/restore_progress"
@@ -50,7 +55,14 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="@string/welcome_get_started" />
+            android:backgroundTint="@color/ak_yellow"
+            android:fontFamily="@font/ak_pixel"
+            android:letterSpacing="0.08"
+            android:text="@string/welcome_get_started"
+            android:textAllCaps="true"
+            android:textColor="@color/ak_bg"
+            android:textSize="16sp"
+            app:cornerRadius="14dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/restore_backup"
