@@ -542,14 +542,28 @@ class MainActivity : BaseActivity() {
                     }
 
                     if (updateRes.status == UpdateUtil.YTDLPUpdateStatus.DONE) {
-                        val version = RuntimeManager.getInstance().version(context)
-                        val message = this@MainActivity.getString(R.string.ytld_update_success) + " [${version}]"
-                        Snackbar.make(findViewById(R.id.frame_layout), message, Snackbar.LENGTH_LONG).apply {
-                            anchorView = navigationBarView
-                            show()
-                        }
+                        // success stays silent in the background: no toast for something he did not
+                        // ask for at that moment. The settings card shows the version when he looks.
+                        preferences.edit()
+                            .putString(UpdateUtil.YTDLP_LAST_UPDATE_RESULT_KEY, "ok:${RuntimeManager.getInstance().version(context)}")
+                            .putLong(UpdateUtil.YTDLP_LAST_UPDATE_AT_KEY, System.currentTimeMillis())
+                            .apply()
+                    } else {
+                        // failure is recorded, not swallowed: an engine that silently stops updating
+                        // turns the app useless and leaves nothing to look at
+                        Log.w("AKENGINE", "engine update finished with ${updateRes.status}")
+                        preferences.edit()
+                            .putString(UpdateUtil.YTDLP_LAST_UPDATE_RESULT_KEY, "failed:${updateRes.status}")
+                            .putLong(UpdateUtil.YTDLP_LAST_UPDATE_AT_KEY, System.currentTimeMillis())
+                            .apply()
                     }
-                } catch (err: Exception) {}
+                } catch (err: Exception) {
+                    Log.w("AKENGINE", "engine update threw", err)
+                    preferences.edit()
+                        .putString(UpdateUtil.YTDLP_LAST_UPDATE_RESULT_KEY, "failed:${err.javaClass.simpleName}: ${err.message}")
+                        .putLong(UpdateUtil.YTDLP_LAST_UPDATE_AT_KEY, System.currentTimeMillis())
+                        .apply()
+                }
             }
         }
     }

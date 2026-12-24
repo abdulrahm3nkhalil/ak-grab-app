@@ -263,6 +263,10 @@ class UpdateUtil(var context: Context) {
     companion object {
         const val APP_LAST_CHECK_KEY = "app_last_update_check"
 
+        /** The last engine update's outcome and when it happened, for the updating card to show. */
+        const val YTDLP_LAST_UPDATE_RESULT_KEY = "ytdlp_last_update_result"
+        const val YTDLP_LAST_UPDATE_AT_KEY = "ytdlp_last_update_at"
+
         /** One check a day: GitHub allows 60 unauthenticated requests an hour per IP. */
         const val APP_CHECK_INTERVAL_MS = 24L * 60L * 60L * 1000L
 
