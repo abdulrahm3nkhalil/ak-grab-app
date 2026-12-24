@@ -49,10 +49,10 @@
 
                 <com.ak.grab.ui.downloadcard.AkSpinRing
                     android:id="@+id/face_mark_ring"
-                    android:layout_width="30dp"
-                    android:layout_height="30dp"
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
                     android:layout_gravity="center"
-                    android:alpha="0.55"
+                    android:alpha="0.9"
                     android:visibility="invisible" />
 
             </FrameLayout>

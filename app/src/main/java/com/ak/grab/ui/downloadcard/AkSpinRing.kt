@@ -57,16 +57,23 @@ class AkSpinRing @JvmOverloads constructor(
         super.onDraw(canvas)
         val cx = width / 2f
         val cy = height / 2f
-        val dash = width / 9f
+        val dash = width / 8f
         // dashes sit inside the view's own bounds, not on them: a dash centred on the edge is
         // clipped to a sliver by the view's canvas, which is why the ring looked like nothing
         val radius = width / 2f - dash / 2f
-        val rotation = step * (360f / steps)
+        // Eight dashes evenly spaced and turned by one dash each step is the same picture every
+        // step: a ring that spins and looks still. The dashes stay put and the brightness travels
+        // around them, a head and a fading tail, so each step is a different picture and the turn
+        // reads as a turn while staying stepped rather than smooth.
         for (i in 0 until steps) {
-            val angle = Math.toRadians((rotation + i * (360f / steps)).toDouble())
+            val trail = (i - step + steps) % steps
+            val fade = 1f - trail.toFloat() / steps
+            paint.alpha = (255 * (0.18f + 0.82f * fade * fade)).toInt().coerceIn(0, 255)
+            val angle = Math.toRadians((i * (360f / steps)).toDouble())
             val x = cx + (radius * Math.cos(angle)).toFloat()
             val y = cy + (radius * Math.sin(angle)).toFloat()
             canvas.drawRect(x - dash / 2f, y - dash / 2f, x + dash / 2f, y + dash / 2f, paint)
         }
+        paint.alpha = 255
     }
 }
