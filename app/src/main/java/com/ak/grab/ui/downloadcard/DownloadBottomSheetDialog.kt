@@ -187,21 +187,30 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             })
 
             val basePeek = behavior.peekHeight
-            ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
-                val ime = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
-                val rootHeight = v.rootView.height
-                if (ime > 0 && rootHeight > 0) {
-                    val usable = (rootHeight - ime).coerceAtLeast(rootHeight / 2)
-                    behavior.peekHeight = usable
-                    behavior.state = BottomSheetBehavior.STATE_EXPANDED
-                } else if (ime == 0 && behavior.peekHeight != basePeek) {
+            // The sheet is measured at its peek height, and here that is the header and the tabs:
+            // the pager below them measures to nothing, so with the keyboard up every field sits
+            // below the window and nobody can see what they are typing. The window is resized for
+            // the keyboard, so its height against the screen's height says when that has happened;
+            // the peek then becomes the whole window and the sheet is put back to expanded.
+            val screenHeight = resources.displayMetrics.heightPixels
+            view.viewTreeObserver.addOnGlobalLayoutListener {
+                if (!::behavior.isInitialized) return@addOnGlobalLayoutListener
+                val rootHeight = view.rootView.height
+                if (rootHeight <= 0) return@addOnGlobalLayoutListener
+                val keyboardUp = rootHeight < screenHeight - screenHeight / 8
+                if (keyboardUp) {
+                    if (behavior.peekHeight != rootHeight) behavior.peekHeight = rootHeight
+                    if (behavior.state != BottomSheetBehavior.STATE_EXPANDED) {
+                        behavior.state = BottomSheetBehavior.STATE_EXPANDED
+                    }
+                } else if (basePeek > 0 && behavior.peekHeight != basePeek) {
                     behavior.peekHeight = basePeek
                 }
                 android.util.Log.i(
                     "AKSheet",
-                    "ime=$ime root=$rootHeight peek=${behavior.peekHeight} state=${behavior.state}"
+                    "layout root=" + rootHeight + " screen=" + screenHeight + " keyboardUp=" + keyboardUp +
+                        " peek=" + behavior.peekHeight + " state=" + behavior.state
                 )
-                insets
             }
             val displayMetrics = DisplayMetrics()
             requireActivity().windowManager.defaultDisplay.getMetrics(displayMetrics)
