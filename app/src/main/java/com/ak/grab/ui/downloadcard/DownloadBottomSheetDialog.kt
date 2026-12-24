@@ -15,7 +15,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
-import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -23,6 +22,8 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.edit
 import androidx.core.os.bundleOf
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
@@ -149,12 +150,26 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             behavior.isHideable = true
             // A tap on a field raised the keyboard, and the sheet fell back to its peek the moment
             // the keyboard took the bottom of the screen: the field was focused and typing went
-            // into it, but it was under the keyboard where nobody could see it. While a field in
-            // this sheet holds focus the sheet stays expanded, so the field stays on screen.
-            view.viewTreeObserver.addOnGlobalFocusChangeListener { _, focused ->
-                if (focused is EditText && ::behavior.isInitialized) {
-                    view.post { behavior.state = BottomSheetBehavior.STATE_EXPANDED }
+            // into it, but it was under the keyboard where nobody could see it. Asking the sheet
+            // to expand was not enough, because the collapsed position was still there to fall
+            // into. While the keyboard is up the peek height is the space that is left, so there is
+            // nowhere to collapse to, and the sheet is put back to expanded.
+            val basePeek = behavior.peekHeight
+            ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
+                val ime = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+                val rootHeight = v.rootView.height
+                if (ime > 0 && rootHeight > 0) {
+                    val usable = (rootHeight - ime).coerceAtLeast(rootHeight / 2)
+                    behavior.peekHeight = usable
+                    behavior.state = BottomSheetBehavior.STATE_EXPANDED
+                } else if (ime == 0 && behavior.peekHeight != basePeek) {
+                    behavior.peekHeight = basePeek
                 }
+                android.util.Log.i(
+                    "AKSheet",
+                    "ime=$ime root=$rootHeight peek=${behavior.peekHeight} state=${behavior.state}"
+                )
+                insets
             }
             val displayMetrics = DisplayMetrics()
             requireActivity().windowManager.defaultDisplay.getMetrics(displayMetrics)
