@@ -35,6 +35,15 @@
          surface below is measured off the render files, not taken from the Material defaults:
          the page #0B0E17, the card and the queue rows #171D31 with a #2C3557 line, the tiles and
          the sheet's rows #1F2740, the sheet and the nav bar #0F1424. -->
+    <!-- The render draws no pill behind the active tab: the only mark is the yellow underline
+         under it, which is its own view. A zero-size transparent indicator is how Material lets
+         that happen. -->
+    <style name="AkNoTabIndicator">
+        <item name="android:width">0dp</item>
+        <item name="android:height">0dp</item>
+        <item name="android:color">@android:color/transparent</item>
+    </style>
+
     <style name="Theme.AK" parent="BaseTheme">
         <item name="android:windowBackground">@color/ak_bg</item>
         <item name="android:colorBackground">@color/ak_bg</item>

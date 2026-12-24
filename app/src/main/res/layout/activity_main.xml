@@ -52,7 +52,7 @@
         android:layout_height="wrap_content"
         android:background="@color/ak_bg2"
         app:labelVisibilityMode="labeled"
-        app:itemActiveIndicatorEnabled="false"
+        app:itemActiveIndicatorStyle="@style/AkNoTabIndicator"
         app:itemIconTint="@color/nav_item_tint"
         app:itemTextColor="@color/nav_item_tint"
         app:layout_constraintBottom_toBottomOf="parent"
