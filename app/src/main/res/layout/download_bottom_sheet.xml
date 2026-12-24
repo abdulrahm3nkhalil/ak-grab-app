@@ -98,7 +98,6 @@
                     android:layout_height="wrap_content"
                     android:maxLines="1"
                     android:ellipsize="end"
-                    android:layout_marginTop="3dp"
                     android:text="@string/configure_download"
                     android:layout_marginTop="4dp"
                     android:textColor="@color/ak_dim"
