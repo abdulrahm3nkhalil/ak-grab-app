@@ -695,4 +695,11 @@
     <string name="crop_unsupported">Cropping is not available for this item</string>
     <string name="dev_credit">MADE BY ABDULRAHMAN KHALIL</string>
     <string name="dev_url">https://www.facebook.com/share/196MSWHufz/</string>
+
+    <string name="download_folder_moved_title">Downloads moved</string>
+    <string name="download_folder_moved_message">Downloads now go to Movies/AK Grab and Music/AK Grab instead of an old folder that newer Android versions do not let apps write to. They still show up in your gallery and the Files app, and you can change the folder in Settings.</string>
+    <string name="download_folder_moved_settings">Settings</string>
+    <string name="destination_title">Download folder</string>
+    <string name="destination_message">This is a folder inside your phone storage, for example Movies/AK Grab. Files saved there show up in your gallery and the Files app.</string>
+    <string name="destination_hint">Movies/AK Grab</string>
 </resources>

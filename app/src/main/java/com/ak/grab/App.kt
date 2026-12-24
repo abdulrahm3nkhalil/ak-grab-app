@@ -19,6 +19,7 @@ import com.ak.grab.services.BgUtilsPoTokenGeneratorService
 import com.ak.grab.util.ApkInstallUtil
 import com.ak.grab.util.BgUtilsPoTokenGeneratorUtil
 import com.ak.grab.util.Extensions.hasReachedEnd
+import com.ak.grab.util.FileUtil
 import com.ak.grab.util.NotificationUtil
 import com.ak.grab.util.ObserveAlarmScheduler
 import com.ak.grab.util.ThemeUtil
@@ -38,6 +39,7 @@ class App : Application() {
 
         val sharedPreferences =  PreferenceManager.getDefaultSharedPreferences(this@App)
         setDefaultValues()
+        migrateDownloadFolders()
         ThemeUtil.init(this)
 
         val processName = getProcessNameImpl()
@@ -94,6 +96,42 @@ class App : Application() {
             sp.edit().putInt("spl", SPL).apply()
         }
 
+    }
+
+    /**
+     * Downloads used to default to /Download/YTDLnis, a raw path outside the app's own storage.
+     * On Android 11+ that path is only writable with all-files access, which this app no longer
+     * asks for. A folder restored from an old backup would silently fail, so any stored raw path
+     * that cannot be written is replaced by the new default and the user is told on first launch.
+     * A folder the user picked through the system picker is a content:// URI and is left alone.
+     */
+    private fun migrateDownloadFolders() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        val sp = PreferenceManager.getDefaultSharedPreferences(this)
+        if (sp.getBoolean("download_folders_checked", false)) return
+
+        // an old folder becomes the MediaStore relative folder with the same name, so a restored
+        // backup keeps saving where it used to instead of failing silently
+        val pairs = listOf(
+            Triple("music_path", FileUtil.DEFAULT_AUDIO_DESTINATION, "audio"),
+            Triple("video_path", FileUtil.DEFAULT_VIDEO_DESTINATION, "video"),
+            Triple("command_path", FileUtil.DEFAULT_OTHER_DESTINATION, "other")
+        )
+        var changed = false
+        val editor = sp.edit()
+        pairs.forEach { (key, fallback, type) ->
+            val stored = sp.getString(key, "").orEmpty()
+            val mapped = FileUtil.sanitizeDestination(stored, fallback)
+            if (stored != mapped) {
+                editor.putString(key, mapped)
+                changed = true
+            }
+            // keep the display helpers honest about what is stored
+            if (mapped != FileUtil.getDestination(this, type)) changed = true
+        }
+        editor.putBoolean("download_folders_checked", true)
+        if (changed) editor.putBoolean("download_folder_moved", true)
+        editor.commit()
     }
 
     private fun createNotificationChannels() {

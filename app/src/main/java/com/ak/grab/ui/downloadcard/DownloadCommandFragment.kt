@@ -32,6 +32,7 @@ import com.ak.grab.database.models.ResultItem
 import com.ak.grab.database.viewmodel.CommandTemplateViewModel
 import com.ak.grab.database.viewmodel.DownloadViewModel
 import com.ak.grab.util.Extensions.enableTextHighlight
+import com.ak.grab.util.DestinationDialog
 import com.ak.grab.util.FileUtil
 import com.ak.grab.util.UiUtil
 import com.ak.grab.util.UiUtil.populateCommandCard
@@ -181,22 +182,19 @@ class DownloadCommandFragment(private val resultItem: ResultItem? = null, privat
                 }
 
                 saveDir = view.findViewById(R.id.outputPath)
-                saveDir.editText!!.setText(
-                    FileUtil.formatPath(downloadItem.downloadPath)
-                )
+                // the folder is a MediaStore relative path, so it needs no permission and no picker
+                saveDir.editText!!.setText(FileUtil.displayDestination(requireContext(), "other"))
                 saveDir.editText!!.isFocusable = false
                 saveDir.editText!!.isClickable = true
                 saveDir.editText!!.setOnClickListener {
-                    val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
-                    intent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-                    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    intent.addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
-                    commandPathResultLauncher.launch(intent)
+                    DestinationDialog.show(requireContext(), "other") {
+                        saveDir.editText!!.setText(FileUtil.displayDestination(requireContext(), "other"))
+                    }
                 }
 
                 freeSpace = view.findViewById(R.id.freespace)
                 val free = FileUtil.convertFileSize(
-                    File(FileUtil.formatPath(downloadItem.downloadPath)).freeSpace)
+                    (requireContext().getExternalFilesDir(null)?.usableSpace ?: 0L))
                 freeSpace.text = String.format( getString(R.string.freespace) + ": " + free)
                 if (free == "?") freeSpace.visibility = View.GONE
 
@@ -310,7 +308,7 @@ class DownloadCommandFragment(private val resultItem: ResultItem? = null, privat
             saveDir.editText?.setText(FileUtil.formatPath(result.data?.data.toString()), TextView.BufferType.EDITABLE)
 
             freeSpace.text = String.format(getString(R.string.freespace) + ": " + FileUtil.convertFileSize(
-                File(FileUtil.formatPath(downloadItem.downloadPath)).freeSpace
+                (requireContext().getExternalFilesDir(null)?.usableSpace ?: 0L)
             ))
         }
     }

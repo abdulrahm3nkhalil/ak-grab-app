@@ -51,6 +51,7 @@ import com.ak.grab.ui.welcome.WelcomeActivity
 import com.ak.grab.util.ApkInstallUtil
 import com.ak.grab.util.BgUtilsPoTokenGeneratorUtil
 import com.ak.grab.util.CrashListener
+import com.ak.grab.util.FileUtil
 import com.ak.grab.util.NavbarUtil
 import com.ak.grab.util.NavbarUtil.applyNavBarStyle
 import com.ak.grab.util.ThemeUtil
@@ -125,6 +126,8 @@ class MainActivity : BaseActivity() {
 
         // new users already went through the permissions page, so only the required ones are re-checked
         askPermissions(includeOptional = !preferences.getBoolean(WelcomeActivity.PREF_COMPLETED, false))
+
+        showDownloadFolderNotice()
 
         navHostFragment = supportFragmentManager.findFragmentById(R.id.frame_layout) as NavHostFragment
         navController = navHostFragment.findNavController()
@@ -305,6 +308,29 @@ class MainActivity : BaseActivity() {
 
         callAutoUpdates(firstRun = intent.getBooleanExtra(WelcomeActivity.EXTRA_FROM_WELCOME, false))
     }
+    /**
+     * One dialog, once, when a folder restored from an old backup can no longer be written to.
+     * It says where downloads go now and where the setting lives, instead of letting files
+     * quietly land somewhere the user did not expect.
+     */
+    private fun showDownloadFolderNotice() {
+        if (!preferences.getBoolean("download_folder_moved", false)) return
+        preferences.edit().putBoolean("download_folder_moved", false).apply()
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.download_folder_moved_title)
+            .setMessage(
+                getString(
+                    R.string.download_folder_moved_message,
+                    FileUtil.formatPath(FileUtil.getDefaultApplicationPath())
+                )
+            )
+            .setPositiveButton(R.string.download_folder_moved_settings) { _, _ ->
+                runCatching { navigationView?.menu?.performIdentifierAction(R.id.moreFragment, 0) }
+            }
+            .setNegativeButton(android.R.string.ok, null)
+            .show()
+    }
+
     override fun onSaveInstanceState(savedInstanceState: Bundle) {
         super.onSaveInstanceState(savedInstanceState)
         savedInstanceState.putBundle("nav_state", navController.saveState())

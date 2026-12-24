@@ -143,7 +143,7 @@ class HistoryPaginatedAdapter(onItemClickListener: OnItemClickListener, activity
             var filesPresent = true
 
             //IS IN THE FILE SYSTEM?
-            if (item.downloadPath.all { !File(it).exists() && it.isNotBlank()}) {
+            if (item.downloadPath.all { !FileUtil.exists(it) && it.isNotBlank()}) {
                 filesPresent = false
                 thumbnail.colorFilter = ColorMatrixColorFilter(object : ColorMatrix() {
                     init {

@@ -277,10 +277,12 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
         }
         customFileNameTemplate = applySubdirectoryPreferences(customFileNameTemplate)
 
+        // the engine always writes into app-scoped staging; the folder the user chose is a
+        // MediaStore relative path applied when the file is published
         val downloadPath = when(type){
-            DownloadType.audio -> sharedPreferences.getString("music_path", FileUtil.getDefaultAudioPath())
-            DownloadType.video -> sharedPreferences.getString("video_path",  FileUtil.getDefaultVideoPath())
-            else -> sharedPreferences.getString("command_path", FileUtil.getDefaultCommandPath())
+            DownloadType.audio -> FileUtil.getDefaultAudioPath()
+            DownloadType.video -> FileUtil.getDefaultVideoPath()
+            else -> FileUtil.getDefaultCommandPath()
         }
 
         val container = when(type){
@@ -426,15 +428,15 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
 
             when(type){
                 DownloadType.audio -> {
-                    updatedDownloadPath = sharedPreferences.getString("music_path", FileUtil.getDefaultAudioPath())!!
+                    updatedDownloadPath = FileUtil.getDefaultAudioPath()
                     container = sharedPreferences.getString("audio_format", "")!!
                 }
                 DownloadType.video -> {
-                    updatedDownloadPath = sharedPreferences.getString("video_path", FileUtil.getDefaultVideoPath())!!
+                    updatedDownloadPath = FileUtil.getDefaultVideoPath()
                     container = sharedPreferences.getString("video_format", "")!!
                 }
                 DownloadType.command -> {
-                    updatedDownloadPath = sharedPreferences.getString("command_path", FileUtil.getDefaultCommandPath())!!
+                    updatedDownloadPath = FileUtil.getDefaultCommandPath()
                     container = ""
                 }
                 else -> {

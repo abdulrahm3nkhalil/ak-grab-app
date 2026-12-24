@@ -870,7 +870,7 @@ object UiUtil {
         val fileSize = bottomSheet.findViewById<TextView>(R.id.file_size)
         val command = bottomSheet.findViewById<Chip>(R.id.command)
         val location = bottomSheet.findViewById<Chip>(R.id.location)
-        val file = File(item.downloadPath.first())
+        val firstPath = item.downloadPath.firstOrNull().orEmpty()
 
         val calendar = Calendar.getInstance()
         calendar.timeInMillis = item.time * 1000L
@@ -894,7 +894,9 @@ object UiUtil {
         }
 
         if (item.format.container != "" && item.downloadPath.size == 1) {
-            container!!.text = if (file.exists()) file.extension.uppercase() else item.format.container.uppercase()
+            container!!.text = if (FileUtil.exists(firstPath))
+                FileUtil.fileName(firstPath).substringAfterLast('.', "").uppercase()
+            else item.format.container.uppercase()
             container.setChipIconResource(typeImageResource)
         }else {
             container!!.visibility = View.GONE
@@ -915,7 +917,9 @@ object UiUtil {
             codec.text = codecText
         }
 
-        val fileSizeReadable = FileUtil.convertFileSize(if (file.exists()) file.length() else item.format.filesize)
+        val fileSizeReadable = FileUtil.convertFileSize(
+            if (FileUtil.exists(firstPath)) FileUtil.length(firstPath) else item.format.filesize
+        )
         if (fileSizeReadable == "?" || item.downloadPath.size > 1) fileSize!!.visibility = View.GONE
         else fileSize!!.text = fileSizeReadable
 

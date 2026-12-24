@@ -26,20 +26,8 @@ open class BaseActivity : AppCompatActivity() {
 
     fun askPermissions(includeOptional: Boolean = true) {
         val permissions = arrayListOf<String>()
-        val hasFilePerm = if (Build.VERSION.SDK_INT >= 30) {
-            true
-        }else {
-            (ActivityCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                    == PackageManager.PERMISSION_GRANTED) &&
-                    (ActivityCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE)
-                            == PackageManager.PERMISSION_GRANTED)
-        }
-
-        if (!hasFilePerm){
-            permissions.add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-            permissions.add(Manifest.permission.READ_EXTERNAL_STORAGE)
-        }
-
+        // storage is not asked for: the app writes only to its own folder and publishes through
+        // MediaStore, which needs no permission from Android 10 on
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (includeOptional && !checkNotificationPermission()){
                 permissions.add(Manifest.permission.POST_NOTIFICATIONS)

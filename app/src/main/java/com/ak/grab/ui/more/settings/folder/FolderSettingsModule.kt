@@ -14,6 +14,7 @@ import androidx.preference.SwitchPreferenceCompat
 import com.ak.grab.R
 import com.ak.grab.ui.more.settings.SettingHost
 import com.ak.grab.ui.more.settings.SettingModule
+import com.ak.grab.util.DestinationDialog
 import com.ak.grab.util.FileUtil
 import com.ak.grab.util.TemporaryFilesUtil
 import com.ak.grab.util.UiUtil
@@ -37,123 +38,23 @@ object FolderSettingsModule: SettingModule {
         val preferences = PreferenceManager.getDefaultSharedPreferences(context)
 
         when(pref.key) {
-            "music_path" -> {
-                if (preferences.getString(pref.key, "")!!.isEmpty()) {
-                    preferences.edit(commit = true) {
-                        putString(pref.key, FileUtil.getDefaultAudioPath())
-                    }
+            "music_path", "video_path", "command_path" -> {
+                val type = when (pref.key) {
+                    "music_path" -> "audio"
+                    "video_path" -> "video"
+                    else -> "other"
                 }
                 pref.apply {
-                    summary = FileUtil.formatPath(preferences.getString(pref.key, "")!!)
-                    onPreferenceClickListener =
-                        Preference.OnPreferenceClickListener {
-                            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
-                            intent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-                            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                            intent.addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
-                            host.activityResultDelegate.launch(intent) { result ->
-                                result.data?.data?.let {
-                                    host.getHostContext().contentResolver?.takePersistableUriPermission(
-                                        it,
-                                        Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                                                Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                                    )
-                                }
-                                changePath(host,pref, result.data, MUSIC_PATH_CODE)
-                            }
-                            true
+                    summary = FileUtil.displayDestination(context, type)
+                    onPreferenceClickListener = Preference.OnPreferenceClickListener {
+                        DestinationDialog.show(context, type) {
+                            summary = FileUtil.displayDestination(context, type)
                         }
-                }
-            }
-            "video_path" -> {
-                if (preferences.getString(pref.key, "")!!.isEmpty()) {
-                    preferences.edit(commit = true) {
-                        putString(pref.key, FileUtil.getDefaultVideoPath())
+                        true
                     }
                 }
-                pref.apply {
-                    summary = FileUtil.formatPath(preferences.getString(pref.key, "")!!)
-                    onPreferenceClickListener =
-                        Preference.OnPreferenceClickListener {
-                            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
-                            intent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-                            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                            intent.addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
-                            host.activityResultDelegate.launch(intent) { result ->
-                                result.data?.data?.let {
-                                    host.getHostContext().contentResolver?.takePersistableUriPermission(
-                                        it,
-                                        Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                                                Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                                    )
-                                }
-                                changePath(host, pref, result.data, VIDEO_PATH_CODE)
-                            }
-                            true
-                        }
-                }
             }
-            "command_path" -> {
-                if (preferences.getString(pref.key, "")!!.isEmpty()) {
-                    preferences.edit(commit = true) {
-                        putString(pref.key, FileUtil.getDefaultCommandPath())
-                    }
-                }
-                pref.apply {
-                    summary = FileUtil.formatPath(preferences.getString(pref.key, "")!!)
-                    onPreferenceClickListener =
-                        Preference.OnPreferenceClickListener {
-                            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
-                            intent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-                            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                            intent.addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
-                            host.activityResultDelegate.launch(intent) { result ->
-                                result.data?.data?.let {
-                                    host.getHostContext().contentResolver?.takePersistableUriPermission(
-                                        it,
-                                        Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                                                Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                                    )
-                                }
-                                changePath(host,pref, result.data, COMMAND_PATH_CODE)
-                            }
-                            true
-                        }
-                }
-            }
-            "cache_path" -> {
-                if (preferences.getString(pref.key, "")!!.isEmpty()) {
-                    preferences.edit(commit = true) {
-                        putString(pref.key, FileUtil.getCachePath(context))
-                    }
-                }
-                pref.apply {
-                    summary = FileUtil.formatPath(preferences.getString(pref.key, FileUtil.getCachePath(context))!!)
-                    isEnabled = (Build.VERSION.SDK_INT >= 30 && Environment.isExternalStorageManager()) ||
-                            Build.VERSION.SDK_INT < 30
-                    onPreferenceClickListener =
-                        Preference.OnPreferenceClickListener {
-                            UiUtil.showGenericConfirmDialog(context, context.getString(R.string.cache_directory), context.getString(
-                                R.string.cache_directory_warning)) {
-                                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
-                                intent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-                                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                intent.addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
-                                host.activityResultDelegate.launch(intent) { result ->
-                                    result.data?.data?.let {
-                                        host.getHostContext().contentResolver?.takePersistableUriPermission(
-                                            it,
-                                            Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                                                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                                        )
-                                    }
-                                    changePath(host, pref, result.data, CACHE_PATH_CODE)
-                                }
-                            }
-                            true
-                        }
-                }
-            }
+
             "save_subdirectory" -> {
                 pref.apply {
                     setOnPreferenceChangeListener { _, newValue ->
@@ -178,25 +79,6 @@ object FolderSettingsModule: SettingModule {
             "trim_filenames" -> {
                 pref.apply {
                     isEnabled = preferences.getStringSet("save_subdirectory", setOf())!!.isEmpty()
-                }
-            }
-            "access_all_files" -> {
-                pref.apply {
-                    if ((Build.VERSION.SDK_INT >= 30 && Environment.isExternalStorageManager()) ||
-                        Build.VERSION.SDK_INT < 30) {
-                        isVisible = false
-                    }
-
-                    if (Build.VERSION.SDK_INT >= 30) {
-                        onPreferenceClickListener =
-                            Preference.OnPreferenceClickListener {
-                                val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION)
-                                val uri = Uri.parse("package:" + context.packageName)
-                                intent.data = uri
-                                host.getHostContext().startActivity(intent)
-                                true
-                            }
-                    }
                 }
             }
             "no_part" -> {

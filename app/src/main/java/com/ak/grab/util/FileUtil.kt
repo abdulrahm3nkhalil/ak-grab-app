@@ -92,6 +92,52 @@ object FileUtil {
         return File(path).exists()
     }
 
+    /** A display name for either a real file or a MediaStore item. */
+    fun fileName(path: String) : String {
+        if (path.isEmpty()) return ""
+        if (path.startsWith("content://")) {
+            runCatching {
+                App.instance.contentResolver.query(
+                    path.toUri(), arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null
+                )?.use { cursor ->
+                    if (cursor.moveToFirst()) return cursor.getString(0) ?: ""
+                }
+            }
+        }
+        return File(path).name
+    }
+
+    /** Size in bytes for either a real file or a MediaStore item. */
+    fun length(path: String) : Long {
+        if (path.isEmpty()) return 0L
+        if (path.startsWith("content://")) {
+            runCatching {
+                App.instance.contentResolver.query(
+                    path.toUri(), arrayOf(MediaStore.MediaColumns.SIZE), null, null, null
+                )?.use { cursor ->
+                    if (cursor.moveToFirst()) return cursor.getLong(0)
+                }
+            }
+            return 0L
+        }
+        return runCatching { File(path).length() }.getOrDefault(0L)
+    }
+
+    /** Duration in seconds for either a real file or a MediaStore item. */
+    fun mediaDuration(context: Context, path: String) : Int {
+        if (!exists(path)) return 0
+        return runCatching {
+            val retriever = android.media.MediaMetadataRetriever()
+            val uri = if (path.startsWith("content://")) path.toUri() else Uri.fromFile(File(path))
+            retriever.setDataSource(context, uri)
+            val duration = retriever.extractMetadata(
+                android.media.MediaMetadataRetriever.METADATA_KEY_DURATION
+            )
+            retriever.release()
+            duration?.toIntOrNull()?.div(1000) ?: 0
+        }.getOrElse { 0 }
+    }
+
     fun formatPath(path: String) : String {
         var dataValue = path
         if (dataValue.startsWith("/storage/")) return dataValue
@@ -433,16 +479,92 @@ object FileUtil {
         }
     }
 
-    fun getDefaultAudioPath() : String{
-        return "${getDefaultApplicationPath()}/Audio"
+    // --- where the engine writes -------------------------------------------------------------
+    // Always app-scoped, always writable, no permission on any Android version. Finished files
+    // are published into MediaStore from here and the staged copy is deleted, so a download
+    // exists exactly once.
+
+    fun getStagingPath(type: String) : String {
+        return "${getDefaultApplicationPath()}/staging/$type"
     }
 
-    fun getDefaultVideoPath() : String{
-        return "${getDefaultApplicationPath()}/Video"
+    fun getDefaultAudioPath() : String = getStagingPath("audio")
+
+    fun getDefaultVideoPath() : String = getStagingPath("video")
+
+    fun getDefaultCommandPath() : String = getStagingPath("other")
+
+    // --- where a finished download lands -----------------------------------------------------
+
+    const val DEFAULT_VIDEO_DESTINATION = "Movies/AK Grab"
+    const val DEFAULT_AUDIO_DESTINATION = "Music/AK Grab"
+    const val DEFAULT_OTHER_DESTINATION = "Download/AK Grab"
+
+    private fun destinationKey(type: String) : String = when (type) {
+        "audio" -> "music_path"
+        "video" -> "video_path"
+        else -> "command_path"
     }
 
-    fun getDefaultCommandPath() : String {
-        return "${getDefaultApplicationPath()}/Command"
+    private fun defaultDestination(type: String) : String = when (type) {
+        "audio" -> DEFAULT_AUDIO_DESTINATION
+        "video" -> DEFAULT_VIDEO_DESTINATION
+        else -> DEFAULT_OTHER_DESTINATION
+    }
+
+    /**
+     * The MediaStore RELATIVE_PATH a download of this type is published to. Stored in the same
+     * preference keys the folder screen used before, now holding a relative folder instead of an
+     * absolute path, because a relative folder needs no permission and no folder picker.
+     */
+    fun getDestination(context: Context, type: String) : String {
+        val stored = PreferenceManager.getDefaultSharedPreferences(context)
+            .getString(destinationKey(type), "").orEmpty()
+        return sanitizeDestination(stored, defaultDestination(type))
+    }
+
+    fun setDestination(context: Context, type: String, value: String) {
+        PreferenceManager.getDefaultSharedPreferences(context).edit()
+            .putString(destinationKey(type), sanitizeDestination(value, defaultDestination(type)))
+            .apply()
+    }
+
+    /** Turns whatever is stored into a usable relative folder, never throwing away a good one. */
+    fun sanitizeDestination(value: String, fallback: String) : String {
+        var v = value.trim()
+        if (v.isEmpty()) return fallback
+        // an absolute path from an older build or a restored backup: keep the part inside shared
+        // storage, which is what MediaStore calls a relative path
+        listOf("/storage/emulated/0/", "/sdcard/", "/storage/self/primary/").forEach { prefix ->
+            if (v.startsWith(prefix)) v = v.removePrefix(prefix)
+        }
+        v = v.trim('/')
+        if (v.isEmpty() || v.startsWith("content://") || v.contains("..")) return fallback
+        val top = v.substringBefore('/')
+        val allowed = listOf(
+            Environment.DIRECTORY_DOWNLOADS, Environment.DIRECTORY_MOVIES, Environment.DIRECTORY_MUSIC,
+            Environment.DIRECTORY_DCIM, Environment.DIRECTORY_PICTURES, Environment.DIRECTORY_PODCASTS,
+            Environment.DIRECTORY_DOCUMENTS, Environment.DIRECTORY_ALARMS, Environment.DIRECTORY_RINGTONES
+        )
+        return if (allowed.any { it.equals(top, ignoreCase = true) }) v else fallback
+    }
+
+    /** How a destination is shown to a person: the phone's own folder name, not a raw path. */
+    fun displayDestination(context: Context, type: String) : String {
+        val relative = getDestination(context, type)
+        val top = relative.substringBefore('/')
+        val rest = relative.substringAfter('/', "")
+        val shown = when (top.lowercase()) {
+            Environment.DIRECTORY_DOWNLOADS.lowercase() -> "Downloads"
+            Environment.DIRECTORY_MOVIES.lowercase() -> "Movies"
+            Environment.DIRECTORY_MUSIC.lowercase() -> "Music"
+            Environment.DIRECTORY_DCIM.lowercase() -> "DCIM"
+            Environment.DIRECTORY_PICTURES.lowercase() -> "Pictures"
+            Environment.DIRECTORY_PODCASTS.lowercase() -> "Podcasts"
+            Environment.DIRECTORY_DOCUMENTS.lowercase() -> "Documents"
+            else -> top
+        }
+        return if (rest.isEmpty()) shown else "$shown/$rest"
     }
 
     fun getDefaultApksPath() : String {
@@ -454,7 +576,75 @@ object FileUtil {
     }
 
     fun getDefaultApplicationPath() : String {
-        return Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)?.absolutePath + File.separator + "YTDLnis"
+        // app-scoped on purpose: this folder is writable on every Android version with no
+        // permission at all. Files are published into MediaStore afterwards so they still show
+        // up in the gallery and the Files app.
+        val ctx = App.instance
+        val root = ctx.getExternalFilesDir(null) ?: ctx.filesDir
+        return File(root, "AK Grab").absolutePath
+    }
+
+    /**
+     * Publish finished files into MediaStore and delete the staged original, so the MediaStore
+     * item is the only copy and the only source of truth. Returns the location to remember for
+     * each file: a content:// URI when it was published, the staged path when it could not be
+     * (Android 9 and below, where a MediaStore write needs the storage permission).
+     */
+    fun publishToMediaStore(files: List<String>, context: Context, relativeDir: String) : List<String> {
+        val result = mutableListOf<String>()
+        files.distinct().forEach { path ->
+            if (path.isBlank()) return@forEach
+            if (path.startsWith("content://")) {
+                result.add(path)
+                return@forEach
+            }
+            val file = File(path)
+            if (!file.exists() || !file.isFile || file.length() == 0L) return@forEach
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                // before Android 10 MediaStore needs WRITE_EXTERNAL_STORAGE; without it the file
+                // stays in the app folder instead of vanishing
+                result.add(path)
+                return@forEach
+            }
+
+            val mime = MimeTypeMap.getSingleton()
+                .getMimeTypeFromExtension(file.extension.lowercase()) ?: "application/octet-stream"
+            val collection = when {
+                mime.startsWith("video/") -> MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+                mime.startsWith("audio/") -> MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+                mime.startsWith("image/") -> MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+                else -> MediaStore.Downloads.EXTERNAL_CONTENT_URI
+            }
+
+            val uri = runCatching {
+                val values = android.content.ContentValues().apply {
+                    put(MediaStore.MediaColumns.DISPLAY_NAME, file.name)
+                    put(MediaStore.MediaColumns.MIME_TYPE, mime)
+                    put(MediaStore.MediaColumns.RELATIVE_PATH, relativeDir)
+                    put(MediaStore.MediaColumns.IS_PENDING, 1)
+                }
+                val inserted = context.contentResolver.insert(collection, values)
+                if (inserted == null) {
+                    Log.w("FileUtil", "MediaStore refused $path")
+                    return@runCatching null
+                }
+                context.contentResolver.openOutputStream(inserted)?.use { out ->
+                    file.inputStream().use { it.copyTo(out) }
+                }
+                context.contentResolver.update(inserted, android.content.ContentValues().apply {
+                    put(MediaStore.MediaColumns.IS_PENDING, 0)
+                }, null, null)
+                inserted
+            }.getOrNull()
+
+            if (uri != null) {
+                result.add(uri.toString())
+                if (!file.delete()) Log.w("FileUtil", "staged copy of $path could not be deleted")
+            } else {
+                result.add(path)
+            }
+        }
+        return result
     }
 
     fun getDownloadArchivePath(context: Context) : String {

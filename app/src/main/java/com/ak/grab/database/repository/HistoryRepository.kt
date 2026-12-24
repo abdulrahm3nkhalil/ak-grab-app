@@ -124,7 +124,7 @@ class HistoryRepository(private val historyDao: HistoryDao) {
         val idsToDelete = mutableListOf<Long>()
         ids.chunked(100).forEach { chunks ->
             historyDao.getAllHistoryByIDs(chunks).forEach { item ->
-                val filesNotPresent = item.downloadPath.all { !File(it).exists() && it.isNotBlank()}
+                val filesNotPresent = item.downloadPath.all { !FileUtil.exists(it) && it.isNotBlank()}
                 if (filesNotPresent) {
                     idsToDelete.add(item.id)
                 }

@@ -405,7 +405,18 @@ class DownloadWorker(
                                 }.distinct().toMutableList()
                                 finalPaths.sortBy { p -> File(p).lastModified() }
 
-                                FileUtil.scanMedia(finalPaths, context)
+                                // the staged files become MediaStore items and the staged copies go
+                                // away, so what history remembers is the item's own location
+                                val destinationType = when (downloadItem.type) {
+                                    DownloadType.audio -> "audio"
+                                    DownloadType.video -> "video"
+                                    else -> "other"
+                                }
+                                finalPaths = FileUtil.publishToMediaStore(
+                                    finalPaths,
+                                    context,
+                                    FileUtil.getDestination(context, destinationType)
+                                ).toMutableList()
 
                                 FileUtil.deleteConfigFiles(request)
 
@@ -423,13 +434,13 @@ class DownloadWorker(
                                         if (finalPaths.isNotEmpty()) {
                                             val unixTime = System.currentTimeMillis() / 1000
                                             finalPaths.first().apply {
-                                                val file = File(this)
                                                 var duration = downloadItem.duration
-                                                val d = file.getMediaDuration(context)
+                                                val d = FileUtil.mediaDuration(context, this)
                                                 if (d > 0) duration = d.toStringDuration(Locale.US)
 
-                                                downloadItem.format.filesize = file.length()
-                                                downloadItem.format.container = file.extension
+                                                downloadItem.format.filesize = FileUtil.length(this)
+                                                downloadItem.format.container =
+                                                    FileUtil.fileName(this).substringAfterLast('.', "")
                                                 downloadItem.duration = duration
                                             }
 

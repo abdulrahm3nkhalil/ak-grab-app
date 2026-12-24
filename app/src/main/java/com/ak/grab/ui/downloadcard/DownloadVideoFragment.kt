@@ -35,6 +35,7 @@ import com.ak.grab.database.viewmodel.YTDLPViewModel
 import com.ak.grab.ui.downloadcard.crop.CropVideoBottomSheetDialog
 import com.ak.grab.util.Extensions.applyFilenameTemplateForCuts
 import com.ak.grab.util.Extensions.createBadge
+import com.ak.grab.util.DestinationDialog
 import com.ak.grab.util.FileUtil
 import com.ak.grab.util.FormatUtil
 import com.ak.grab.util.UiUtil
@@ -187,22 +188,26 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
                 }
 
                 saveDir = view.findViewById(R.id.outputPath)
-                saveDir.editText!!.setText(
-                    FileUtil.formatPath(downloadItem.downloadPath)
-                )
+                // the folder is a MediaStore relative path, so it needs no permission and no picker
+                val destinationType = when (downloadItem.type) {
+                    DownloadType.audio -> "audio"
+                    DownloadType.video -> "video"
+                    else -> "other"
+                }
+                saveDir.editText!!.setText(FileUtil.displayDestination(requireContext(), destinationType))
                 saveDir.editText!!.isFocusable = false
                 saveDir.editText!!.isClickable = true
                 saveDir.editText!!.setOnClickListener {
-                    val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
-                    intent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-                    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    intent.addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
-                    pathResultLauncher.launch(intent)
+                    DestinationDialog.show(requireContext(), destinationType) {
+                        saveDir.editText!!.setText(
+                            FileUtil.displayDestination(requireContext(), destinationType)
+                        )
+                    }
                 }
 
                 freeSpace = view.findViewById(R.id.freespace)
                 val free = FileUtil.convertFileSize(
-                    File(FileUtil.formatPath(downloadItem.downloadPath)).freeSpace)
+                    (requireContext().getExternalFilesDir(null)?.usableSpace ?: 0L))
                 freeSpace.text = String.format( getString(R.string.freespace) + ": " + free)
                 if (free == "?") freeSpace.visibility = View.GONE
 
@@ -627,7 +632,7 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
             saveDir.editText?.setText(FileUtil.formatPath(result.data?.data.toString()), TextView.BufferType.EDITABLE)
 
             val free = FileUtil.convertFileSize(
-                File(FileUtil.formatPath(downloadItem.downloadPath)).freeSpace)
+                (requireContext().getExternalFilesDir(null)?.usableSpace ?: 0L))
             freeSpace.text = String.format( getString(R.string.freespace) + ": " + free)
             if (free == "?") freeSpace.visibility = View.GONE
 

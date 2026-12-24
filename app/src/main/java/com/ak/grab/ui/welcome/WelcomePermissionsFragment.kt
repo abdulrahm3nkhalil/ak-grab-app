@@ -116,16 +116,6 @@ class WelcomePermissionsFragment : Fragment(R.layout.fragment_welcome_permission
     // once Android stops showing the dialog, the button has to send the user to the app settings
     private val permanentlyDenied = mutableSetOf<String>()
 
-    private val storagePermissions = arrayOf(
-        Manifest.permission.WRITE_EXTERNAL_STORAGE,
-        Manifest.permission.READ_EXTERNAL_STORAGE
-    )
-
-    private val storageLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-            onRuntimeResult("storage", storagePermissions)
-        }
-
     private val notificationLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) {
             if (Build.VERSION.SDK_INT >= 33) {
@@ -139,15 +129,8 @@ class WelcomePermissionsFragment : Fragment(R.layout.fragment_welcome_permission
         val list = view.findViewById<LinearLayout>(R.id.permission_list)
 
         rows.clear()
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-            rows += Row(
-                "storage", R.drawable.outline_storage_24,
-                R.string.welcome_perm_storage, R.string.welcome_perm_storage_summary,
-                required = true,
-                isGranted = { storagePermissions.all { hasPermission(it) } },
-                request = { requestRuntime("storage") { storageLauncher.launch(storagePermissions) } }
-            )
-        }
+        // no storage row on any version: downloads go to the app's own folder and are published
+        // into MediaStore, so there is nothing to grant
         if (Build.VERSION.SDK_INT >= 33) {
             rows += Row(
                 "notifications", R.drawable.ic_notifications,
