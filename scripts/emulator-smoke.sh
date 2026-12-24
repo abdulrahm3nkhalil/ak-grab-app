@@ -324,16 +324,18 @@ ZP3Q
 if [ -n "$DL" ]; then
   adb shell input tap $DL >/dev/null 2>&1
   note "pressed DOWNLOAD on the panel"
-  sleep 6
+  # the file is a megabyte, so the whole download can be over in a few seconds: the shutter has
+  # to open while it is still running or the QUEUE section has nothing to draw
+  sleep 2
   adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
-  sleep 4
+  sleep 2
   # the app comes back on whichever tab it was left on, so the Home tab is chosen before the
   # shutter: the queue lives on that screen and a picture of the More list proves nothing
   SIZEX=$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | tail -1)
   WX=${SIZEX%x*}
   HX=${SIZEX#*x}
   adb shell input tap $(( WX / 6 )) $(( HX - 60 )) >/dev/null 2>&1
-  sleep 3
+  sleep 1
   shot 07-home-queued
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
   adb shell cat /sdcard/ui.xml > "$OUT/ui-home-queued.xml" 2>/dev/null
