@@ -132,6 +132,35 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         arguments?.putSerializable("type", downloadItem.type)
     }
 
+    /**
+     * The sheet's open, sampled on the device rather than read off the constant.
+     *
+     * The window animation is not observable from the app, so the sheet's own position is sampled
+     * once per frame for 400ms from the moment it is shown: the pair of (ms, y) pairs in the line
+     * this logs is the only honest source for "how long did it take", and a recording at 30fps on
+     * a software renderer cannot resolve 180ms from 250.
+     */
+    private fun logOpenMotion() {
+        val target = view ?: return
+        val started = android.os.SystemClock.uptimeMillis()
+        val location = IntArray(2)
+        val samples = StringBuilder()
+        val choreographer = android.view.Choreographer.getInstance()
+        val sampler = object : android.view.Choreographer.FrameCallback {
+            override fun doFrame(frameTimeNanos: Long) {
+                target.getLocationOnScreen(location)
+                val elapsed = android.os.SystemClock.uptimeMillis() - started
+                samples.append(elapsed).append(":").append(location[1]).append(" ")
+                if (elapsed < 400) {
+                    choreographer.postFrameCallback(this)
+                } else {
+                    android.util.Log.i("AKSheet", "open motion ms:y = $samples")
+                }
+            }
+        }
+        choreographer.postFrameCallback(sampler)
+    }
+
     @SuppressLint("RestrictedApi", "InflateParams")
     override fun setupDialog(dialog: Dialog, style: Int) {
         super.setupDialog(dialog, style)
@@ -153,6 +182,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             // showing no state logs, and "never called" and "called and threw" look the same
             // without a line before the first thing that can throw.
             android.util.Log.i("AKSheet", "show listener entered")
+            logOpenMotion()
             val sheetParent = view.parent as? View
             val found = sheetParent?.let { parent ->
                 runCatching { BottomSheetBehavior.from(parent) }
