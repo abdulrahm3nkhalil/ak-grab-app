@@ -618,7 +618,13 @@ class MainActivity : BaseActivity() {
         )
     }
 
-    /** The selected item's own label, found by its text so no Material internal id is depended on. */
+    /**
+     * The selected item's own label, found by its text so no Material internal id is depended on.
+     *
+     * A navigation item carries more than one label view and the one that is not drawn is still
+     * laid out, so the first match can be a label nobody sees: measuring to it put the gap at 8dp
+     * while the frame showed 23dp. Only a drawn, non-empty label counts.
+     */
     private fun selectedLabel(bar: NavigationBarView, index: Int): View? {
         val strip = bar.getChildAt(0) as? android.view.ViewGroup ?: return null
         val item = strip.getChildAt(index) ?: return null
@@ -626,7 +632,7 @@ class MainActivity : BaseActivity() {
         var found: View? = null
         fun walk(v: View) {
             if (found != null) return
-            if (v is TextView && v.text?.toString() == title) {
+            if (v is TextView && v.text?.toString() == title && v.isShown && v.height > 0) {
                 found = v
                 return
             }
