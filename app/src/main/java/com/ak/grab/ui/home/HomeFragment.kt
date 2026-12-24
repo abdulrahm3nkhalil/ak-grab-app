@@ -223,6 +223,26 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                         it.status == DownloadRepository.Status.Active.toString()
                     }
                     bindQueueRow(row, item, index, queueShown.size, somethingRunning)
+                    // The stamp: the check arrives large and presses down to size, once, and the
+                    // row stays a moment so it can be seen. No bounce, no fade - AkMotion.STAMP.
+                    if (event.progress >= 100 && !queueFinished.contains(event.downloadItemID)) {
+                        queueFinished.add(event.downloadItemID)
+                        row.tile.text = "\u2713"
+                        row.tile.setTextColor(requireContext().getColor(R.color.ak_green))
+                        row.tile.scaleX = 1.35f
+                        row.tile.scaleY = 1.35f
+                        row.tile.animate().scaleX(1f).scaleY(1f)
+                            .setDuration(AkMotion.STAMP)
+                            .setInterpolator(AkMotion.HARD)
+                            .start()
+                        val finishedId = event.downloadItemID
+                        viewLifecycleOwner.lifecycleScope.launch {
+                            delay(1200)
+                            queueFinished.remove(finishedId)
+                            queueLastKnown.remove(finishedId)
+                            renderQueue(queueContainer, queueShown)
+                        }
+                    }
                 }
             }
         }
@@ -853,6 +873,9 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
     private val queueRowViews = LinkedHashMap<Long, QueueRowView>()
     private val queuePercent = HashMap<Long, Int>()
     private var queueShown: List<com.ak.grab.database.models.DownloadItem> = emptyList()
+    private var queueContainer: LinearLayout? = null
+    private val queueLastKnown = LinkedHashMap<Long, com.ak.grab.database.models.DownloadItem>()
+    private val queueFinished = LinkedHashSet<Long>()
 
     @OptIn(ExperimentalBadgeUtils::class)
     /**
@@ -862,8 +885,17 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
      */
     private fun renderQueue(container: LinearLayout?, items: List<com.ak.grab.database.models.DownloadItem>) {
         container ?: return
+        queueContainer = container
         queueShown = items
-        val shown = items.take(3)
+        items.forEach { queueLastKnown[it.id] = it }
+        val live = items.take(3)
+        // A finished row leaves the queue the moment it is finished, so the check that stamps onto
+        // it would never be seen. It stays for a moment, drawn from the last state it had.
+        val finishedRows = queueFinished
+            .filter { id -> live.none { it.id == id } }
+            .mapNotNull { queueLastKnown[it] }
+            .take(3 - live.size)
+        val shown = live + finishedRows
         val shownIds = shown.map { it.id }.toSet()
         queueRowViews.keys.filter { it !in shownIds }.forEach { id ->
             queueRowViews.remove(id)?.let { container.removeView(it.root) }
@@ -875,7 +907,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                 queueRowViews[item.id] = it
                 container.addView(it.root)
             }
-            bindQueueRow(row, item, index, shown.size, somethingRunning)
+            bindQueueRow(row, item, index, live.size, somethingRunning)
             // the gap under the last row belongs to the footer, not to the row: the render puts
             // the saved-to line 15dp under it, and a full row margin left 26.6dp of air
             (row.root.layoutParams as LinearLayout.LayoutParams).bottomMargin =
@@ -960,7 +992,10 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         queueSize: Int,
         somethingRunning: Boolean
     ) {
-        row.tile.text = (index + 1).toString()
+        row.tile.text = if (queueFinished.contains(item.id)) "\u2713" else (index + 1).toString()
+        row.tile.setTextColor(
+            requireContext().getColor(if (queueFinished.contains(item.id)) R.color.ak_green else R.color.ak_yellow)
+        )
         row.title.text = queueTitle(item)
         row.meta.text = queueMetaLine(item, index, queueSize, somethingRunning)
         // The bar is the same number the meta line prints. It still steps rather than glides -
