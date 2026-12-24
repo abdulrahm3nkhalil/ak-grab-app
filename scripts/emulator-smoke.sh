@@ -134,11 +134,26 @@ for POS in 17 50 83; do
 done
 
 echo "== engine check: run the bundled yt-dlp directly, as the app's own uid"
-# the terminal is no longer exported, and driving its keyboard proved unreliable, so the engine is
-# invoked the way the app invokes it: same binary, same PYTHONHOME, same uid
-# the app runs yt-dlp as a python program, not as an executable: <bundled python> <yt-dlp file>
-adb shell "run-as $PKG sh -c 'Y=/data/data/$PKG/no_backup/ytdlnis; P=\$(ls -d \$Y/packages/python/* 2>/dev/null | head -1); PY=\$(ls \$P/bin/python3 \$P/usr/bin/python3 2>/dev/null | head -1); export PYTHONHOME=\$P/usr; export LD_LIBRARY_PATH=\$P/usr/lib; export HOME=\$Y; ls -l \$Y/yt-dlp/ 2>&1 | head -5; \$PY \$Y/yt-dlp/yt-dlp --version'" > "$OUT/engine.txt" 2>&1
-cat "$OUT/engine.txt" | tee -a "$OUT/engine-note.txt"
+# The app runs yt-dlp as a python program, not as an executable. Discover the paths from the host
+# and then run one literal command on the device: nested quoting through adb mangles $(...) badly,
+# which is what made the two earlier attempts fail for the wrong reason.
+BASE=/data/data/$PKG/no_backup/ytdlnis
+PYVER=$(adb shell "run-as $PKG ls $BASE/packages/python" 2>/dev/null | tr -d '\r' | head -1)
+PYHOME=$BASE/packages/python/$PYVER/usr
+PYBIN=""
+for CAND in $PYHOME/bin/python3 $PYHOME/bin/python $PYHOME/usr/bin/python3; do
+  if adb shell "run-as $PKG test -x $CAND" >/dev/null 2>&1; then PYBIN=$CAND; break; fi
+done
+echo "python version dir: ${PYVER:-<none>}" | tee "$OUT/engine.txt"
+echo "python binary: ${PYBIN:-<none>}" | tee -a "$OUT/engine.txt"
+echo "yt-dlp file:" | tee -a "$OUT/engine.txt"
+adb shell "run-as $PKG ls -l $BASE/yt-dlp" 2>&1 | tee -a "$OUT/engine.txt"
+if [ -n "$PYBIN" ]; then
+  adb shell "run-as $PKG env PYTHONHOME=$PYHOME LD_LIBRARY_PATH=$PYHOME/lib HOME=$BASE PATH=$PYHOME/bin:/system/bin $PYBIN $BASE/yt-dlp/yt-dlp --version" 2>&1 | tee -a "$OUT/engine.txt"
+else
+  echo "no python binary found under $PYHOME" | tee -a "$OUT/engine.txt"
+fi
+cat "$OUT/engine.txt" | tail -3
 shot 06-engine
 
 echo "== asserting the engine answered"
