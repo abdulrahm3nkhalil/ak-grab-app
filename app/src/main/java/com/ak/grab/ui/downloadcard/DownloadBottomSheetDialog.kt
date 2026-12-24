@@ -218,6 +218,10 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                 )
                 tameGroupScrolls()
                 buildFace()
+            }.onFailure {
+                // a face that fails to draw must say so; swallowing it is how the panel came out
+                // blank twice without a single line in the log
+                android.util.Log.e("AKFace", "face build failed", it)
             }
             runCatching {
                 view.findViewById<View>(R.id.face_more_options).setOnClickListener { openMoreOptions() }
@@ -701,15 +705,20 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
      */
     private fun buildFace() {
         val container = view?.findViewById<LinearLayout>(R.id.face_sections) ?: return
-        val videoFragment = fragmentAdapter.fragments[DownloadGroupsHost.VIDEO] as? DownloadVideoFragment
-        val audioFragment = fragmentAdapter.fragments[DownloadGroupsHost.AUDIO] as? DownloadAudioFragment
+        val videoFragment = fragmentAdapter.fragments.getOrNull(DownloadGroupsHost.VIDEO) as? DownloadVideoFragment
+        val audioFragment = fragmentAdapter.fragments.getOrNull(DownloadGroupsHost.AUDIO) as? DownloadAudioFragment
         val formats = result.formats
 
-        if (autoFormat == null) autoFormat = videoFragment?.downloadItem?.format
+        // Only the group the sheet opened with has been attached; the others have no download item
+        // until someone asks for them, and reading one throws. The face has to draw before they
+        // exist, so every read here is allowed to come back empty instead of taking the sheet down.
+        val videoItem = runCatching { videoFragment?.downloadItem }.getOrNull()
+        val audioItem = runCatching { audioFragment?.downloadItem }.getOrNull()
+        if (autoFormat == null) autoFormat = videoItem?.format
         val selectedId = if (activeGroup == DownloadGroupsHost.AUDIO) {
-            audioFragment?.downloadItem?.format?.format_id
+            audioItem?.format?.format_id
         } else {
-            videoFragment?.downloadItem?.format?.format_id
+            videoItem?.format?.format_id
         }
 
         DownloadFace.render(
@@ -724,15 +733,15 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             when {
                 chosen == null -> {
                     activateGroup(DownloadGroupsHost.VIDEO)
-                    autoFormat?.let { videoFragment?.downloadItem?.format = it }
+                    autoFormat?.let { it1 -> runCatching { videoFragment?.downloadItem?.format = it1 } }
                 }
                 DownloadFace.videoFormats(formats).any { it.format_id == chosen.format_id } -> {
                     activateGroup(DownloadGroupsHost.VIDEO)
-                    videoFragment?.downloadItem?.format = chosen
+                    runCatching { videoFragment?.downloadItem?.format = chosen }
                 }
                 else -> {
                     activateGroup(DownloadGroupsHost.AUDIO)
-                    audioFragment?.downloadItem?.format = chosen
+                    runCatching { audioFragment?.downloadItem?.format = chosen }
                 }
             }
             buildFace()
