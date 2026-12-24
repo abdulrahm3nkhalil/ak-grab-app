@@ -200,6 +200,42 @@ fi
 adb shell input keyevent 4 >/dev/null 2>&1
 sleep 3
 
+echo "== the loading ring, recorded: a still frame cannot show motion"
+adb shell screenrecord --size 540x960 --bit-rate 2000000 --time-limit 16 /sdcard/ring.mp4 >/dev/null 2>&1 &
+REC_PID=$!
+sleep 2
+adb shell am start -a android.intent.action.SEND -t text/plain \
+  --es android.intent.extra.TEXT "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4" \
+  -n "$PKG/.receiver.ShareActivity" >/dev/null 2>&1
+sleep 13
+adb shell pkill -INT screenrecord >/dev/null 2>&1 || true
+wait $REC_PID 2>/dev/null || true
+adb pull /sdcard/ring.mp4 "$OUT/ring.mp4" >/dev/null 2>&1 || note "could not pull the recording"
+if [ -s "$OUT/ring.mp4" ]; then
+  note "recording pulled: $(stat -c%s "$OUT/ring.mp4") bytes"
+  for T in 1.0 1.5 2.0 2.5 3.0 3.5 4.0 4.5 5.0 5.5 6.0 6.5; do
+    ffmpeg -loglevel error -ss "$T" -i "$OUT/ring.mp4" -frames:v 1 -y "$OUT/ring-$T.png" >/dev/null 2>&1 || true
+  done
+  python3 - "$OUT" <<'ZP9Q' | tee -a "$OUT/ring-frames.txt"
+import glob, os, sys
+from PIL import Image
+out = sys.argv[1]
+for path in sorted(glob.glob(os.path.join(out, "ring-*.png"))):
+    im = Image.open(path).convert("RGB")
+    w, h = im.size
+    px = im.load()
+    hits = 0
+    for y in range(int(h*0.03), int(h*0.12)):
+        for x in range(int(w*0.80), w-2):
+            r, g, b = px[x, y]
+            if r > 190 and g > 150 and b < 120:
+                hits += 1
+    print("%s yellow_pixels=%d" % (os.path.basename(path), hits))
+ZP9Q
+else
+  note "no recording, so the ring's motion is unproven"
+fi
+
 echo "== engine check: run the bundled yt-dlp directly, as the app's own uid"
 # The app runs yt-dlp as a python program, not as an executable. Discover the paths from the host
 # and then run one literal command on the device: nested quoting through adb mangles $(...) badly,
