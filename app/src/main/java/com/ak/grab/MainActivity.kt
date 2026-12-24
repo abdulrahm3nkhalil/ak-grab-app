@@ -524,7 +524,7 @@ class MainActivity : BaseActivity() {
                 settingsViewModel.backup()
             }
         }
-        if (preferences.getBoolean("auto_update_ytdlp", false)){
+        if (preferences.getBoolean("auto_update_ytdlp", UpdateUtil.AUTO_UPDATE_YTDLP_DEFAULT)){
             CoroutineScope(SupervisorJob()).launch {
                 try {
                     val hasActiveQueuedDownloads = DBManager.getInstance(this@MainActivity).downloadDao.getDownloadsCountByStatus(listOf("Active", "Queued")) > 0

@@ -251,6 +251,15 @@ class UpdateUtil(var context: Context) {
 
     companion object {
         const val APP_LAST_CHECK_KEY = "app_last_update_check"
+
+        /**
+         * One default for engine auto-update, read by both the launch path and the settings card.
+         *
+         * They used to disagree - false at launch, true in the card - so with nothing stored the
+         * app said auto-update was on and did not update. On, chosen not specified: a stale engine
+         * is the failure that actually stops the app working, and a stale card is only a lie.
+         */
+        const val AUTO_UPDATE_YTDLP_DEFAULT = true
         const val YTDLP_LAST_CHECK_KEY = "ytdlp_last_update_check"
         var updatingYTDL = false
         var updatingApp = false
