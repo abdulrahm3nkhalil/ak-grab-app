@@ -876,6 +876,10 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                 container.addView(it.root)
             }
             bindQueueRow(row, item, index, shown.size, somethingRunning)
+            // the gap under the last row belongs to the footer, not to the row: the render puts
+            // the saved-to line 15dp under it, and a full row margin left 26.6dp of air
+            (row.root.layoutParams as LinearLayout.LayoutParams).bottomMargin =
+                ((if (index == shown.lastIndex) 10 else 16) * resources.displayMetrics.density).toInt()
         }
     }
 
