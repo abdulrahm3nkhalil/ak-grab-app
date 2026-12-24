@@ -155,6 +155,24 @@ if grep -qE "FATAL EXCEPTION" "$OUT/logcat.txt" 2>/dev/null; then
   fail "a crash appeared in logcat, see emulator-out/crash.txt"
 fi
 
+echo "== launcher: how the system actually draws the icon, not how the asset looks"
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1
+sleep 4
+shot 08-home
+# open the all-apps drawer, where the icon is drawn at its real size
+SIZE3=$(adb shell wm size | tr -d '\r' | awk -F' ' '{print $3}')
+W3=${SIZE3%x*}
+H3=${SIZE3#*x}
+adb shell input swipe $(( W3 / 2 )) $(( H3 * 80 / 100 )) $(( W3 / 2 )) $(( H3 * 20 / 100 )) 300
+sleep 5
+shot 09-app-drawer
+dump ui-app-drawer
+# themed icons, if this build supports the toggle
+adb shell settings put secure themed_icon_style 1 >/dev/null 2>&1 || true
+sleep 5
+shot 10-app-drawer-themed
+adb shell settings put secure themed_icon_style 0 >/dev/null 2>&1 || true
+
 echo "== done, screenshots in $OUT"
 ls -l "$OUT"
 
