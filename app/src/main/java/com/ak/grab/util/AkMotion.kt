@@ -1,0 +1,70 @@
+package com.ak.grab.util
+
+import android.view.animation.DecelerateInterpolator
+import android.view.animation.Interpolator
+import android.view.animation.LinearInterpolator
+
+/**
+ * AK Grab motion, in one place.
+ *
+ * The app should feel mechanical and quick: a physical pixel key, not a soft Material surface.
+ * Two rules decide every entry here, and anything added later has to pass both:
+ *
+ *  1. nothing on the path between a tap and its result. The tap is instant; motion happens after
+ *     it or around it. If an animation delays the person using the app, it does not ship.
+ *  2. motion says something real. Progress moves in steps because the number moves in steps; a
+ *     check stamps because the download finished. Nothing moves to look busy.
+ *
+ * Every duration is under 200ms except the empty-library loop, which is the only continuous
+ * animation allowed and must stop when its screen is not visible.
+ */
+object AkMotion {
+
+    /** A screen arriving or leaving. Hard, short, no bounce. */
+    const val SCREEN = 180L
+
+    /** A sheet rising from the bottom: one step, not a glide. */
+    const val SHEET = 160L
+
+    /** A button pressing in: the whole card moves a millimetre, not just the label. */
+    const val PRESS = 90L
+
+    /** A row arriving in the queue: in a step, never a fade. */
+    const val ROW_IN = 140L
+
+    /** A finished row's check stamping onto it. */
+    const val STAMP = 150L
+
+    /** A deleted row collapsing to nothing. */
+    const val ROW_OUT = 140L
+
+    /** A failed row shaking once, then stopping. */
+    const val SHAKE = 180L
+
+    /** The download button flashing once when a link lands and it is armed. */
+    const val ARMED = 160L
+
+    /** The tab indicator sliding between tabs. */
+    const val TAB = 150L
+
+    /** The library header shrinking to the logo alone as the list scrolls. */
+    const val HEADER_SHRINK = 160L
+
+    /** One block of the splash logo being typed in. Repeated per block. */
+    const val SPLASH_BLOCK = 70L
+
+    /** The empty-library loop. The only continuous animation in the app. */
+    const val EMPTY_LOOP = 1400L
+
+    /** How often the progress bar is allowed to step. Ten steps, because ten is the real number. */
+    const val PROGRESS_STEPS = 10
+
+    /** Hard, quick, no overshoot. Used for everything that moves a thing into place. */
+    val HARD: Interpolator = DecelerateInterpolator(1.6f)
+
+    /** A single step: no easing at all, for the pixel-face moves. */
+    val STEP: Interpolator = LinearInterpolator()
+
+    /** A shake: one pass out and back, then still. */
+    val SHAKE_CURVE: Interpolator = DecelerateInterpolator(1.2f)
+}

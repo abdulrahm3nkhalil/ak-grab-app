@@ -204,10 +204,16 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         // The default group goes in first so the sheet can paint, then the other two. Inflating all
         // three before the first frame is what the tab version never did, and the emulator did not
         // survive it: one screen at a time, in the order the person will look at them.
-        // The bisect answered its question: one surface takes the emulator down just as three do, so
-        // the extra surfaces were never the trigger. All three are attached again.
-        fragmentAdapter.attach(childFragmentManager, groupContainers)
-        tameGroupScrolls()
+        // Attaching a surface while the sheet is still being set up puts a fragment transaction in
+        // the middle of a layout pass, which is the other way this panel has been going wrong: the
+        // same build renders it in one run and spins the device in the next. So the surfaces are
+        // attached once the sheet has actually been laid out, not during setup.
+        view.post {
+            runCatching {
+                fragmentAdapter.attach(childFragmentManager, groupContainers)
+                tameGroupScrolls()
+            }
+        }
 
         view.post {
             tameGroupScrolls()
