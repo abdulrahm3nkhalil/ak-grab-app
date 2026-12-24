@@ -224,6 +224,27 @@ fi
 
 kill "$LOGCAT_PID" 2>/dev/null || true
 
+echo "== the panel again, this time with the app already open"
+# The cold share survives; the smoke job, which opens the app first, dies at the same panel. If a
+# share into a live app process is what goes wrong, that is a real user path and it has to be
+# measured here rather than guessed at from two jobs that differ in more than one way.
+adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+sleep 10
+shot 07-app-open-before-share
+adb shell input keyevent 3 >/dev/null 2>&1
+sleep 3
+adb shell am start -a android.intent.action.SEND -t text/plain \
+  --es android.intent.extra.TEXT "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4" \
+  -n "$PKG/.receiver.ShareActivity" > "$OUT/share-intent-warm.txt" 2>&1
+sleep 10
+shot 08-share-panel-warm
+dump ui-share-panel-warm
+if [ -s "$OUT/ui-share-panel-warm.xml" ]; then
+  note "RESULT: the panel opened into a running app and the device survived"
+else
+  note "RESULT: the device stopped answering when a share opened the panel in a running app"
+fi
+
 echo "== done"
 ls -l "$OUT"
 if [ "$FAILURES" -ne 0 ]; then
