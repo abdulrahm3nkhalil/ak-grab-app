@@ -135,12 +135,13 @@ for ENTRY in Subtitles Cut "File name" Folder SponsorBlock; do
   note "no '$ENTRY' control on this sheet as it stands"
 done
 
-# Taps the field with the given resource id, clears it, types into it.
-set_field() {
-  local id="$1" value="$2"
+# The centre of the EditText that lives inside the layout with the given id, read from a fresh
+# dump every time it is asked for. The keyboard moves the sheet, so coordinates from before it
+# appeared are stale by the time they are used.
+field_center() {
+  local id="$1"
   dump ui
-  local bounds
-  bounds=$(python3 - "$OUT/ui.xml" "$id" <<'ZP4M'
+  python3 - "$OUT/ui.xml" "$id" <<'ZP4M'
 import re, sys
 xml, wanted = sys.argv[1], sys.argv[2]
 try:
@@ -169,52 +170,27 @@ for node in re.finditer(r'<node[^>]*>', data):
         print((x0 + x1) // 2, (y0 + y1) // 2)
         break
 ZP4M
-)
-  [ -n "$bounds" ] || return 1
-  # tap twice: the first tap brings the keyboard up and can move the layout under the finger
-  adb shell input tap $bounds >/dev/null 2>&1
-  sleep 2
-  adb shell input tap $bounds >/dev/null 2>&1
-  sleep 2
-  dump "field-$id-focus"
-  if grep -q "focused=\"true\"" "$OUT/field-$id-focus.xml" 2>/dev/null; then
-    note "field $id has focus"
-  else
-    note "field $id did not take focus; tapping it again"
-    adb shell input tap $bounds >/dev/null 2>&1
-    sleep 2
-  fi
-  shot "field-$id-tapped"
-  adb shell input keyevent 123 >/dev/null 2>&1
-  for i in $(seq 1 60); do adb shell input keyevent 67 >/dev/null 2>&1; done
-  sleep 1
-  # no second tap here: the keyboard has already moved the sheet, so those coordinates are stale
-  # and the tap lands on whatever is there now, which is how the folder field lost the cursor
-  adb shell input text "$value" >/dev/null 2>&1
-  sleep 2
-  # the keyboard is put away before the field is read back: with it up the sheet is laid out at
-  # its peek and the field sits below the visible area, so the dump could not see what was typed
-  # even when the typing had landed
-  adb shell input keyevent 111 >/dev/null 2>&1
-  sleep 2
-  dump "field-$id-after"
-  local got
-  got=$(python3 - "$OUT/field-$id-after.xml" "$id" <<'ZP4M'
+}
+
+# What the field holds, read from a fresh dump. Prints nothing when the field is not on screen.
+field_text() {
+  local id="$1"
+  python3 - "$OUT/ui.xml" "$id" <<'ZP4M'
 import re, sys
 xml, wanted = sys.argv[1], sys.argv[2]
 try:
     data = open(xml, encoding='utf-8', errors='ignore').read()
 except OSError:
     sys.exit(0)
-bounds = None
+box = None
 for node in re.finditer(r'<node[^>]*>', data):
     tag = node.group(0)
     if 'resource-id="com.ak.grab:id/%s"' % wanted in tag:
         b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
         if b:
-            bounds = tuple(int(x) for x in b.groups())
+            box = tuple(int(x) for x in b.groups())
         break
-if bounds is None:
+if box is None:
     sys.exit(0)
 for node in re.finditer(r'<node[^>]*>', data):
     tag = node.group(0)
@@ -224,12 +200,36 @@ for node in re.finditer(r'<node[^>]*>', data):
     if not b:
         continue
     x0, y0, x1, y1 = (int(x) for x in b.groups())
-    if x0 >= bounds[0] - 4 and y0 >= bounds[1] - 4 and x1 <= bounds[2] + 4 and y1 <= bounds[3] + 4:
+    if x0 >= box[0] - 4 and y0 >= box[1] - 4 and x1 <= box[2] + 4 and y1 <= box[3] + 4:
         m = re.search(r'text="([^"]*)"', tag)
         print(m.group(1) if m else '')
         break
 ZP4M
-)
+}
+
+# Taps the field, clears it, types into it, and reads it back. The coordinates are taken again
+# after the keyboard is up: the window gives up the keyboard's space now, so the sheet has moved
+# by the time anything is typed, and the tap that used to be taken from the old dump landed on
+# whatever had slid into that spot.
+set_field() {
+  local id="$1" value="$2"
+  local bounds
+  bounds=$(field_center "$id")
+  [ -n "$bounds" ] || return 1
+  adb shell input tap $bounds >/dev/null 2>&1
+  sleep 3
+  bounds=$(field_center "$id")
+  [ -n "$bounds" ] || { note "field $id went off screen once the keyboard came up"; return 2; }
+  adb shell input tap $bounds >/dev/null 2>&1
+  sleep 1
+  adb shell input keyevent 123 >/dev/null 2>&1
+  for i in $(seq 1 60); do adb shell input keyevent 67 >/dev/null 2>&1; done
+  sleep 1
+  adb shell input text "$value" >/dev/null 2>&1
+  sleep 2
+  dump ui
+  local got
+  got=$(field_text "$id")
   note "field $id now reads: ${got:-<empty>}"
   [ "$got" = "$value" ] || return 2
   return 0
