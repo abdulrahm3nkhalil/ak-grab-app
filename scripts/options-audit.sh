@@ -60,6 +60,16 @@ media_row() {
     --projection _display_name:relative_path:date_added 2>/dev/null | tr -d '\r' | tail -3
 }
 
+# The AVD boots at 320x640; the sheet's controls are laid out for a phone, so the screen is set
+# before anything draws, the same way the other emulator jobs do it.
+WM=$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | tail -1)
+if [ "${WM%x*}" -lt 1000 ]; then
+  echo "== setting a phone-sized screen (was $WM)"
+  adb shell wm size 1080x2340 >/dev/null 2>&1 || true
+  adb shell wm density 420 >/dev/null 2>&1 || true
+  sleep 3
+fi
+
 note "== installing $APK"
 adb install -r "$APK" > "$OUT/install.txt" 2>&1 || fail "install failed, see install.txt"
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
@@ -177,13 +187,28 @@ try:
     data = open(xml, encoding='utf-8', errors='ignore').read()
 except OSError:
     sys.exit(0)
+bounds = None
 for node in re.finditer(r'<node[^>]*>', data):
     tag = node.group(0)
     if 'resource-id="com.ak.grab:id/%s"' % wanted in tag:
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+        if b:
+            bounds = tuple(int(x) for x in b.groups())
+        break
+if bounds is None:
+    sys.exit(0)
+for node in re.finditer(r'<node[^>]*>', data):
+    tag = node.group(0)
+    if 'android.widget.EditText' not in tag:
+        continue
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+    if not b:
+        continue
+    x0, y0, x1, y1 = (int(x) for x in b.groups())
+    if x0 >= bounds[0] - 4 and y0 >= bounds[1] - 4 and x1 <= bounds[2] + 4 and y1 <= bounds[3] + 4:
         m = re.search(r'text="([^"]*)"', tag)
-        if m:
-            print(m.group(1))
-            break
+        print(m.group(1) if m else '')
+        break
 ZP4M
 )
   note "field $id now reads: ${got:-<empty>}"
