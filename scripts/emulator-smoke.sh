@@ -270,7 +270,10 @@ adb shell am start -a android.intent.action.SEND -t text/plain \
   --es android.intent.extra.TEXT "http://10.0.2.2:8765/page.html" \
   -n "$PKG/.receiver.ShareActivity" >/dev/null 2>&1
 sleep 13
-kill $SRV_PID >/dev/null 2>&1 || true
+# The page server stays up: the queue and HLS cases below run against the same emulator, and the
+# one download that failed on 8b82474d failed with "Unable to download webpage: Failed to establish
+# a new connection" because this server had already been killed here. Nothing is proven about the
+# download path by pointing it at a port nobody is listening on.
 adb shell pkill -INT screenrecord >/dev/null 2>&1 || true
 wait $REC_PID 2>/dev/null || true
 adb pull /sdcard/ring.mp4 "$OUT/ring.mp4" >/dev/null 2>&1 || note "could not pull the recording"
@@ -476,6 +479,8 @@ adb shell settings put secure themed_icon_style 1 >/dev/null 2>&1 || true
 sleep 5
 shot 10-app-drawer-themed
 adb shell settings put secure themed_icon_style 0 >/dev/null 2>&1 || true
+
+kill $SRV_PID >/dev/null 2>&1 || true
 
 echo "== done, screenshots in $OUT"
 ls -l "$OUT"
