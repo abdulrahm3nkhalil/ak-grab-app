@@ -186,7 +186,9 @@ if [ -s "$OUT/ui-share-panel.xml" ]; then
       fail "the $GROUP section is missing from the share panel"
     fi
   done
-  if grep -q 'text="Download"' "$OUT/ui-share-panel.xml"; then
+  # the button is textAllCaps, so it reads DOWNLOAD; the header used to read Download and this
+  # check was passing on the header, not on the button
+  if grep -q 'text="DOWNLOAD"' "$OUT/ui-share-panel.xml"; then
     echo "   the download button is on screen"
   else
     fail "the download button is missing from the share panel"
