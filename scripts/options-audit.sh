@@ -192,6 +192,11 @@ ZP4M
   sleep 1
   adb shell input text "$value" >/dev/null 2>&1
   sleep 2
+  # the keyboard is put away before the field is read back: with it up the sheet is laid out at
+  # its peek and the field sits below the visible area, so the dump could not see what was typed
+  # even when the typing had landed
+  adb shell input keyevent 111 >/dev/null 2>&1
+  sleep 2
   dump "field-$id-after"
   local got
   got=$(python3 - "$OUT/field-$id-after.xml" "$id" <<'ZP4M'
@@ -296,6 +301,7 @@ else
   note "folder: could not find outputPath"
 fi
 
+adb logcat -d > "$OUT/logcat.txt" 2>/dev/null || true
 note "== what this run proves"
 note "title and folder are tested against MediaStore. Subtitles and cut have no control on this sheet, so they are absent rather than passing. SponsorBlock needs a YouTube link."
 
