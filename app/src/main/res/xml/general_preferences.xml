@@ -3,13 +3,6 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <PreferenceCategory android:title="@string/appearance">
-        <Preference
-            android:icon="@drawable/baseline_translate_24"
-            app:key="app_language"
-            app:persistent="false"
-            app:summary=""
-            app:title="@string/language" />
-
         <ListPreference
             android:entries="@array/themes"
             android:entryValues="@array/themes_values"
