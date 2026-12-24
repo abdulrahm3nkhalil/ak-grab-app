@@ -160,6 +160,68 @@ jobs:
 
   # The shipped build, unchanged, on the same emulator and the same share intent. This answers
   # whether the emulator dying at the panel is the machine or our code, with evidence either way.
+  options:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Prepare local.properties
+        run: touch local.properties
+
+      - name: Build debug APK for the emulator
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon assembleGithubDebug
+          ./gradlew --stop || true
+          free -m
+
+      - name: Locate APK
+        id: apk
+        run: |
+          APK=$(find app/build/outputs/apk -name "*x86_64*.apk" -path "*github*" | head -1)
+          if [ -z "$APK" ]; then
+            APK=$(find app/build/outputs/apk -name "*.apk" -path "*github*" | head -1)
+          fi
+          echo "apk=$APK"
+          test -n "$APK"
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Boot emulator and audit the More options entries
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            chmod +x scripts/options-audit.sh
+            scripts/options-audit.sh "${{ steps.apk.outputs.path }}"
+
+      - name: Upload the options output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: options-audit-output
+          path: |
+            emulator-out-options/**
+          if-no-files-found: warn
+
   legacy-panel:
     # Permanent, on every push: the shipped build on the same emulator as our build. It costs one
     # emulator and no build, and it is the only test that says whether a failure is ours or the
