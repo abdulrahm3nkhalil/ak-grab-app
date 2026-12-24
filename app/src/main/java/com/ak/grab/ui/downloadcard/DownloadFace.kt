@@ -113,14 +113,19 @@ object DownloadFace {
      * height is present with no format behind it; once the formats are in, only heights the link
      * actually has survive, plus any height above the ladder.
      */
-    private fun ladder(video: List<Format>, pending: Boolean): List<Pair<Int, Format?>> {
-        if (pending) return ladderHeights.map { it to null }
+    private fun ladder(video: List<Format>, pending: Boolean): List<Pair<String, Format?>> {
+        if (pending) return ladderHeights.map { "${it}p" to null }
         val byHeight = video
             .filter { (it.height ?: 0) > 0 }
             .groupBy { it.height!! }
             .mapValues { (_, list) -> list.maxByOrNull { it.filesize } }
+        if (byHeight.isEmpty()) {
+            // a direct file link comes back as one format with no height at all; dropping it
+            // would leave the section empty, so it is shown under its own name instead
+            return video.map { label(it) to it }
+        }
         return (byHeight.keys + ladderHeights).distinct().sortedDescending().mapNotNull { height ->
-            byHeight[height]?.let { height to it }
+            byHeight[height]?.let { "${height}p" to it }
         }
     }
 
@@ -128,7 +133,7 @@ object DownloadFace {
         context: Context,
         inflater: LayoutInflater,
         container: LinearLayout,
-        entries: List<Pair<Int, Format?>>,
+        entries: List<Pair<String, Format?>>,
         selectedId: String?,
         onSelect: (Format?) -> Unit
     ) {
@@ -140,11 +145,11 @@ object DownloadFace {
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 )
             }
-            pair.forEach { (height, format) ->
+            pair.forEach { (title, format) ->
                 val cell = row(
                     context,
                     inflater,
-                    "${height}p",
+                    title,
                     format?.let { meta(context, it) } ?: "…",
                     format != null && format.format_id == selectedId
                 ) { format?.let { onSelect(it) } }

@@ -647,6 +647,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                 // rebuilt it with the old, empty list, which is why the rows stayed placeholders
                 // after a fetch that had in fact succeeded
                 if (formats.isNotEmpty()) result.formats = formats
+                android.util.Log.i("AKFace", "formats arrived: ${formats.size}")
                 kotlin.runCatching {
                     isAudioOnly = formats.isNotEmpty() && formats.none { !it.format_note.contains("audio") }
                     if (isAudioOnly){
