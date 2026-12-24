@@ -179,7 +179,7 @@ if [ -s "$OUT/ui-share-panel.xml" ]; then
   # the groups are checked against the whole sheet, not one viewport: the headers are in the
   # dump either before or after the scroll above
   # the three sections are structure, not data: they are on every link, in this order
-  for GROUP in "AUTO" "VIDEO ONLY" "AUDIO ONLY"; do
+  for GROUP in "AUTO" "VIDEO" "AUDIO"; do
     if grep -q "text=\"$GROUP\"" "$OUT/ui-share-panel.xml"; then
       echo "   the $GROUP section is on screen"
     else
