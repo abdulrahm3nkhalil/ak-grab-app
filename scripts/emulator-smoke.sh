@@ -420,7 +420,10 @@ elif press_download; then
   if grep -q 'text="QUEUE"' "$OUT/ui-home-queued.xml" 2>/dev/null; then
     note "the QUEUE section is on the home screen with a download running"
   else
-    note "no QUEUE section on the home screen: nothing was in the queue when the frame was taken"
+    # a note here hid the truth for three runs: the frame that is supposed to prove the queue rows
+    # was taken with no queue on it. The one-megabyte link is over before the shutter opens, so
+    # this is a failure until the case uses a link that is still downloading when it looks.
+    fail "no QUEUE section on the home screen: the frame proves nothing about the queue rows"
   fi
 else
   note "could not find the DOWNLOAD button on the panel"
