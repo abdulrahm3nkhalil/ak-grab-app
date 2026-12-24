@@ -553,6 +553,16 @@ class DownloadWorker(
                             tempFileDir.delete()
 
                             Log.e(TAG, context.getString(R.string.failed_download), it)
+                            // stderr is merged into stdout for this process, so the exception's
+                            // message is empty and the only place the reason exists is the output
+                            // the download collected. Say the tail of it here, or a failed
+                            // download is a blank line in the log and nothing else.
+                            android.util.Log.e(
+                                "AKGRAB_WORK",
+                                "download failed id=${downloadItem.id} type=${it::class.java.simpleName} " +
+                                    "message=[${it.message}] output tail: " +
+                                    logString.toString().takeLast(1500)
+                            )
                             notificationUtil.cancelDownloadNotification(downloadItem.id.toInt())
 
                             downloadItem.status = DownloadRepository.Status.Error.toString()
