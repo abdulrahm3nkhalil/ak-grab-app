@@ -227,13 +227,13 @@
             android:id="@+id/home_toolbar"
             android:layout_width="match_parent"
             android:minHeight="40dp"
+            android:paddingTop="0dp"
+            android:paddingBottom="0dp"
             app:contentInsetStart="16dp"
-            app:contentInsetTop="0dp"
-            app:contentInsetBottom="0dp"
             app:logo="@drawable/ic_home_mark"
             app:title=""
             app:layout_scrollFlags="scroll|enterAlways"
-            android:layout_height="wrap_content" />
+            android:layout_height="40dp" />
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
