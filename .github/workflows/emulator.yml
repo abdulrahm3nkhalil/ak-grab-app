@@ -36,8 +36,16 @@ jobs:
       - name: Locate APK
         id: apk
         run: |
-          APK=$(find app/build/outputs/apk -name "*.apk" -path "*github*" | head -1)
+          # the emulator is x86_64, so install the matching split, not whichever sorts first
+          APK=$(find app/build/outputs/apk -name "*x86_64*.apk" -path "*github*" | head -1)
+          if [ -z "$APK" ]; then
+            APK=$(find app/build/outputs/apk -name "*universal*.apk" -path "*github*" | head -1)
+          fi
+          if [ -z "$APK" ]; then
+            APK=$(find app/build/outputs/apk -name "*.apk" -path "*github*" | head -1)
+          fi
           echo "apk=$APK"
+          test -n "$APK"
           echo "path=$APK" >> "$GITHUB_OUTPUT"
 
       - name: Enable KVM
