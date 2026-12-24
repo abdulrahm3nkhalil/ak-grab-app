@@ -692,7 +692,6 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         val videoFragment = fragmentAdapter.fragments[DownloadGroupsHost.VIDEO] as? DownloadVideoFragment
         val audioFragment = fragmentAdapter.fragments[DownloadGroupsHost.AUDIO] as? DownloadAudioFragment
         val formats = result.formats
-        if (formats.isEmpty()) return
 
         if (autoFormat == null) autoFormat = videoFragment?.downloadItem?.format
         val selectedId = if (activeGroup == DownloadGroupsHost.AUDIO) {
