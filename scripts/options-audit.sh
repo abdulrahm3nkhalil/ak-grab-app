@@ -101,6 +101,15 @@ open_panel() {
   fi
 }
 
+# The audit reads fields back out of a ui dump, and a dump cannot see a field that the keyboard
+# is covering. The keyboard is not what this audit is testing, so it is turned off for the run:
+# tapping a field then focuses it and `input text` still types into it, and the sheet stays put.
+IMES=$(adb shell ime list -s 2>/dev/null | tr -d '\r')
+for IME in $IMES; do
+  adb shell ime disable "$IME" >/dev/null 2>&1 || true
+done
+note "keyboard disabled for the run: $(echo "$IMES" | tr '\n' ' ')"
+
 note "== the panel's own view of the entries"
 open_panel
 dump ui-panel
@@ -301,6 +310,9 @@ else
   note "folder: could not find outputPath"
 fi
 
+for IME in $IMES; do
+  adb shell ime enable "$IME" >/dev/null 2>&1 || true
+done
 adb logcat -d > "$OUT/logcat.txt" 2>/dev/null || true
 note "== what this run proves"
 note "title and folder are tested against MediaStore. Subtitles and cut have no control on this sheet, so they are absent rather than passing. SponsorBlock needs a YouTube link."
