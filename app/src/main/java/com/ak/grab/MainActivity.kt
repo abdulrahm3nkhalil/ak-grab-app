@@ -106,6 +106,10 @@ class MainActivity : BaseActivity() {
             finish()
             return
         }
+        // one line, once, with the engine version the app itself resolved. This is the signal the
+        // automated test greps for, and the same line a user can send us when a download will not
+        // start. It belongs here, when someone actually opens the app.
+        (application as? com.ak.grab.App)?.logEngineVersion()
         CrashListener(this).registerExceptionHandler()
         ThemeUtil.updateTheme(this)
         window.navigationBarColor = SurfaceColors.SURFACE_2.getColor(this)

@@ -53,10 +53,9 @@ class App : Application() {
             try {
                 createNotificationChannels()
                 initLibraries()
-                // one line, once, with the engine version the app itself resolved. This is the
-                // signal the automated test greps for, and the same line a user can send us when
-                // a download will not start.
-                logEngineVersion()
+                // The engine version is logged from MainActivity now, not here: a share opens a
+                // panel, not the app, and it should not start the engine to answer a question
+                // nobody asked at that moment.
 
                 val appVer = sharedPreferences.getString("version", "")!!
                 if(appVer.isEmpty() || appVer != BuildConfig.VERSION_NAME){
@@ -88,7 +87,7 @@ class App : Application() {
             }
         }
     }
-    private fun logEngineVersion() {
+    fun logEngineVersion() {
         applicationScope.launch(Dispatchers.IO) {
             runCatching {
                 val request = com.ak.grab.core.models.YTDLRequest(emptyList())
