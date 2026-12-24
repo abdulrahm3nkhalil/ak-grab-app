@@ -89,17 +89,27 @@ class App : Application() {
     }
     fun logEngineVersion() {
         applicationScope.launch(Dispatchers.IO) {
-            runCatching {
-                val request = com.ak.grab.core.models.YTDLRequest(emptyList())
-                request.addOption("--version")
-                val response = RuntimeManager.getInstance().execute(request)
-                val version = response.out.lineSequence()
-                    .map { it.trim() }
-                    .firstOrNull { it.isNotBlank() } ?: "unknown"
-                android.util.Log.i("AKGrabEngine", "AKGRAB_ENGINE_VERSION=$version")
-            }.onFailure {
-                android.util.Log.e("AKGrabEngine", "AKGRAB_ENGINE_ERROR=${it.message}")
+            // The yt-dlp zipapp is unpacked on first run, and a probe that reads it while it is
+            // still being written fails with "zipimport: bad local file header". That is a race
+            // in the probe, not a broken engine, so it gets a second attempt before it reports.
+            var lastError: Throwable? = null
+            for (attempt in 1..2) {
+                val result = runCatching {
+                    val request = com.ak.grab.core.models.YTDLRequest(emptyList())
+                    request.addOption("--version")
+                    val response = RuntimeManager.getInstance().execute(request)
+                    response.out.lineSequence()
+                        .map { it.trim() }
+                        .firstOrNull { it.isNotBlank() } ?: "unknown"
+                }
+                result.onSuccess { version ->
+                    android.util.Log.i("AKGrabEngine", "AKGRAB_ENGINE_VERSION=$version attempt=$attempt")
+                    return@launch
+                }
+                lastError = result.exceptionOrNull()
+                if (attempt == 1) kotlinx.coroutines.delay(15000)
             }
+            android.util.Log.e("AKGrabEngine", "AKGRAB_ENGINE_ERROR=${lastError?.message}")
         }
     }
 
