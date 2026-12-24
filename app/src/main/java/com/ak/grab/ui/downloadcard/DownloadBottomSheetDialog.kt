@@ -210,10 +210,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         // attached once the sheet has actually been laid out, not during setup.
         view.post {
             runCatching {
-                // BISECT BUILD (second pass, on top of the layout fixes): one surface only, so a run
-                // can tell whether the sheet frame is still the problem or whether it is the work
-                // three surfaces start at open. Not shippable as it stands.
-                fragmentAdapter.attach(childFragmentManager, groupContainers, intArrayOf(DownloadGroupsHost.VIDEO))
+                fragmentAdapter.attach(childFragmentManager, groupContainers)
                 tameGroupScrolls()
             }
         }
