@@ -29,15 +29,33 @@
                 android:layout_gravity="center_horizontal"
                 android:background="@drawable/bg_ak_grab" />
 
-            <ImageView
-                android:id="@+id/face_mark"
+            <!-- the ring draws outside this 18dp box (clipChildren off), so the mark keeps its
+                 size and place and the handle row never reflows while it spins -->
+            <FrameLayout
                 android:layout_width="18dp"
                 android:layout_height="18dp"
                 android:layout_gravity="end|center_vertical"
                 android:layout_marginEnd="16dp"
-                android:alpha="0.6"
-                android:contentDescription="@null"
-                android:src="@drawable/ak_mark" />
+                android:clipChildren="false"
+                android:clipToPadding="false">
+
+                <ImageView
+                    android:id="@+id/face_mark"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:alpha="0.6"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ak_mark" />
+
+                <com.ak.grab.ui.downloadcard.AkSpinRing
+                    android:id="@+id/face_mark_ring"
+                    android:layout_width="30dp"
+                    android:layout_height="30dp"
+                    android:layout_gravity="center"
+                    android:alpha="0.55"
+                    android:visibility="invisible" />
+
+            </FrameLayout>
 
         </FrameLayout>
 

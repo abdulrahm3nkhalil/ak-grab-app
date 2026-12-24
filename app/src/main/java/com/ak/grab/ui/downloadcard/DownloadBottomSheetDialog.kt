@@ -793,6 +793,14 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             videoItem?.format?.format_id
         }
 
+        // the ring is the panel's only loading indicator: it turns while the formats are on
+        // their way and stops the moment the ladder arrives
+        (view?.findViewById<AkSpinRing>(R.id.face_mark_ring))?.let { ring ->
+            val spinning = faceLoading || resultViewModel.updatingFormats.value
+            ring.visibility = if (spinning) View.VISIBLE else View.INVISIBLE
+            ring.setSpinning(spinning)
+        }
+
         DownloadFace.render(
             requireContext(),
             container,
