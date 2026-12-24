@@ -60,6 +60,14 @@
 
     <PreferenceCategory android:title="@string/about" >
         <Preference
+            app:key="dev_credit"
+            app:title="@string/dev_credit"
+            app:summary="@string/dev_url">
+            <intent
+                android:action="android.intent.action.VIEW"
+                android:data="@string/dev_url" />
+        </Preference>
+        <Preference
             app:icon="@drawable/baseline_exit_to_app_24"
             app:key="package_name"
             app:title="@string/package_name" />
