@@ -692,6 +692,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         val videoFragment = fragmentAdapter.fragments[DownloadGroupsHost.VIDEO] as? DownloadVideoFragment
         val audioFragment = fragmentAdapter.fragments[DownloadGroupsHost.AUDIO] as? DownloadAudioFragment
         val formats = result.formats
+        if (formats.isEmpty()) return
 
         if (autoFormat == null) autoFormat = videoFragment?.downloadItem?.format
         val selectedId = if (activeGroup == DownloadGroupsHost.AUDIO) {
@@ -724,18 +725,6 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             buildFace()
         }
         runCatching { updateFaceSummary() }
-        runCatching {
-            view?.findViewById<android.widget.ImageView>(R.id.face_thumb)
-                ?.let { com.ak.grab.util.Extensions.run { it.loadThumbnail(false, result.thumb) } }
-        }
-        runCatching {
-            val meta = mutableListOf<String>()
-            if (result.duration.isNotBlank()) meta.add(result.duration)
-            val host = runCatching { android.net.Uri.parse(result.url).host }.getOrNull()
-            if (!host.isNullOrBlank()) meta.add(host.removePrefix("www."))
-            view?.findViewById<TextView>(R.id.bottom_sheet_subtitle)?.text =
-                meta.joinToString(" · ").ifBlank { getString(R.string.configure_download) }
-        }
     }
 
     private fun updateFaceSummary() {
