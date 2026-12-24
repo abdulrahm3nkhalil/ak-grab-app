@@ -147,12 +147,34 @@ echo "== share panel over another app, with no overlay permission"
 adb shell am start -a android.settings.SETTINGS >/dev/null 2>&1
 sleep 6
 shot 04-settings-foreground
-adb shell am start -a android.intent.action.SEND -t text/plain \
-  --es android.intent.extra.TEXT "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4" \
-  -n "$PKG/.receiver.ShareActivity" > "$OUT/share-intent.txt" 2>&1
-# the panel does real work on the way up (thumbnail, formats), so give it room and look twice
-# before concluding it is not there
-sleep 12
+panel_up() {
+  adb shell dumpsys activity activities 2>/dev/null | tr -d '\r' \
+    | grep -E "topResumedActivity|ResumedActivity" | grep -q "com.ak.grab/.receiver.ShareActivity"
+}
+send_share_intent() {
+  adb shell am start -a android.intent.action.SEND -t text/plain \
+    --es android.intent.extra.TEXT "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4" \
+    -n "$PKG/.receiver.ShareActivity" >> "$OUT/share-intent.txt" 2>&1
+}
+# The panel is the thing under test, so the audit waits for the activity by name instead of
+# sleeping a fixed time and hoping. When it does not come up, the intent is sent once more and
+# every am start is kept, so a red run says whether the system refused the start or the app
+# dropped it. This step lost that race twice on builds whose panel opened fine in the smoke job.
+: > "$OUT/share-intent.txt"
+send_share_intent
+for attempt in 1 2 3 4 5 6 7 8 9 10; do
+  panel_up && break
+  sleep 2
+done
+if ! panel_up; then
+  note "the share panel did not start on the first intent; sending it once more"
+  send_share_intent
+  for attempt in 1 2 3 4 5 6 7 8 9 10; do
+    panel_up && break
+    sleep 2
+  done
+fi
+sleep 3
 shot 05-share-panel-over-settings
 dump ui-share-panel
 for attempt in 1 2 3; do
