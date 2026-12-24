@@ -101,15 +101,6 @@ open_panel() {
   fi
 }
 
-# The audit reads fields back out of a ui dump, and a dump cannot see a field that the keyboard
-# is covering. The keyboard is not what this audit is testing, so it is turned off for the run:
-# tapping a field then focuses it and `input text` still types into it, and the sheet stays put.
-IMES=$(adb shell ime list -s 2>/dev/null | tr -d '\r')
-for IME in $IMES; do
-  adb shell ime disable "$IME" >/dev/null 2>&1 || true
-done
-note "keyboard disabled for the run: $(echo "$IMES" | tr '\n' ' ')"
-
 note "== the panel's own view of the entries"
 open_panel
 dump ui-panel
@@ -279,25 +270,30 @@ open_more_options() {
 # Case 1: a typed Title must reach MediaStore as typed.
 note "== case: typed title reaches the file name"
 open_more_options || fail "case title: could not open More options"
-set_field title_textinput "akgrab-title-test"
-RC=$?
-if [ "$RC" -eq 0 ]; then
-  note "typed akgrab-title-test into title_textinput, and the field shows exactly that"
+TITLE_BOUNDS=$(field_center title_textinput)
+if [ -n "$TITLE_BOUNDS" ]; then
+  adb shell input tap $TITLE_BOUNDS >/dev/null 2>&1
+  sleep 2
+  adb shell input keyevent 123 >/dev/null 2>&1
+  for i in $(seq 1 40); do adb shell input keyevent 67 >/dev/null 2>&1; done
+  adb shell input text "akgrab-title-test" >/dev/null 2>&1
+  sleep 2
+  # The field itself is behind the keyboard, so it is not read back: the proof of the typed name
+  # is the file that lands in MediaStore carrying it. OK sits at the top of the sheet, above the
+  # keyboard, so it can always be pressed.
   tap_text "OK" || fail "case title: could not press OK"
   sleep 3
   tap_text "DOWNLOAD" || fail "case title: could not press DOWNLOAD"
-  sleep 25
+  sleep 30
   ROWS=$(media_row)
   echo "$ROWS" >> "$NOTES"
   if echo "$ROWS" | grep -qi "akgrab.title.test"; then
-    note "title: PASS, the typed name is in MediaStore"
+    note "title: PASS, the typed name reached MediaStore"
   else
     fail "title: no MediaStore row carries the typed name"
   fi
-elif [ "$RC" -eq 2 ]; then
-  fail "title: the field did not take the typed value, so nothing was tested"
 else
-  note "title: could not find title_textinput"
+  fail "title: the title field is not in the dump, so nothing was tested"
 fi
 
 # Case 2: a typed folder must be the folder the file lands in.
