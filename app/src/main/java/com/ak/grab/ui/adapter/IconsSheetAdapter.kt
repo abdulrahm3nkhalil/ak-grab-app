@@ -28,7 +28,7 @@ class IconsSheetAdapter(val host: SettingHost) : RecyclerView.Adapter<IconsSheet
             root.setOnClickListener {
                 val preferences = androidx.preference.PreferenceManager.getDefaultSharedPreferences(host.getHostContext())
                 preferences.edit().putString("ytdlnis_icon", appIcon.activityAlias).apply()
-                val theme = preferences.getString("ytdlnis_theme", "System")!!
+                val theme = preferences.getString("ytdlnis_theme", "Dark")!!
                 ThemeUtil.updateAppIcon(host.getHostContext(), theme,appIcon.activityAlias)
                 host.refreshUI()
                 host.getHostContext().recreate()

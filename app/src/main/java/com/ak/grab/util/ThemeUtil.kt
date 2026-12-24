@@ -119,7 +119,9 @@ object ThemeUtil {
             activity.theme.applyStyle(R.style.Pure, true)
         }
 
-        val theme = sharedPreferences.getString("ytdlnis_theme", "System")!!
+        // AK Grab is dark: the palette is a near-black surface with yellow on it, and it does not
+        // follow the phone. The setting is still there for anyone who wants light.
+        val theme = sharedPreferences.getString("ytdlnis_theme", "Dark")!!
         when (theme) {
             "Light" -> {
                 AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
