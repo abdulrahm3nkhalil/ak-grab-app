@@ -28,11 +28,11 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <queries>
         <!-- YTDLnis recognized packages -->
-        <package android:name="com.deniscerri.ytdl.python" />
-        <package android:name="com.deniscerri.ytdl.ffmpeg" />
-        <package android:name="com.deniscerri.ytdl.nodejs" />
-        <package android:name="com.deniscerri.ytdl.deno" />
-        <package android:name="com.deniscerri.ytdl.aria2c" />
+        <package android:name="com.ak.grab.python" />
+        <package android:name="com.ak.grab.ffmpeg" />
+        <package android:name="com.ak.grab.nodejs" />
+        <package android:name="com.ak.grab.deno" />
+        <package android:name="com.ak.grab.aria2c" />
 
         <intent>
             <action android:name="android.intent.action.VIEW" />
@@ -48,7 +48,7 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher"
-        android:label="YTDLnis"
+        android:label="AK Grab"
         android:requestLegacyExternalStorage="true"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"

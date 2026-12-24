@@ -2,14 +2,14 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
-    <com.deniscerri.ytdl.ui.more.settings.updating.UpdateStatusCardPreference
+    <com.ak.grab.ui.more.settings.updating.UpdateStatusCardPreference
         app:key="app_status_card" />
 
     <PreferenceCategory
         app:key="app_update_channel_category"
         android:title="@string/update_channel">
 
-        <com.deniscerri.ytdl.ui.more.settings.updating.UpdateChannelPreference
+        <com.ak.grab.ui.more.settings.updating.UpdateChannelPreference
             app:key="app_channel" />
 
     </PreferenceCategory>
