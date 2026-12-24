@@ -38,7 +38,8 @@
                 android:scaleType="centerCrop"
                 android:contentDescription="@null"
                 android:background="@drawable/bg_ak_thumb"
-                android:src="@drawable/ic_down" />
+                android:padding="14dp"
+                android:src="@drawable/ic_face_play" />
 
             <LinearLayout
                 android:layout_width="0dp"

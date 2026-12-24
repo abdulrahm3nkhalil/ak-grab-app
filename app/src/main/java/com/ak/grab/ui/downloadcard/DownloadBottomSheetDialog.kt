@@ -15,6 +15,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -28,6 +29,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.preference.PreferenceManager
+import com.ak.grab.util.loadThumbnail
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import com.ak.grab.R
@@ -750,6 +752,14 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
      * fetch brings a better one, and a meta line of duration and site.
      */
     private fun showHeader(item: ResultItem) {
+        // the video's own picture when the link has one, the play glyph when it does not
+        (view?.findViewById<ImageView>(R.id.face_thumb))?.let { thumb ->
+            if (item.thumb.isNotBlank()) {
+                thumb.setPadding(0, 0, 0, 0)
+                thumb.scaleType = ImageView.ScaleType.CENTER_CROP
+                thumb.loadThumbnail(false, item.thumb)
+            }
+        }
         (title as? TextView)?.text = item.title.ifBlank {
             item.url.substringAfterLast('/').ifBlank { item.url }
         }
@@ -808,15 +818,8 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
 
     private fun updateFaceSummary() {
         val summary = view?.findViewById<TextView>(R.id.face_more_options_summary) ?: return
-        val parts = mutableListOf<String>()
-        val item = getDownloadItem()
-        if (item.title.isNotBlank()) parts.add(item.title)
-        if (item.downloadPath.isNotBlank()) parts.add(item.downloadPath.substringAfterLast('/'))
-        summary.text = if (parts.isEmpty()) {
-            getString(R.string.ak_more_options_summary)
-        } else {
-            parts.joinToString(" · ")
-        }
+        // the render's line is the list of what lives behind More options, not the item's title
+        summary.text = getString(R.string.ak_more_options_summary)
     }
 
     private fun openMoreOptions() {
