@@ -38,7 +38,7 @@ object YtdlpUpdateSettingsModule : SettingModule {
         when(pref.key) {
             "ytdlp_status_card" -> {
                 (pref as UpdateStatusCardPreference).apply {
-                    status = restingStatus(preferences.getBoolean("auto_update_ytdlp", true))
+                    status = restingStatus(preferences.getBoolean("auto_update_ytdlp", false))
                     onButtonClick = { checkForUpdates(context, host, preferences) }
                     subtitle = channelName(context, preferences)
                     detail = UpdateStatusCardPreference.buildDetail(context, preferences.getLong(UpdateUtil.YTDLP_LAST_CHECK_KEY, 0L))
@@ -163,7 +163,7 @@ object YtdlpUpdateSettingsModule : SettingModule {
                         showErrorSnackbar(view, host, res.message)
                     }
                     UpdateUtil.YTDLPUpdateStatus.PROCESSING -> {
-                        card?.status = restingStatus(preferences.getBoolean("auto_update_ytdlp", true))
+                        card?.status = restingStatus(preferences.getBoolean("auto_update_ytdlp", false))
                     }
                 }
             }.onFailure {
