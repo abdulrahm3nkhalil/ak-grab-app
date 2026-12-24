@@ -241,7 +241,7 @@
                 android:layout_marginStart="20dp"
                 android:layout_marginTop="26dp"
                 android:contentDescription="@null"
-                android:scaleType="fitCenter"
+                android:scaleType="fitXY"
                 android:src="@drawable/ak_mark" />
         </FrameLayout>
 
