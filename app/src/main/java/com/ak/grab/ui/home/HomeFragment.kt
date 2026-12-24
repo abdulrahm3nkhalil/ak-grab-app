@@ -845,7 +845,9 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         val tile: TextView,
         val title: TextView,
         val meta: TextView,
-        val bar: ProgressBar
+        val barTrack: LinearLayout,
+        val barFill: View,
+        val barRest: View
     )
 
     private val queueRowViews = LinkedHashMap<Long, QueueRowView>()
@@ -914,23 +916,37 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
         }
-        val bar = ProgressBar(requireContext(), null, android.R.attr.progressBarStyleHorizontal).apply {
-            max = 100
-            progress = 0
-            progressTintList = ColorStateList.valueOf(requireContext().getColor(R.color.ak_green))
-            progressBackgroundTintList = ColorStateList.valueOf(requireContext().getColor(R.color.ak_panel2))
-            tag = "${item.id}##progress"
+        // A track and a fill, not a ProgressBar: the platform bar drew nothing at all in the first
+        // frame that had a queue on it, and a view whose track colour is the card's own colour is
+        // not something to debug through a screenshot twice. The render's track is ak_line, the
+        // fill is ak_green, both 4dp with a 2dp radius.
+        val radius = 2 * d
+        val barTrack = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.HORIZONTAL
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = radius
+                setColor(requireContext().getColor(R.color.ak_line))
+            }
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 (4 * d).toInt()
             ).apply { topMargin = (8 * d).toInt() }
         }
+        val barFill = View(requireContext()).apply {
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = radius
+                setColor(requireContext().getColor(R.color.ak_green))
+            }
+        }
+        val barRest = View(requireContext())
+        barTrack.addView(barFill, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 0f))
+        barTrack.addView(barRest, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
         column.addView(title)
         column.addView(meta)
-        column.addView(bar)
+        column.addView(barTrack)
         row.addView(tile)
         row.addView(column)
-        return QueueRowView(row, tile, title, meta, bar)
+        return QueueRowView(row, tile, title, meta, barTrack, barFill, barRest)
     }
 
     private fun bindQueueRow(
@@ -943,7 +959,11 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         row.tile.text = (index + 1).toString()
         row.title.text = item.title.ifBlank { item.url }
         row.meta.text = queueMetaLine(item, index, queueSize, somethingRunning)
-        row.bar.progress = stepQueueProgress(queuePercent[item.id] ?: 0)
+        val stepped = stepQueueProgress(queuePercent[item.id] ?: 0)
+        (row.barFill.layoutParams as LinearLayout.LayoutParams).apply { weight = stepped.toFloat() }
+        (row.barRest.layoutParams as LinearLayout.LayoutParams).apply { weight = (100 - stepped).toFloat() }
+        row.barFill.requestLayout()
+        row.barRest.requestLayout()
     }
 
     /**
