@@ -154,6 +154,30 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             // to expand was not enough, because the collapsed position was still there to fall
             // into. While the keyboard is up the peek height is the space that is left, so there is
             // nowhere to collapse to, and the sheet is put back to expanded.
+            // When the keyboard comes up the sheet is laid out at its peek height, which here is
+            // just the header and the tabs: the pager below them measures to nothing and every
+            // field disappears. Whatever asks for the collapse, the sheet goes straight back to
+            // expanded, with a guard so a callback that keeps collapsing cannot loop.
+            var lastRestoreAt = 0L
+            behavior.addBottomSheetCallback(object : BottomSheetBehavior.BottomSheetCallback() {
+                override fun onStateChanged(bottomSheet: View, newState: Int) {
+                    android.util.Log.i(
+                        "AKSheet",
+                        "state=" + newState + " peek=" + behavior.peekHeight +
+                            " height=" + bottomSheet.height + " root=" + bottomSheet.rootView.height
+                    )
+                    if (newState == BottomSheetBehavior.STATE_COLLAPSED) {
+                        val now = System.currentTimeMillis()
+                        if (now - lastRestoreAt > 400L) {
+                            lastRestoreAt = now
+                            bottomSheet.post { behavior.state = BottomSheetBehavior.STATE_EXPANDED }
+                        }
+                    }
+                }
+
+                override fun onSlide(bottomSheet: View, slideOffset: Float) = Unit
+            })
+
             val basePeek = behavior.peekHeight
             ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
                 val ime = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
