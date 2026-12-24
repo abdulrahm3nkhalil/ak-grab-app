@@ -62,6 +62,8 @@ object DownloadFace {
         formats: List<Format>,
         autoFormat: Format?,
         selectedId: String?,
+        loading: Boolean = false,
+        onLoad: () -> Unit = {},
         onSelect: (Format?) -> Unit
     ) {
         container.removeAllViews()
@@ -74,16 +76,22 @@ object DownloadFace {
             }
         )
 
+        // A section is never missing from the face. With no list to show it says what it is and
+        // offers to load one, so the three choices are always where the design puts them.
         val video = videoFormats(formats)
+        sectionHeader(context, container, context.getString(R.string.ak_group_video))
         if (video.isNotEmpty()) {
-            sectionHeader(context, container, context.getString(R.string.ak_group_video))
             addPairs(context, inflater, container, video, selectedId, onSelect)
+        } else {
+            container.addView(placeholder(context, inflater, loading, onLoad))
         }
 
         val audio = audioFormats(formats)
+        sectionHeader(context, container, context.getString(R.string.ak_group_audio))
         if (audio.isNotEmpty()) {
-            sectionHeader(context, container, context.getString(R.string.ak_group_audio))
             addPairs(context, inflater, container, audio, selectedId, onSelect)
+        } else {
+            container.addView(placeholder(context, inflater, loading, onLoad))
         }
     }
 
@@ -128,6 +136,37 @@ object DownloadFace {
             setPadding(0, (12 * context.resources.displayMetrics.density).toInt(), 0, (6 * context.resources.displayMetrics.density).toInt())
         }
         container.addView(header)
+    }
+
+    /**
+     * What a section shows before its list is in hand: the same shape as a format row, in the
+     * pixel face, saying either that the list is loading or that a tap will load it. The section
+     * never collapses and the panel never changes shape between one link and another.
+     */
+    private fun placeholder(
+        context: Context,
+        inflater: LayoutInflater,
+        loading: Boolean,
+        onLoad: () -> Unit
+    ): LinearLayout {
+        val card = inflater.inflate(R.layout.face_format_row, null, false) as LinearLayout
+        card.findViewById<TextView>(R.id.face_row_title).apply {
+            text = if (loading) "LOADING" else "TAP TO LOAD"
+            typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.ak_pixel)
+            textSize = 12f
+            letterSpacing = 0.08f
+        }
+        card.findViewById<TextView>(R.id.face_row_meta).apply {
+            text = if (loading) "formats arrive in a moment" else "formats for this link"
+        }
+        card.alpha = 0.75f
+        card.isClickable = !loading
+        if (!loading) card.setOnClickListener { onLoad() }
+        card.layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { bottomMargin = (6 * context.resources.displayMetrics.density).toInt() }
+        return card
     }
 
     private fun row(

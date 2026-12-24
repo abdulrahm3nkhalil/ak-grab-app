@@ -178,11 +178,12 @@ shot 05b-share-panel-scrolled
 if [ -s "$OUT/ui-share-panel.xml" ]; then
   # the groups are checked against the whole sheet, not one viewport: the headers are in the
   # dump either before or after the scroll above
-  for GROUP in VIDEO AUDIO COMMAND; do
+  # the three sections are structure, not data: they are on every link, in this order
+  for GROUP in "AUTO" "VIDEO ONLY" "AUDIO ONLY"; do
     if grep -q "text=\"$GROUP\"" "$OUT/ui-share-panel.xml"; then
-      echo "   the $GROUP group is on screen"
+      echo "   the $GROUP section is on screen"
     else
-      fail "the $GROUP group is missing from the share panel"
+      fail "the $GROUP section is missing from the share panel"
     fi
   done
   if grep -q 'text="Download"' "$OUT/ui-share-panel.xml"; then

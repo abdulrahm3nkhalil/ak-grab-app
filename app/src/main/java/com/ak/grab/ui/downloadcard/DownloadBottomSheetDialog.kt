@@ -638,6 +638,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                                 fragmentAdapter.setResultItem(resultItem)
                                 f1.view?.findViewById<LinearProgressIndicator>(R.id.format_loading_progress)?.visibility = View.GONE
                             }
+                            faceLoading = false
                             runCatching { buildFace() }
                         }
 
@@ -689,6 +690,10 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         }
     }
 
+    // true from the moment a person asks for a format list until it arrives, so the section shows
+    // that it is loading in place instead of snapping back to its empty state
+    private var faceLoading = false
+
     /**
      * Draws what the person actually chooses from: the item, Auto and best, video, audio, and the
      * way into everything else. The surfaces behind it keep the download state; their own views
@@ -699,7 +704,6 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         val videoFragment = fragmentAdapter.fragments[DownloadGroupsHost.VIDEO] as? DownloadVideoFragment
         val audioFragment = fragmentAdapter.fragments[DownloadGroupsHost.AUDIO] as? DownloadAudioFragment
         val formats = result.formats
-        if (formats.isEmpty()) return
 
         if (autoFormat == null) autoFormat = videoFragment?.downloadItem?.format
         val selectedId = if (activeGroup == DownloadGroupsHost.AUDIO) {
@@ -713,7 +717,9 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             container,
             formats,
             autoFormat,
-            selectedId
+            selectedId,
+            loading = faceLoading || resultViewModel.updatingFormats.value,
+            onLoad = { faceLoading = true; initUpdateFormats(result); buildFace() }
         ) { chosen ->
             when {
                 chosen == null -> {
