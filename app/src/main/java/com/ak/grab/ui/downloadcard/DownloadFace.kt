@@ -249,6 +249,11 @@ object DownloadFace {
             if (highlight) {
                 setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.ak_yellow))
                 textSize = 12.5f
+                // the render's Auto row is a little taller and rounder than a grid cell
+                card.setBackgroundResource(R.drawable.bg_face_auto)
+                val h = (12 * context.resources.displayMetrics.density).toInt()
+                val v = (11 * context.resources.displayMetrics.density).toInt()
+                card.setPadding(h, v, h, v)
             }
         }
         val meta = card.findViewById<TextView>(R.id.face_row_meta)
