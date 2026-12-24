@@ -92,7 +92,10 @@ class UpdateUtil(var context: Context) {
     }
 
     fun getGithubReleases(): List<GithubRelease> {
-        val url = "https://api.github.com/repos/deniscerri/ytdlnis/releases"
+        // AK Grab: this must never point at upstream, or the app would offer to
+        // install YTDLnis over AK Grab. Our releases land on the old ak-grab repo,
+        // because tinyurl.com/AKGrab points at its releases.
+        val url = "https://api.github.com/repos/abdulrahm3nkhalil/ak-grab/releases"
         val conn: HttpURLConnection
         var json = listOf<GithubRelease>()
         try {
