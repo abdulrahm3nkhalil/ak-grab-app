@@ -203,19 +203,33 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             })
 
             // A dialog window is not resized by the keyboard, which is why the soft input mode made
-            // no difference and the fields stayed behind it. So the sheet is lifted by the height
-            // the keyboard reports instead: the sheet's bottom ends where the keyboard begins and
-            // the field being typed into stays in sight.
-            view.viewTreeObserver.addOnGlobalFocusChangeListener { _, focused ->
-                if (focused !is EditText) return@addOnGlobalFocusChangeListener
-                val ime = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    view.rootWindowInsets?.getInsets(android.view.WindowInsets.Type.ime())?.bottom ?: 0
-                } else {
-                    0
+            // no difference and the fields stayed behind it. A focus listener is no good either:
+            // the field can already hold focus when it is tapped, so no focus change is reported.
+            // And a layout listener does not fire for it, because the sheet's own bounds do not
+            // change. So while this sheet is on screen it watches, three times a second: if a field
+            // has focus and the keyboard reports a height, the sheet is lifted by it, so its bottom
+            // ends where the keyboard begins and the field stays in sight.
+            val watchKeyboard = object : Runnable {
+                override fun run() {
+                    if (!view.isAttachedToWindow) return
+                    val ime = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        view.rootWindowInsets?.getInsets(android.view.WindowInsets.Type.ime())?.bottom ?: 0
+                    } else {
+                        0
+                    }
+                    val typing = view.findFocus() is EditText
+                    val wanted = if (typing && ime > 0) -ime.toFloat() else 0f
+                    if (view.translationY != wanted) {
+                        view.translationY = wanted
+                        android.util.Log.i(
+                            "AKSheet",
+                            "keyboard ime=" + ime + " typing=" + typing + " translationY=" + wanted
+                        )
+                    }
+                    view.postDelayed(this, 300L)
                 }
-                android.util.Log.i("AKSheet", "field focused, ime=" + ime)
-                view.translationY = if (ime > 0) -ime.toFloat() else 0f
             }
+            view.post(watchKeyboard)
 
             val basePeek = behavior.peekHeight
             // The sheet is measured at its peek height, and here that is the header and the tabs:
