@@ -188,8 +188,8 @@ ZP4M
   adb shell input keyevent 123 >/dev/null 2>&1
   for i in $(seq 1 60); do adb shell input keyevent 67 >/dev/null 2>&1; done
   sleep 1
-  adb shell input tap $bounds >/dev/null 2>&1
-  sleep 1
+  # no second tap here: the keyboard has already moved the sheet, so those coordinates are stale
+  # and the tap lands on whatever is there now, which is how the folder field lost the cursor
   adb shell input text "$value" >/dev/null 2>&1
   sleep 2
   # the keyboard is put away before the field is read back: with it up the sheet is laid out at
