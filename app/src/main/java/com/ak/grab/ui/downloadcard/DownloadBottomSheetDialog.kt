@@ -441,7 +441,10 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         //update in the background if there is no data
         if (!disableUpdateData) {
             if(result.title.isEmpty() && currentDownloadItem == null && !sharedPreferences.getBoolean("quick_download", false) && type != DownloadType.command){
-                initUpdateData()
+                // The share panel does not start the engine on the way in. yt-dlp runs when the
+                // person asks for the row or when the download starts, never just because a sheet
+                // opened over another app: that start is what took the emulator down at the panel.
+                if (activity !is ShareActivity) initUpdateData()
             }else {
                 val usingGenericFormatsOrEmpty = result.formats.isEmpty() || result.formats.any { it.format_note.contains("ytdlnisgeneric") }
                 if (usingGenericFormatsOrEmpty && sharedPreferences.getBoolean("update_formats", false) && !sharedPreferences.getBoolean("quick_download", false)){

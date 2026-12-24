@@ -83,6 +83,17 @@ for i in $(seq 1 60); do
 done
 [ "${BOOTED:-}" = "1" ] || fail "emulator did not finish booting"
 
+# The AVD boots at whatever the runner gives it (320x640 here), so the screen is set to a phone
+# size BEFORE anything draws. Resizing the display while the app is on screen is what threw
+# "Failed to find ColorBuffer" and left the device offline a minute later.
+WM=$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | tail -1)
+if [ "${WM%x*}" -lt 1000 ]; then
+  echo "== setting a phone-sized screen (was $WM)"
+  adb shell wm size 1080x2340 >/dev/null 2>&1 || true
+  adb shell wm density 420 >/dev/null 2>&1 || true
+  sleep 3
+fi
+
 echo "== installing $APK"
 adb install -r "$APK" > "$OUT/install.txt" 2>&1 || fail "install failed, see emulator-out/install.txt"
 
@@ -122,11 +133,6 @@ done
 sleep 4
 shot 03-after-onboarding
 
-# 320x640 is not a phone anyone owns; screenshots should show what a user sees
-adb shell wm size 1080x2400 >/dev/null 2>&1 || true
-adb shell wm density 420 >/dev/null 2>&1 || true
-sleep 3
-
 echo "== checking the app is on its own screens, not stuck in onboarding"
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
 adb shell cat /sdcard/ui.xml > "$OUT/ui.xml" 2>/dev/null
@@ -136,7 +142,7 @@ if grep -qi "YTDLnis" "$OUT/ui.xml"; then
 fi
 
 echo "== tapping the three tabs"
-SIZE=$(adb shell wm size | tr -d '\r' | awk -F' ' '{print $3}')
+SIZE=$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | tail -1)
 W=${SIZE%x*}
 H=${SIZE#*x}
 TABY=$(( H - 60 ))
@@ -156,7 +162,7 @@ shot 05-share-panel
 # A sheet taller than the screen only dumps the part that is on it, so the whole sheet is read by
 # scrolling a little at a time inside the sheet and keeping every dump. One big swipe walks the
 # sheet off the screen instead of scrolling it, which is what made this check cry wolf before.
-SIZE=$(adb shell wm size | tr -d '\r' | awk -F' ' '{print $3}')
+SIZE=$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | tail -1)
 W=${SIZE%x*}
 H=${SIZE#*x}
 FROM=$(( H * 72 / 100 ))
@@ -238,7 +244,7 @@ adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1
 sleep 4
 shot 08-home
 # open the all-apps drawer, where the icon is drawn at its real size
-SIZE3=$(adb shell wm size | tr -d '\r' | awk -F' ' '{print $3}')
+SIZE3=$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | tail -1)
 W3=${SIZE3%x*}
 H3=${SIZE3#*x}
 adb shell input swipe $(( W3 / 2 )) $(( H3 * 80 / 100 )) $(( W3 / 2 )) $(( H3 * 20 / 100 )) 300
