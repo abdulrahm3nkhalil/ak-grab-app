@@ -295,8 +295,10 @@ What was removed, worked out rather than deleted blindly:
   persisted as Gson JSON, so dropping it needs no database migration and old rows ignore the key;
 - every reader of the flag: the format expression, the format card's size line, the two size
   summaries, and the gif container that used to set it as a side effect;
-- `no_audio` ("Video with no audio") stays only because the crop and cut players use it as the
-  content description of their mute button; nothing else refers to it.
+- `no_audio` ("Video with no audio") stays, and neither use of it can make a download silent: it is
+  the content description of the crop and cut players' mute button, which silences the preview and
+  nothing else, and it is one of the format-sorting criteria ("prefer a format without audio"),
+  which only changes which stream is chosen - the format expression adds audio back either way.
 
 What replaced it, so the behaviour does not depend on a flag that no longer exists:
 
