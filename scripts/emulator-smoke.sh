@@ -702,6 +702,35 @@ for i in $(seq 1 40); do
   sleep 3
   if adb shell dumpsys notification --noredact 2>/dev/null | grep -q "android.title=String (Downloaded"; then break; fi
 done
+echo "== how far the card's left edge can be moved inside the decorated row"
+# Three attempts, each photographed on its own download: a huge translation (does a drawing transform
+# reach the view at all?), a negative start margin (a layout property, which a clipping parent treats
+# differently), and the fallback - the fill inset so the card's gaps are equal. The switch is a debug
+# setting; release builds ignore it.
+for SHIFT in 1 2 3; do
+  case "$SHIFT" in
+    1) SHIFT_NAME="translate" ;;
+    2) SHIFT_NAME="margin" ;;
+    3) SHIFT_NAME="centred" ;;
+  esac
+  adb shell settings put global ak_notif_shift $SHIFT >/dev/null 2>&1 || true
+  if open_panel_for "$QUEUE_URL" "big_buck_bunny" "shift-$SHIFT_NAME"; then
+    press_download && note "pressed DOWNLOAD with shift mode $SHIFT ($SHIFT_NAME)"
+  fi
+  for i in $(seq 1 20); do
+    sleep 1
+    adb shell dumpsys notification --noredact 2>/dev/null | grep -q "pkg=$PKG" && break
+  done
+  adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
+  sleep 1
+  shot "12e-notif-shift-$SHIFT_NAME"
+  dump "ui-notif-shift-$SHIFT_NAME"
+  adb shell cmd statusbar collapse >/dev/null 2>&1 || true
+  sleep 2
+done
+adb shell settings put global ak_notif_shift 0 >/dev/null 2>&1 || true
+note "the shift switch is back to none"
+
 echo "== the notification card, after a download has finished"
 adb shell dumpsys notification --noredact 2>/dev/null > "$OUT/notif-done-dumpsys.txt" || true
 if grep -q "pkg=$PKG" "$OUT/notif-done-dumpsys.txt" 2>/dev/null; then

@@ -24,6 +24,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.FileProvider
 import androidx.documentfile.provider.DocumentFile
 import androidx.navigation.NavDeepLinkBuilder
+import com.ak.grab.BuildConfig
 import com.ak.grab.MainActivity
 import com.ak.grab.R
 import com.ak.grab.database.enums.DownloadType
@@ -73,6 +74,35 @@ class NotificationUtil(var context: Context) {
         layer.setBounds(0, 0, size, size)
         layer.draw(canvas)
         return bitmap
+    }
+
+    /**
+     * Debug-only, for one measurement run: `ak_notif_shift` picks how the card's left edge is
+     * attempted inside the decorated container. 1 translates it by a deliberately huge amount, to
+     * prove whether a drawing transform reaches the view at all; 2 sets a negative start margin,
+     * which is a layout property and behaves differently under a clipping parent; 3 draws the fill
+     * inset so the card sits with equal gaps. Release builds ignore all of it.
+     */
+    private fun applyShift(views: RemoteViews) {
+        if (!BuildConfig.DEBUG) return
+        val mode = android.provider.Settings.Global.getInt(
+            context.contentResolver, "ak_notif_shift", 0
+        )
+        val density = context.resources.displayMetrics.density
+        when (mode) {
+            1 -> views.setFloat(R.id.notif_card_root, "setTranslationX", -100f * density)
+            2 -> views.setViewLayoutMargin(
+                R.id.notif_card_root,
+                RemoteViews.MARGIN_START,
+                -50.7f,
+                android.util.TypedValue.COMPLEX_UNIT_DIP
+            )
+            3 -> views.setInt(
+                R.id.notif_card_root,
+                "setBackgroundResource",
+                R.drawable.bg_ak_notif_card_centred
+            )
+        }
     }
 
     private val progressSizeRegex = Regex("""([\d.]+)\s*([KMGT]?i?B)\s+of\s+([\d.]+)\s*([KMGT]?i?B)""")
@@ -185,6 +215,7 @@ class NotificationUtil(var context: Context) {
                 if (right == resources.getString(R.string.notification_dots)) 17.5f else 14f
             )
         }
+        applyShift(views)
         return views
     }
 

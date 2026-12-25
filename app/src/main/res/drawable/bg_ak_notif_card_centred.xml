@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The card's fill, shifted right so its gaps inside the shade's row are equal. The decorated style
+     leaves 50.7dp on the left and 14.5dp on the right of a 311.2dp card in a 376.4dp row; a fill
+     inset by 18.1dp on its start side makes both gaps 32.6dp, which reads as deliberate rather than
+     as a card jammed against one edge. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/bg_ak_notif_card"
+    android:insetLeft="18.1dp" />
