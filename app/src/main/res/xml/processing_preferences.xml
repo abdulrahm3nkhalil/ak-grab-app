@@ -319,13 +319,6 @@
         <SwitchPreferenceCompat
             android:widgetLayout="@layout/preferece_material_switch"
             app:defaultValue="false"
-            app:icon="@drawable/baseline_delete"
-            app:key="remove_audio"
-            app:title="@string/remove_audio" />
-
-        <SwitchPreferenceCompat
-            android:widgetLayout="@layout/preferece_material_switch"
-            app:defaultValue="false"
             app:icon="@drawable/ic_plus"
             app:key="also_download_audio"
             app:title="@string/also_download_audio" />

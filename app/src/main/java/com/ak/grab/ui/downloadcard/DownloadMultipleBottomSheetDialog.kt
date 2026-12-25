@@ -740,10 +740,6 @@ class DownloadMultipleBottomSheetDialog : BottomSheetDialogFragment(), Configure
                                             items.forEach { it.videoPreferences.subsLanguages = value }
                                             CoroutineScope(Dispatchers.IO).launch { items.forEach { downloadViewModel.updateDownload(it) } }
                                         },
-                                        removeAudioClicked = {checked ->
-                                            items.forEach { it.videoPreferences.removeAudio = checked }
-                                            CoroutineScope(Dispatchers.IO).launch { items.forEach { downloadViewModel.updateDownload(it) } }
-                                        },
                                         recodeVideoClicked = {checked ->
                                             items.forEach { it.videoPreferences.recodeVideo = checked }
                                             CoroutineScope(Dispatchers.IO).launch { items.forEach { downloadViewModel.updateDownload(it) } }
@@ -905,7 +901,6 @@ class DownloadMultipleBottomSheetDialog : BottomSheetDialogFragment(), Configure
                                     downloadViewModel.getProcessingDownloads(listAdapter.getCheckedItemsOrNull())
                                 }
                                 items.forEach {
-                                    it.videoPreferences.removeAudio = true
                                     it.videoPreferences.recodeVideo = true
                                 }
                                 CoroutineScope(Dispatchers.IO).launch { items.forEach { downloadViewModel.updateDownload(it) } }

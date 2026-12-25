@@ -656,58 +656,6 @@ fi
 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
 sleep 2
 
-echo "== the panel with remove-audio on: the VIDEO heading has to say the file will be silent"
-# removeAudio is reachable three ways - Settings -> Processing -> "Remove audio", the per-download
-# chip in the adjust sheet, and the gif container - and a panel built after the flag is set reads
-# it when the download item is created. The preference is written the way the settings screen
-# writes it and the panel reopened, because the string that says so ("Video with no audio") existed
-# in every locale and was wired to nothing: the frame is the only proof it is on the screen.
-PREFS="shared_prefs/${PKG}_preferences.xml"
-adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
-sleep 1
-if adb shell run-as "$PKG" cat "$PREFS" > /tmp/ak-prefs.xml 2>/dev/null && [ -s /tmp/ak-prefs.xml ]; then
-  if grep -q 'name="remove_audio"' /tmp/ak-prefs.xml; then
-    sed -i 's#\(name="remove_audio" value="\)false#\1true#' /tmp/ak-prefs.xml
-  else
-    sed -i 's#</map>#    <boolean name="remove_audio" value="true" />\n</map>#' /tmp/ak-prefs.xml
-  fi
-  adb shell "run-as $PKG sh -c 'cat > $PREFS'" < /tmp/ak-prefs.xml
-  if adb shell run-as "$PKG" grep -q 'name="remove_audio" value="true"' "$PREFS"; then
-    echo "   remove_audio=true is in the app's preferences"
-  else
-    fail "could not set remove_audio in $PREFS, so 16 cannot prove the note"
-  fi
-  if open_panel_for "$MULTI_URL" "bipbop-noaudio" "remove-audio"; then
-    sleep 2
-    shot 16-share-panel-remove-audio
-    : > "$OUT/ui-share-panel-remove-audio.xml"
-    for i in 1 2 3; do
-      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-      adb shell cat /sdcard/ui.xml >> "$OUT/ui-share-panel-remove-audio.xml" 2>/dev/null
-      adb shell input swipe $(( W / 2 )) "$FROM" $(( W / 2 )) "$TO" 250 >/dev/null 2>&1
-      sleep 1
-    done
-    if grep -q 'text="Video with no audio"' "$OUT/ui-share-panel-remove-audio.xml"; then
-      echo "   the VIDEO section says the file will have no sound"
-    else
-      fail "remove-audio is on and the panel does not say the VIDEO tiles will be silent"
-    fi
-    if [ -s "$OUT/ui-share-panel-night-multi.xml" ] && grep -q 'text="Video with no audio"' "$OUT/ui-share-panel-night-multi.xml"; then
-      fail "the note is on the panel with remove-audio off, so it does not follow the flag"
-    fi
-  else
-    note "the panel did not open with remove-audio on, so 16 is missing"
-  fi
-  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
-  # put the preference back, so no later case downloads a file with no sound
-  adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
-  sed -i 's#\(name="remove_audio" value="\)true#\1false#' /tmp/ak-prefs.xml
-  adb shell "run-as $PKG sh -c 'cat > $PREFS'" < /tmp/ak-prefs.xml
-else
-  fail "the app has no preferences file to set remove_audio in, so 16 cannot be taken"
-fi
-sleep 2
-
 echo "== the notification card: one download, photographed while it runs and after it lands"
 # One download does both frames, and it runs here, after the HLS case, so it competes with nothing:
 # the earlier version started its own download before the HLS case and the HLS file then never
@@ -856,6 +804,132 @@ kill $SRV_PID >/dev/null 2>&1 || true
 
 echo "== done, screenshots in $OUT"
 ls -l "$OUT"
+
+# ---------------------------------------------------------------------------------------------
+# Sound: a video download always has an audio stream, and a gif is the one silent download
+# ---------------------------------------------------------------------------------------------
+# remove-audio was removed on the user's decision: a permanent switch that silently made every
+# later download silent is a trap, and a gif - which has no audio by nature - is the honest way to
+# ask for a silent file. Neither claim can be read off a frame, so the files the app writes are
+# pulled and probed. ffprobe is on the runner; if it is not, that is a failure, not a skip.
+
+set_pref() {
+  # $1 key, $2 value, $3 string|boolean. The app is stopped first: it writes its preferences back
+  # on the way out, and a write under a running app is overwritten.
+  local key="$1" val="$2" kind="${3:-string}"
+  local prefs="shared_prefs/${PKG}_preferences.xml"
+  adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+  sleep 1
+  adb shell run-as "$PKG" cat "$prefs" > /tmp/ak-prefs.xml 2>/dev/null || true
+  if [ ! -s /tmp/ak-prefs.xml ]; then
+    echo "   no preferences file to write $key into"
+    return 1
+  fi
+  if [ "$kind" = "boolean" ]; then
+    if grep -q "name=\"$key\"" /tmp/ak-prefs.xml; then
+      sed -i "s#<boolean name=\"$key\" value=\"[a-z]*\" />#<boolean name=\"$key\" value=\"$val\" />#" /tmp/ak-prefs.xml
+    else
+      sed -i "s#</map>#    <boolean name=\"$key\" value=\"$val\" />\n</map>#" /tmp/ak-prefs.xml
+    fi
+  else
+    if grep -q "name=\"$key\"" /tmp/ak-prefs.xml; then
+      sed -i "s#<string name=\"$key\">[^<]*</string>#<string name=\"$key\">$val</string>#" /tmp/ak-prefs.xml
+    else
+      sed -i "s#</map>#    <string name=\"$key\">$val</string>\n</map>#" /tmp/ak-prefs.xml
+    fi
+  fi
+  adb shell "run-as $PKG sh -c 'cat > $prefs'" < /tmp/ak-prefs.xml
+  adb shell run-as "$PKG" grep -q "name=\"$key\"" "$prefs"
+}
+
+probe_streams() {
+  ffprobe -v error -show_entries stream=codec_type -of csv=p=0 "$1" 2>/dev/null | tr '\n' ' ' | sed 's/ *$//'
+}
+
+wait_for_file() {
+  # $1 extension, $2 seconds. Echoes the newest matching file inside the app's folder.
+  local ext="$1" limit="${2:-240}" waited=0 found=""
+  while [ "$waited" -lt "$limit" ]; do
+    found=$(adb shell ls -t "/sdcard/Movies/AK Grab" 2>/dev/null | tr -d '\r' | grep -i "\.$ext$" | head -1)
+    if [ -n "$found" ]; then echo "$found"; return 0; fi
+    sleep 4
+    waited=$((waited + 4))
+  done
+  return 1
+}
+
+echo "== a video download lands with sound"
+if ! command -v ffprobe >/dev/null 2>&1; then
+  fail "ffprobe is not on the runner, so no download's streams can be proven"
+fi
+adb shell "rm -f '/sdcard/Movies/AK Grab'/*" >/dev/null 2>&1 || true
+if open_panel_for "$QUEUE_URL" "big_buck_bunny-sound" "sound"; then
+  if press_download; then
+    F=$(wait_for_file mp4 240 || true)
+    if [ -n "$F" ]; then
+      adb pull "/sdcard/Movies/AK Grab/$F" /tmp/ak-video.mp4 >/dev/null 2>&1 || true
+      STREAMS=$(probe_streams /tmp/ak-video.mp4)
+      echo "   $F has streams: $STREAMS"
+      case "$STREAMS" in
+        *audio*) echo "   the video download has an audio stream" ;;
+        *) fail "the video download has no audio stream ($F: '$STREAMS')" ;;
+      esac
+    else
+      fail "no mp4 appeared in /sdcard/Movies/AK Grab within four minutes, so sound is unproven"
+    fi
+  else
+    fail "could not press DOWNLOAD for the sound case"
+  fi
+else
+  fail "the panel did not open for the sound case"
+fi
+adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+sleep 2
+
+echo "== a gif lands with no audio, and it is a real gif"
+if set_pref video_format gif; then
+  adb shell "rm -f '/sdcard/Movies/AK Grab'/*" >/dev/null 2>&1 || true
+  if open_panel_for "$QUEUE_URL" "big_buck_bunny-gif" "gif"; then
+    if press_download; then
+      G=$(wait_for_file gif 240 || true)
+      if [ -n "$G" ]; then
+        adb pull "/sdcard/Movies/AK Grab/$G" /tmp/ak-gif.gif >/dev/null 2>&1 || true
+        GSTREAMS=$(probe_streams /tmp/ak-gif.gif)
+        echo "   $G has streams: $GSTREAMS"
+        case "$GSTREAMS" in
+          *audio*) fail "the gif download carries an audio stream ($G: '$GSTREAMS')" ;;
+          *video*) echo "   the gif download has no audio stream" ;;
+          *) fail "the gif download has no video stream either ($G: '$GSTREAMS')" ;;
+        esac
+      else
+        fail "no gif appeared in /sdcard/Movies/AK Grab within four minutes"
+      fi
+    else
+      fail "could not press DOWNLOAD for the gif case"
+    fi
+  else
+    fail "the panel did not open for the gif case"
+  fi
+  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+  set_pref video_format "" || note "could not put video_format back to its default"
+else
+  fail "could not set video_format to gif, so the gif case did not run"
+fi
+sleep 2
+
+echo "== the settings screen no longer offers remove-audio"
+adb shell am start -n "$PKG/.ui.more.settings.SettingsActivity" >/dev/null 2>&1 || true
+sleep 3
+tap_text "Processing" >/dev/null 2>&1 || true
+sleep 3
+shot 17-settings-processing
+dump ui-settings-processing
+if grep -q 'text="Remove audio"' "$OUT/ui-settings-processing.xml"; then
+  fail "the settings screen still shows a Remove audio entry"
+else
+  echo "   no Remove audio entry on the settings screen"
+fi
+adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
 
 if [ "$FAILURES" -ne 0 ]; then
   echo "SMOKE: $FAILURES assertion(s) failed"

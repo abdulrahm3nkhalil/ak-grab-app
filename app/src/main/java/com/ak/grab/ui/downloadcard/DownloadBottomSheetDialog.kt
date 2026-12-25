@@ -209,13 +209,28 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             // with five quality tiles and an audio row did exactly that. The sheet is capped just
             // under the screen and the content scrolls under the button, which is how the render
             // draws it.
-            bottomSheet.post {
-                val content = (bottomSheet.getChildAt(0) as? View)?.height ?: 0
-                val cap = (bottomSheet.rootView.height * 0.94f).toInt()
-                if (content > cap && cap > 0 && bottomSheet.layoutParams.height != cap) {
-                    bottomSheet.layoutParams.height = cap
-                    bottomSheet.requestLayout()
+            val sheet = sheetParent ?: return@setOnShowListener
+            val contentView = view
+            if (contentView != null) {
+                // The cap is re-applied on every layout of the content, not once at show time: the
+                // format rows arrive after the panel is on screen, and a sheet that was short when
+                // it opened grows past the screen the moment they do.
+                val capSheet = {
+                    val cap = (sheet.rootView.height * 0.94f).toInt()
+                    if (cap > 0 && contentView.height > cap) {
+                        if (sheet.layoutParams.height != cap) {
+                            sheet.layoutParams.height = cap
+                            sheet.requestLayout()
+                        }
+                    } else if (sheet.layoutParams.height != ViewGroup.LayoutParams.WRAP_CONTENT) {
+                        // and back to wrapping when the rows go away, so another link is not stuck
+                        // at the height the previous one needed
+                        sheet.layoutParams.height = ViewGroup.LayoutParams.WRAP_CONTENT
+                        sheet.requestLayout()
+                    }
                 }
+                sheet.post { capSheet() }
+                contentView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> capSheet() }
             }
 
             var lastRestoreAt = 0L
@@ -931,15 +946,6 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         (subtitle as? TextView)?.text = meta.ifBlank { item.url }
     }
 
-    /**
-     * A preference that changes what the face says was flipped somewhere else in the sheet - the
-     * remove-audio chip lives in the video group, one group away from the rows it changes.
-     */
-    fun onItemPreferencesChanged() {
-        if (!isAdded || view == null) return
-        runCatching { buildFace() }
-    }
-
     private fun buildFace() {
         val container = view?.findViewById<LinearLayout>(R.id.face_sections) ?: return
         val videoFragment = fragmentAdapter.fragments.getOrNull(DownloadGroupsHost.VIDEO) as? DownloadVideoFragment
@@ -978,7 +984,6 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             selectedId,
             loading = faceLoading || resultViewModel.updatingFormats.value,
             error = faceError,
-            removeAudio = videoItem?.videoPreferences?.removeAudio == true,
             onLoad = { faceError = null; faceLoading = true; initUpdateFormats(result); buildFace() }
         ) { chosen ->
             when {

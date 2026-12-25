@@ -259,7 +259,6 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
         val burnSubs = sharedPreferences.getBoolean("burn_subtitles", false)
         val recodeVideo = sharedPreferences.getBoolean("recode_video", false)
         val compatibilityMode = sharedPreferences.getBoolean("compatible_video", false)
-        val removeAudio = sharedPreferences.getBoolean("remove_audio", false)
         val alsoDownloadAudio = sharedPreferences.getBoolean("also_download_audio", false)
         val addChapters = sharedPreferences.getBoolean("add_chapters", false)
         val saveThumb = sharedPreferences.getBoolean("write_thumbnail", false)
@@ -316,7 +315,6 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
             recodeVideo = recodeVideo,
             compatibilityMode = compatibilityMode,
             embedThumbnail = videoEmbedThumb,
-            removeAudio = removeAudio,
             alsoDownloadAsAudio = alsoDownloadAudio
         )
 
@@ -460,7 +458,6 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
         val saveAutoSubs = sharedPreferences.getBoolean("write_auto_subtitles", false)
         val burnSubs = sharedPreferences.getBoolean("burn_subtitles", false)
         val recodeVideo = sharedPreferences.getBoolean("recode_video", false)
-        val removeAudio = sharedPreferences.getBoolean("remove_audio", false)
         val compatibilityMode = sharedPreferences.getBoolean("compatible_video", false)
         val alsoDownloadAudio = sharedPreferences.getBoolean("also_download_audio", false)
         val addChapters = sharedPreferences.getBoolean("add_chapters", false)
@@ -522,7 +519,6 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
             subsLanguages = subsLanguages,
             recodeVideo = recodeVideo,
             compatibilityMode = compatibilityMode,
-            removeAudio = removeAudio,
             alsoDownloadAsAudio = alsoDownloadAudio)
         var path = defaultPath
         historyItem.downloadPath.first().apply {

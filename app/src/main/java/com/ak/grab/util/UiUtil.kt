@@ -1356,7 +1356,6 @@ object UiUtil {
         saveAutoSubtitlesClicked: (Boolean) -> Unit,
         burnSubtitlesClicked: (Boolean) -> Unit,
         subtitleLanguagesSet: (String) -> Unit,
-        removeAudioClicked: (Boolean) -> Unit,
         recodeVideoClicked: (Boolean) -> Unit,
         compatibilityModeClicked: (Boolean) -> Unit,
         alsoDownloadAsAudioClicked: (Boolean) -> Unit,
@@ -1593,21 +1592,12 @@ object UiUtil {
         if (items.size == 1){
             val adjustAudio = view.findViewById<Chip>(R.id.adjust_audio)
             fun calculateAdjustAudioChanges() {
-                val count = listOf(items.first().videoPreferences.removeAudio, items.first().videoPreferences.alsoDownloadAsAudio)
+                val count = listOf(items.first().videoPreferences.alsoDownloadAsAudio)
                 adjustAudio.createBadge(context, count.filter { it }.size)
             }
             calculateAdjustAudioChanges()
             adjustAudio.setOnClickListener {
                 val adjustAudioView = context.layoutInflater.inflate(R.layout.audio_download_preferences_dialog, null)
-                adjustAudioView.findViewById<MaterialSwitch>(R.id.remove_audio).apply {
-                    isChecked = items.first().videoPreferences.removeAudio
-                    setOnCheckedChangeListener { _, b ->
-                        removeAudioClicked(b)
-                        items.first().videoPreferences.removeAudio = b
-                        calculateAdjustAudioChanges()
-                    }
-                }
-
                 adjustAudioView.findViewById<MaterialSwitch>(R.id.also_download_audio).apply {
                     isChecked = items.first().videoPreferences.alsoDownloadAsAudio
                     setOnCheckedChangeListener { _, b ->
@@ -1629,13 +1619,6 @@ object UiUtil {
         }else{
             val adjustAudio = view.findViewById<Chip>(R.id.adjust_audio)
             adjustAudio.isVisible = false
-            val removeAudio = view.findViewById<Chip>(R.id.remove_audio)
-            removeAudio.isVisible = true
-            removeAudio.isChecked = items.all { it.videoPreferences.removeAudio }
-            removeAudio.setOnCheckedChangeListener { _, _ ->
-                removeAudioClicked(removeAudio.isChecked)
-            }
-            removeAudio.isEnabled = !items.any { it.container == "gif" }
         }
 
         val recodeVideo = view.findViewById<Chip>(R.id.recode_video)

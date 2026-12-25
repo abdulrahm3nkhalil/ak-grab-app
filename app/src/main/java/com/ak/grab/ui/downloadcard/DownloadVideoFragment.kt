@@ -103,15 +103,6 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
 
 
     @SuppressLint("SetTextI18n")
-    /**
-     * The face carries a note under the VIDEO heading while remove-audio is on, because a VIDEO
-     * tile then asks for the video stream alone and the file lands silent. The chip that turns it
-     * on lives here, so this is where the face is told to say so.
-     */
-    private fun refreshFace() {
-        (parentFragment as? DownloadBottomSheetDialog)?.onItemPreferencesChanged()
-    }
-
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         lifecycleScope.launch {
@@ -287,7 +278,7 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
                             downloadItem.videoPreferences.audioFormatIDs.addAll(it)
                         }
                         val filesize = UiUtil.populateFormatCard(requireContext(), formatCard, downloadItem.format,
-                            if(downloadItem.videoPreferences.removeAudio) listOf() else formatTuple.audioFormats,
+                            formatTuple.audioFormats,
                             showSize = downloadItem.downloadSections.isEmpty()
                         )
                         formatViewModel.checkFreeSpace(filesize, downloadItem.downloadPath)
@@ -312,7 +303,7 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
                         downloadItem.format = preferredFormat
                         downloadItem.allFormats = formats
                         val filesize = UiUtil.populateFormatCard(requireContext(), formatCard, preferredFormat,
-                            if(downloadItem.videoPreferences.removeAudio) listOf() else formats.filter { preferredAudioFormats.contains(it.format_id) },
+                            formats.filter { preferredAudioFormats.contains(it.format_id) },
                             showSize = downloadItem.downloadSections.isEmpty()
                         )
                         formatViewModel.checkFreeSpace(filesize, downloadItem.downloadPath)
@@ -354,15 +345,11 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
                         if (containers[index] == getString(R.string.defaultValue)) downloadItem.container = ""
                         if (containers[index] == "gif") {
                             view.findViewById<Chip>(R.id.adjust_audio).isEnabled = false
-                            downloadItem.videoPreferences.removeAudio = true
                             view.findViewById<Chip>(R.id.recode_video).isEnabled = false
                             downloadItem.videoPreferences.recodeVideo = true
                             view.findViewById<Chip>(R.id.recode_video)?.createBadge(requireContext(), 1)
-                            refreshFace()
                         }else {
                             view.findViewById<Chip>(R.id.adjust_audio).isEnabled = true
-                            downloadItem.videoPreferences.removeAudio = false
-                            refreshFace()
                             view.findViewById<Chip>(R.id.recode_video).isEnabled = true
                             downloadItem.videoPreferences.recodeVideo = false
                             view.findViewById<Chip>(R.id.recode_video)?.createBadge(requireContext(), 0)
@@ -437,8 +424,7 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
                                     requireContext(),
                                     formatCard,
                                     downloadItem.format,
-                                    if(downloadItem.videoPreferences.removeAudio) listOf()
-                                    else downloadItem.allFormats.filter { f -> downloadItem.videoPreferences.audioFormatIDs.contains(f.format_id) },
+                                    downloadItem.allFormats.filter { f -> downloadItem.videoPreferences.audioFormatIDs.contains(f.format_id) },
                                     showSize = downloadItem.downloadSections.isEmpty()
                                 )
                                 formatViewModel.checkFreeSpace(filesize, downloadItem.downloadPath)
@@ -506,18 +492,6 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
                             },
                             subtitleLanguagesSet = {
                                 downloadItem.videoPreferences.subsLanguages = it
-                            },
-                            removeAudioClicked = {
-                                downloadItem.videoPreferences.removeAudio = it
-                                refreshFace()
-                                val filesize = UiUtil.populateFormatCard(
-                                    requireContext(),
-                                    formatCard,
-                                    downloadItem.format,
-                                    if (it) listOf() else downloadItem.allFormats.filter { downloadItem.videoPreferences.audioFormatIDs.contains(it.format_id) },
-                                    showSize = downloadItem.downloadSections.isEmpty()
-                                )
-                                formatViewModel.checkFreeSpace(filesize, downloadItem.downloadPath)
                             },
                             recodeVideoClicked = {
                                 downloadItem.videoPreferences.recodeVideo = it
@@ -626,7 +600,7 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
         downloadItem.videoPreferences.audioFormatIDs.addAll(arrayListOf(format.format_id))
         val formatCard = requireView().findViewById<MaterialCardView>(R.id.format_card_constraintLayout)
         val filesize = UiUtil.populateFormatCard(requireContext(), formatCard, downloadItem.format,
-            if(downloadItem.videoPreferences.removeAudio) listOf() else listOf(format),
+            listOf(format),
             showSize = downloadItem.downloadSections.isEmpty()
         )
         formatViewModel.checkFreeSpace(filesize, downloadItem.downloadPath)

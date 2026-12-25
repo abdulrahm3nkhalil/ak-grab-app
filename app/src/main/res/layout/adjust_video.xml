@@ -79,21 +79,6 @@
 
 
             <com.google.android.material.chip.Chip
-                android:id="@+id/remove_audio"
-                style="@style/Widget.Material3.Chip.Filter.Elevated"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:minWidth="30dp"
-                android:text="@string/remove_audio"
-                android:visibility="gone"
-                app:cornerRadius="10dp"
-                android:outlineProvider="none"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
-
-            <com.google.android.material.chip.Chip
                 android:id="@+id/adjust_audio"
                 style="@style/Widget.Material3.Chip.Assist.Elevated"
                 android:layout_width="wrap_content"

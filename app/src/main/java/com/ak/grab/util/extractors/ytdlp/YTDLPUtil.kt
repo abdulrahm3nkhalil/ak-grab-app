@@ -1459,7 +1459,10 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
                     cont = outputContainer
 
                     val cantRecode = listOf("avi")
-                    if (downloadItem.videoPreferences.recodeVideo && !cantRecode.contains(cont)) {
+                    // A gif is a recode, not a container to merge into, so it is asked for here
+                    // rather than left to the flag the container dropdown happens to set: a "gif"
+                    // download without this stays an mp4 under a .gif name.
+                    if ((downloadItem.videoPreferences.recodeVideo || cont.equals("gif", true)) && !cantRecode.contains(cont)) {
                         request.addOption("--recode-video", outputContainer.lowercase())
                     }else if (!downloadItem.videoPreferences.compatibilityMode){
                         request.addOption("--merge-output-format", outputContainer.lowercase())
@@ -1497,7 +1500,11 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
                 val preferDRCAudio = sharedPreferences.getBoolean("prefer_drc_audio", false)
                 val usingWorstAudio = downloadItem.videoPreferences.audioFormatIDs.any { it == "wa" }
 
-                if (downloadItem.videoPreferences.removeAudio) audioF = ""
+                // A gif is the only request for a file with no sound now that remove-audio is
+                // gone: the container has no audio track to carry, so the video stream is asked
+                // for on its own. Every other container always asks for audio.
+                val silentContainer = downloadItem.container.equals("gif", true)
+                if (silentContainer) audioF = ""
 
                 var abrSort = ""
                 if(audioF.contains("kbps_ytdlnisgeneric")){
@@ -1572,7 +1579,7 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
                         .filter { it.isNotBlank() }
                         .ifEmpty {
                             val list = mutableListOf<String>()
-                            if (preferredAudioLanguage.isNotEmpty() && !downloadItem.videoPreferences.removeAudio) list.add("ba[language^=$preferredAudioLanguage]")
+                            if (preferredAudioLanguage.isNotEmpty() && !silentContainer) list.add("ba[language^=$preferredAudioLanguage]")
                             if (preferDRCAudio) list.add("ba[format_id$=-drc]")
                             list
                         }.apply {
@@ -1596,8 +1603,9 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
                         preferredAudioFormatIDs.filter { it.isNotBlank() }.forEach { a ->
                             f.append("$v+$a/")
                         }
-                        //build format with just videoformatid and audio if remove audio is not checked
-                        if (!downloadItem.videoPreferences.removeAudio){
+                        // every container except gif carries sound, so the audio candidates are
+                        // always offered
+                        if (!silentContainer){
                             //build format with audio with preferred language
                             if (preferredAudioLanguage.isNotBlank()){
                                 val al = if (v == "wv"){
@@ -1710,13 +1718,6 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
                             copyStream = "$setting -vf crop=($w/$refW)*iw:($h/$refH)*ih:($x/$refW)*iw:($y/$refH)*ih"
                         }
                     }
-                }
-
-                if (downloadItem.videoPreferences.removeAudio && outputContainer != "gif") {
-                    if (copyStream.isBlank()) {
-                        copyStream = "-c copy"
-                    }
-                    copyStream = "$copyStream -an"
                 }
 
                 if (copyStream.isNotBlank()) {

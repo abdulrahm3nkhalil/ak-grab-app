@@ -274,38 +274,39 @@ there the word is true: that path downloads the audio stream alone.
 
 The one path where a VIDEO tile really does land silent, and why the label is still right:
 
-- `VideoPreferences.removeAudio` is user-reachable three ways: Settings -> Processing -> "Remove
-  audio" (`processing_preferences.xml`, key `remove_audio`, read at `DownloadViewModel` when an item
-  is created), the per-download "Remove audio" chip in the adjust sheet (`adjust_video.xml`), and
-  choosing the `gif` container, which sets it on by itself (`DownloadVideoFragment`).
-- With it on, the VIDEO group still offers the same tiles - nothing filters them out - and the
-  request becomes `<video>/bv/b` (`YTDLPUtil`, the `audioF.isBlank()` branch), which downloads no
-  audio at all. The file has no sound.
-- Nothing on screen says so. The chip's own label is the only signal, and it is one sheet away from
-  the tiles. The unused string `no_audio` ("Video with no audio") exists in every locale and is
-  referenced by no code and no layout - it is not wired to anything.
+- A gif has no audio track to carry, so a gif download is the one silent file the app produces. It
+  is asked for by the container, explicitly, and it is the only thing that asks for it: see "Video
+  always has sound, and a gif is the only silent download" below. With remove-audio gone there is no
+  flag left that makes a VIDEO tile land silent, so the heading's claim is true for every tile under
+  it.
 
-So the honest state is: the label is right for the default, and remove-audio is a warning gap, not a
-naming problem. A warning there is a UI addition the render does not have, so it is left for the
-user to decide rather than added silently.
+## Video always has sound, and a gif is the only silent download (decided)
 
-## The VIDEO heading says so when remove-audio is on (chosen, not specified)
+His decision, and it replaces the warning line that was the previous plan: there is no setting, chip
+or path that removes audio from a video download. A permanent switch that silently makes every later
+download silent is a trap - the person who turned it on months ago is not thinking about it when
+they tap a tile - and a gif, which has no audio by nature, is the honest way to ask for a silent
+file.
 
-The heading reads VIDEO because its tiles carry sound. That is true by default and false the moment
-`removeAudio` is on: the tile then asks the engine for `<video>/bv/b`, which is the video stream
-alone, and the file lands silent with nothing on the screen saying so. A heading cannot fix that,
-because the tiles are the same tiles either way. A line under the heading does.
+What was removed, worked out rather than deleted blindly:
 
-- It is drawn only while the flag is on, in the section it applies to: `DownloadFace.note` under the
-  VIDEO header, the existing `no_audio` string ("Video with no audio") in `ak_dim` at 10sp. That
-  string was in every locale and wired to nothing before this.
-- The flag reaches the face from the item itself (`videoItem.videoPreferences.removeAudio`), not from
-  a copy, so the line cannot outlive the flag.
-- Three ways to reach the flag, all of them user-reachable: Settings -> Processing -> "Remove audio"
-  (`processing_preferences.xml`, key `remove_audio`); the per-download "Remove audio" chip in the
-  adjust sheet; and choosing the `gif` container, which sets it on by itself. The chip and the
-  container both sit one group away from the rows they change, so both now tell the sheet to redraw
-  the face (`DownloadBottomSheetDialog.onItemPreferencesChanged`).
-- Proof: `scripts/emulator-smoke.sh` writes the preference, reopens the panel on the multi-format
-  HLS link, photographs it as `16-share-panel-remove-audio.png`, and fails if the line is missing -
-  and fails if it appears on the frame taken with the flag off.
+- the global preference (`processing_preferences.xml`, key `remove_audio`), the per-download chip in
+  the adjust sheet, the switch in the audio dialog, and the field itself (`VideoPreferences`); it was
+  persisted as Gson JSON, so dropping it needs no database migration and old rows ignore the key;
+- every reader of the flag: the format expression, the format card's size line, the two size
+  summaries, and the gif container that used to set it as a side effect;
+- `no_audio` ("Video with no audio") stays only because the crop and cut players use it as the
+  content description of their mute button; nothing else refers to it.
+
+What replaced it, so the behaviour does not depend on a flag that no longer exists:
+
+- the format expression asks for video with audio in every container except gif, with no blank-audio
+  branch left to reach: `$videoF+ba/` and its preferred-language and DRC variants;
+- gif is its own path: the container asks for the video stream alone (`$videoF/bv/b`) and adds
+  `--recode-video gif` by itself, instead of relying on the flag the container dropdown happens to
+  set - without that, a "gif" download stayed an mp4 under a .gif name.
+
+Proof, in `scripts/emulator-smoke.sh`, because no frame can show a stream: the same link is
+downloaded twice, once in the default container and once as a gif, the files are pulled, and
+`ffprobe` is required to find an audio stream in the first and none in the second. The settings
+screen is photographed too, and the run fails if "Remove audio" is on it.

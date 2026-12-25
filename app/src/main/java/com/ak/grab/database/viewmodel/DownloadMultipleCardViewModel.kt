@@ -50,7 +50,8 @@ class DownloadMultipleCardViewModel(application: Application) : AndroidViewModel
                 if (item.type == DownloadType.video) {
                     if (item.format.filesize <= 5L) 0L
                     else {
-                        val audioSize = if (item.videoPreferences.removeAudio) 0L
+                        // a gif is the only download with no audio stream in it
+                        val audioSize = if (item.container.equals("gif", true)) 0L
                         else {
                             item.allFormats
                                 .filter { f -> item.videoPreferences.audioFormatIDs.contains(f.format_id) }

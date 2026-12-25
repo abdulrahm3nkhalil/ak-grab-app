@@ -189,7 +189,7 @@ class ConfigureMultipleDownloadsAdapter(onItemClickListener: OnItemClickListener
                 FileUtil.convertFileSize(0)
             }else{
                 val preferredAudioFormatIDs = item.videoPreferences.audioFormatIDs
-                val audioFilesize = if (item.videoPreferences.removeAudio) {
+                val audioFilesize = if (item.container.equals("gif", true)) {
                     0
                 }else{
                     item.allFormats
