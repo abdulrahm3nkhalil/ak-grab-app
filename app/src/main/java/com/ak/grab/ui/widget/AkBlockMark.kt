@@ -2,7 +2,8 @@ package com.ak.grab.ui.widget
 
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.Paint
+import android.graphics.drawable.Drawable
+import android.graphics.Path
 import android.util.AttributeSet
 import android.view.View
 import androidx.core.content.ContextCompat
@@ -31,8 +32,8 @@ class AkBlockMark @JvmOverloads constructor(
         const val ROWS = AkMarkGrid.ROWS
     }
 
-    private val paint = Paint().apply { isAntiAlias = false }
-    private val tint = ContextCompat.getColor(context, R.color.ak_ink)
+    private val mark: Drawable? by lazy { ContextCompat.getDrawable(context, R.drawable.ak_mark) }
+    private val revealed = Path()
     private var startedAt = 0L
     private var started = false
 
@@ -48,22 +49,31 @@ class AkBlockMark @JvmOverloads constructor(
         val perBlock = AkMotion.SCREEN.toFloat() / (COLUMNS * ROWS)
         val blockWidth = width.toFloat() / COLUMNS
         val blockHeight = height.toFloat() / ROWS
-        paint.color = tint
+        // The mark is drawn as itself, not as a silhouette of itself: ak_mark carries the yellow
+        // face and the orange shadow, and filling the revealed cells with one colour threw both
+        // away. The blocks are revealed by clipping to the cells that are due, so what appears is
+        // the real mark, block by block.
+        revealed.reset()
         var index = 0
         for (row in 0 until ROWS) {
             for (column in 0 until COLUMNS) {
                 if (inked[row][column] && elapsed >= index * perBlock) {
-                    canvas.drawRect(
+                    revealed.addRect(
                         column * blockWidth,
                         row * blockHeight,
                         (column + 1) * blockWidth + 0.5f,
                         (row + 1) * blockHeight + 0.5f,
-                        paint
+                        Path.Direction.CW
                     )
                 }
                 index++
             }
         }
+        val save = canvas.save()
+        canvas.clipPath(revealed)
+        mark.setBounds(0, 0, width, height)
+        mark.draw(canvas)
+        canvas.restoreToCount(save)
         if (elapsed < AkMotion.SCREEN) postInvalidateOnAnimation()
     }
 }

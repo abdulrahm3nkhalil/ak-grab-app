@@ -430,3 +430,18 @@ inside it and the percentage in the status bar. On the emulator the card measure
 So the notification item is blocked on the test device, not on the app. Both remaining pieces - the
 380dp card and the status-bar chip - need an Android 16 emulator to prove. The app already carries
 the API-36 progress path (`Notification.ProgressStyle`, promoted ongoing) behind that guard.
+
+## The welcome mark is drawn as itself, in its own two colours (measured against the render)
+
+`welcome_intro.png` draws the mark in the logo's own palette - a yellow face (#F5C518) with an
+orange shadow (#E8722C) - and the frame from the 439c684 run drew it **white**: `AkBlockMark` filled
+each revealed cell with one colour (`ak_ink`), which is a silhouette of the mark, not the mark. The
+build is now a clip: the cells that are due form a path, and `ak_mark` itself is drawn through it,
+so the block-by-block reveal keeps the yellow and the orange. `AkMarkGrid` still decides which cells
+carry ink, so the shape is unchanged.
+
+One difference this pass cannot settle by itself: the intro render shows **three** page dots and the
+app has **four** pages (intro, permissions, share, updates), each built and styled. The updates page
+is real - switches for app and engine updates, the release-channel picker - so it is not a leftover
+to delete. Either the render predates that page or the design dropped it; that is a product decision,
+not a measurement.
