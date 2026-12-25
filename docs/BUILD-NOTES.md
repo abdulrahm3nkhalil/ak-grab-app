@@ -461,3 +461,14 @@ was removed, only a page that the design does not have.
 
 The smoke run now records each onboarding page by its own title and fails unless it sees exactly
 "Welcome to AK Grab", "A few things first", "Share it to AK Grab" in that order.
+
+## 200% text is checked by whether it still fits, not by whether it scales
+
+The accessibility item is proved at the end of the smoke run: `font_scale 2.0`, the app restarted,
+the library photographed and dumped, and every label in the dump required to be inside the screen
+with a box of its own (`scripts/assert_large_text.py`). The panel is photographed and dumped too,
+but its check is a note rather than a failure, because the panel's button is the parked defect and a
+second run should not go red on the same known thing.
+
+The font scale is put back to 1.0 and the app force-stopped afterwards, so nothing later in the run
+inherits the doubled type.

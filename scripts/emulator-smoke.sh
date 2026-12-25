@@ -1143,6 +1143,36 @@ fi
 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
 
+echo "== 200% text: the same screens, at twice the type size"
+# The accessibility item is not "does it scale" but "does it still fit", so the app is restarted at
+# font_scale 2.0 and the two screens a person actually reads - the library and the panel - are
+# photographed and dumped. A label that runs off the screen or has no box fails the run.
+adb shell settings put system font_scale 2.0 >/dev/null 2>&1 || true
+adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+sleep 3
+adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
+sleep 8
+adb shell input tap "$(( W * 50 / 100 ))" "$(( H - 60 ))" >/dev/null 2>&1 || true
+sleep 4
+shot 18-large-text-library
+dump ui-large-text-library
+python3 scripts/assert_large_text.py "$OUT/ui-large-text-library.xml" "$W" "$H" \
+  && echo "   every label on the library fits at 200% text" \
+  || fail "a label does not fit at 200% text (emulator-out/ui-large-text-library.xml, 18-large-text-library.png)"
+if open_panel_for "$QUEUE_URL" "big_buck_bunny" "large-text"; then
+  shot 18b-large-text-panel
+  dump ui-large-text-panel
+  # the panel's own button is parked (BUILD-NOTES), so this pass records the panel rather than
+  # failing on the same known defect twice
+  python3 scripts/assert_large_text.py "$OUT/ui-large-text-panel.xml" "$W" "$H" --allow-bottom-scroll \
+    && echo "   every label on the panel fits at 200% text" \
+    || note "a panel label does not fit at 200% text (emulator-out/ui-large-text-panel.xml)"
+else
+  note "the panel did not open at 200% text, so only the library was checked"
+fi
+adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
+adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+
 if [ "$FAILURES" -ne 0 ]; then
   echo "SMOKE: $FAILURES assertion(s) failed"
   exit 1
