@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The notification card, measured off the design renders at 2px per dp:
+     card 380 x 74dp; ring box 48dp whose circle is 44dp across, its left edge 15.5dp in;
+     the text column starts 74.5dp in; the label's cap top is 16dp down, the title's 30.5dp,
+     the detail's 49dp; the right-hand number ends 20dp in from the card's right edge.
+
+     The card's own fill and corner radius are not ours to set: the shade draws the row, and this
+     layout is what goes inside it. Everything inside the row is here. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="74dp"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:paddingStart="13.5dp"
+    android:paddingEnd="20dp"
+    android:baselineAligned="false">
+
+    <ImageView
+        android:id="@+id/notif_ring"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:scaleType="fitCenter"
+        android:contentDescription="@null" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:layout_marginStart="13dp"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/notif_label"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:includeFontPadding="false"
+            android:fontFamily="sans-serif"
+            android:letterSpacing="0.11"
+            android:maxLines="1"
+            android:textColor="@color/ak_dim"
+            android:textSize="10sp" />
+
+        <TextView
+            android:id="@+id/notif_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2.5dp"
+            android:includeFontPadding="false"
+            android:fontFamily="sans-serif"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ak_ink"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/notif_detail"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3.5dp"
+            android:includeFontPadding="false"
+            android:fontFamily="sans-serif"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/ak_dim"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/notif_right"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:includeFontPadding="false"
+        android:fontFamily="@font/ak_pixel"
+        android:gravity="center_vertical"
+        android:maxLines="1"
+        android:textColor="@color/ak_yellow"
+        android:textSize="14sp" />
+</LinearLayout>

@@ -746,4 +746,12 @@
     <string name="ak_group_auto_best">AUTO &#183; BEST</string>
     <string name="ak_more_options">More options</string>
     <string name="ak_more_options_summary">Subtitles &#183; SponsorBlock &#183; cut &#183; filename &#183; folder</string>
+
+    <!-- The notification card: the words that sit beside the ring -->
+    <string name="notification_preparing_title">Getting ready</string>
+    <string name="notification_preparing_detail">Reading the link and picking a format</string>
+    <string name="notification_of">%1$s of %2$s</string>
+    <string name="notification_speed">%1$s/s</string>
+    <string name="notification_percent">%1$d%%</string>
+    <string name="notification_dots">···</string>
 </resources>

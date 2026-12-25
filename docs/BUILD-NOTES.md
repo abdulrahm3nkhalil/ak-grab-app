@@ -75,3 +75,44 @@ icon it supplies with its notification, and drawing text there would need a syst
 So the chip is left out on purpose. What the user actually reads is the notification itself: its
 small icon in the status bar, and the arc plus the percentage in the shade. That is the honest
 equivalent of the render's chip, and it is where the number lives.
+
+## The notification card, measured off the renders
+
+The three notification renders are one card in three states: preparing, downloading, done. The card
+is a RemoteViews, because the shade draws the row and the only way to put the ring, the app's name,
+the title, one line of numbers and the percentage on it is to hand the shade a layout.
+
+Measured off the renders at 2px per dp (824 x 336 px canvas, card from x=16dp to x=396dp):
+
+| what | render | where it comes from |
+| --- | --- | --- |
+| card | 380 x 74dp, corner 22dp, fill #1A2033 | the shade draws this, not the app |
+| ring | 44dp outer, stroke 4dp, centred 37.5dp from the card's left edge, 37dp from its top | `NotificationCardArt` |
+| ring, done | 46dp outer, stroke 7dp | `NotificationCardArt` |
+| plate behind the mark | 22dp square, corner 7dp, fill #0B0E17 (`ak_bg`) | `NotificationCardArt` |
+| AK mark | 18 x 13dp, the shipped `ak_mark` lettering | `NotificationCardArt` |
+| check badge | 14.5dp across, centred 23.3dp from the ring's centre on the 45 degree line | `NotificationCardArt` |
+| label | cap top 16dp down, 10sp, `ak_dim`, letterSpacing 0.11 | `notification_download_card.xml` |
+| title | cap top 30.5dp down, 13sp, `ak_ink` | same |
+| detail | cap top 49dp down, 11sp, `ak_dim` | same |
+| percentage | digits 10.5dp tall, right edge 20dp in from the card's right edge, pixel face, `ak_yellow` | same |
+
+The arc is drawn from the number the worker reported: preparing 100 degrees (there is no percentage
+yet), downloading `percent * 3.6` degrees clockwise from the top, done a closed circle. The number
+on the right is printed from the same value, so the two cannot disagree. There is no animation on
+the card: a RemoteViews has no thread of its own, and the update rate is whatever
+`shouldUpdateNotification` already allows.
+
+### Chosen, not specified
+
+- The card's fill colour and corner radius are the shade's, not the app's. The render's #1A2033 at
+  22dp is what the mock drew; a custom content view supplies what goes inside the row, and the row
+  itself is drawn by the system. The interior is matched to the render; the row's own paint is not
+  ours to set.
+- Preparing shows a fixed 100 degree slice and three dots. There is no percentage to draw, and
+  stepping an arc on a RemoteViews would be a free-running animation with nothing behind it.
+- The finished notification no longer prints the downloaded file's path as text: the render's card
+  has the title and "Saved to ...", and the Open and Share actions still sit under it.
+- The detail line's numbers are the engine's own: the total and the speed are read off its progress
+  line and the downloaded size is the percentage applied to that total, so "12.4 MB of 29.6 MB"
+  matches the arc's 42%. `MiB` is shown as `MB`, the unit the render uses.

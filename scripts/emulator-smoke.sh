@@ -496,6 +496,17 @@ else
   note "could not find the DOWNLOAD button on the panel"
 fi
 
+echo "== the notification card, while the 30MB download is still running"
+# The card is drawn by the shade, not by the app, so it can only be photographed from the shade.
+# The 30MB file above is still going: the arc and the percentage have to be a real mid-download
+# number, not a finished 100.
+adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
+sleep 3
+shot 12-notif-downloading
+dump ui-notif-downloading
+adb shell cmd statusbar collapse >/dev/null 2>&1 || true
+sleep 1
+
 echo "== a VIDEO row whose source keeps audio in a separate stream, and the file that lands"
 # The direct MP4 above has no audio track, so it can never show whether a merge happened. This is
 # an HLS master whose renditions declare audio as a separate stream group, which is the case that
@@ -601,6 +612,13 @@ if [ -s "$OUT/logcat-download.txt" ]; then
     echo "NOTE: worker: $line"
   done
 fi
+
+echo "== the notification card, after a download has finished"
+adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
+sleep 3
+shot 13-notif-done
+dump ui-notif-done
+adb shell cmd statusbar collapse >/dev/null 2>&1 || true
 
 echo "== launcher: how the system actually draws the icon, not how the asset looks"
 adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1

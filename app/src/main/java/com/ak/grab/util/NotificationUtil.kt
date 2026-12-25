@@ -16,6 +16,8 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.text.TextUtils
+import android.view.View
+import android.widget.RemoteViews
 import androidx.annotation.RequiresPermission
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -31,6 +33,7 @@ import com.ak.grab.receiver.PauseDownloadNotificationReceiver
 import com.ak.grab.receiver.ResumeActivity
 import com.ak.grab.util.Extensions.toBitmap
 import java.io.File
+import java.util.Locale
 import kotlin.random.Random
 
 
@@ -70,6 +73,75 @@ class NotificationUtil(var context: Context) {
         layer.setBounds(0, 0, size, size)
         layer.draw(canvas)
         return bitmap
+    }
+
+    private val progressSizeRegex = Regex("""([\d.]+)\s*([KMGT]?i?B)\s+of\s+([\d.]+)\s*([KMGT]?i?B)""")
+    private val progressSpeedRegex = Regex("""at\s+([\d.]+)\s*([KMGT]?i?B)/s""")
+
+    /**
+     * The line under the title, in the render's form: "12.4 MB of 29.6 MB - 3.1 MB/s".
+     *
+     * The numbers come off the engine's own progress line, and the downloaded size is the reported
+     * percentage applied to the reported total, so this line and the arc beside it are the same
+     * number and cannot drift apart. When the line carries no sizes yet (the engine is still
+     * working out the format) the engine's own words are shown instead of a made-up number.
+     */
+    private fun progressDetail(line: String, progress: Int, queue: Int): String {
+        val parts = mutableListOf<String>()
+        if (queue > 1) parts += "${queue - 1} ${resources.getString(R.string.items_left)}"
+        val size = progressSizeRegex.find(line)
+        val total = size?.groupValues?.get(3)?.toDoubleOrNull()
+        if (size != null && total != null) {
+            val unit = size.groupValues[4].replace("i", "")
+            val downloaded = total * progress.coerceIn(0, 100) / 100.0
+            parts += resources.getString(
+                R.string.notification_of,
+                String.format(Locale.US, "%.1f %s", downloaded, unit),
+                String.format(Locale.US, "%.1f %s", total, unit)
+            )
+            progressSpeedRegex.find(line)?.let { speed ->
+                val unitSpeed = speed.groupValues[2].replace("i", "")
+                val value = speed.groupValues[1].toDoubleOrNull()
+                parts += resources.getString(
+                    R.string.notification_speed,
+                    if (value != null) String.format(Locale.US, "%.1f %s", value, unitSpeed)
+                    else "${speed.groupValues[1]} $unitSpeed"
+                )
+            }
+        } else {
+            parts += line.replace(bracketRegex, "").trim()
+        }
+        return parts.joinToString(" \u00b7 ")
+    }
+
+    /**
+     * The card the shade draws: ring on the left, the app's name, the item, one line of numbers,
+     * and the percentage on the right. Everything on it is filled from one progress value.
+     */
+    private fun downloadCard(
+        title: String?,
+        detail: String,
+        right: String?,
+        ring: android.graphics.Bitmap
+    ): RemoteViews {
+        val views = RemoteViews(context.packageName, R.layout.notification_download_card)
+        views.setImageViewBitmap(R.id.notif_ring, ring)
+        views.setTextViewText(
+            R.id.notif_label,
+            resources.getString(R.string.app_name).uppercase(Locale.getDefault())
+        )
+        views.setTextViewText(
+            R.id.notif_title,
+            title.orEmpty().ifBlank { resources.getString(R.string.app_name) }
+        )
+        views.setTextViewText(R.id.notif_detail, detail)
+        if (right == null) {
+            views.setViewVisibility(R.id.notif_right, View.GONE)
+        } else {
+            views.setViewVisibility(R.id.notif_right, View.VISIBLE)
+            views.setTextViewText(R.id.notif_right, right)
+        }
+        return views
     }
 
     private val akSmallIcon = R.drawable.ic_stat_ak
@@ -293,10 +365,17 @@ class NotificationUtil(var context: Context) {
         }
         val destination = FileUtil.displayDestination(context, destinationType)
         contentText.append("\n").append(res.getString(R.string.download_saved_to, destination))
+        val finishedViews = downloadCard(
+            title = title,
+            detail = res.getString(R.string.download_saved_to, destination),
+            right = null,
+            ring = NotificationCardArt.done(context)
+        )
         notificationBuilder
             .setContentTitle("${res.getString(R.string.downloaded)} $title")
             .setSmallIcon(akSmallIcon)
-            .setLargeIcon(akRingIcon(100))
+            .setCustomContentView(finishedViews)
+            .setCustomBigContentView(finishedViews)
             .setGroup(DOWNLOAD_FINISHED_NOTIFICATION_ID.toString())
             .setContentText(title)
             .setPriority(NotificationCompat.PRIORITY_MAX)
@@ -357,7 +436,6 @@ class NotificationUtil(var context: Context) {
                 notificationBuilder.addAction(0, res.getString(R.string.share), shareNotificationPendingIntent)
             }catch (_: Exception){}
         }
-        notificationBuilder.setStyle(NotificationCompat.BigTextStyle().bigText(contentText.toString().trimIndent()))
         notificationManager.notify(DOWNLOAD_FINISHED_NOTIFICATION_ID + id.toInt(), notificationBuilder.build())
 
         if (
@@ -589,12 +667,27 @@ class NotificationUtil(var context: Context) {
                 notificationManager.notify(id, builder.build())
             } else {
                 val notificationBuilder = getBuilder(channel)
-                // the ring is drawn from the real percentage; when the engine has not reported one
-                // yet the notification shows the indeterminate state and nothing else
-                notificationBuilder.setLargeIcon(akRingIcon(progress))
-                    .setProgress(100, progress, progress <= 0 || progress >= 100)
-                    .setContentTitle(title)
-                    .setStyle(NotificationCompat.BigTextStyle().bigText(contentText))
+                // One card, two states. Before the engine reports a percentage there is no number
+                // to show, so the ring shows a fixed slice and the right-hand side shows dots; from
+                // the first real percentage the ring and the number are both drawn from it.
+                val views = if (progress <= 0) {
+                    downloadCard(
+                        title = resources.getString(R.string.notification_preparing_title),
+                        detail = resources.getString(R.string.notification_preparing_detail),
+                        right = resources.getString(R.string.notification_dots),
+                        ring = NotificationCardArt.preparing(context)
+                    )
+                } else {
+                    downloadCard(
+                        title = title,
+                        detail = progressDetail(desc, progress, queue),
+                        right = resources.getString(R.string.notification_percent, progress),
+                        ring = NotificationCardArt.progress(context, progress)
+                    )
+                }
+                notificationBuilder.setContentTitle(title)
+                    .setCustomContentView(views)
+                    .setCustomBigContentView(views)
                     .setGroup(DOWNLOAD_RUNNING_NOTIFICATION_ID.toString())
                     .clearActions()
                     .addAction(0, resources.getString(R.string.pause), pauseNotificationPendingIntent)
@@ -629,9 +722,24 @@ class NotificationUtil(var context: Context) {
         )
 
         try {
-            notificationBuilder.setProgress(100, progress, progress == 0)
-                .setContentTitle(title)
-                .setStyle(NotificationCompat.BigTextStyle().bigText(contentText))
+            val views = if (progress <= 0) {
+                downloadCard(
+                    title = title,
+                    detail = resources.getString(R.string.notification_preparing_detail),
+                    right = resources.getString(R.string.notification_dots),
+                    ring = NotificationCardArt.preparing(context)
+                )
+            } else {
+                downloadCard(
+                    title = title,
+                    detail = progressDetail(desc, progress, 0),
+                    right = resources.getString(R.string.notification_percent, progress),
+                    ring = NotificationCardArt.progress(context, progress)
+                )
+            }
+            notificationBuilder.setContentTitle(title)
+                .setCustomContentView(views)
+                .setCustomBigContentView(views)
                 .setGroup(DOWNLOAD_TERMINAL_RUNNING_NOTIFICATION_ID.toString())
                 .clearActions()
                 .addAction(0, resources.getString(R.string.cancel), cancelNotificationPendingIntent)
