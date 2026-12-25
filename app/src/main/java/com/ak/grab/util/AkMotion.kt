@@ -47,6 +47,15 @@ object AkMotion {
     /** The tab indicator sliding between tabs. */
     const val TAB = 150L
 
+    /**
+     * The tab underline travels in whole steps rather than gliding: four steps of [TAB_STEP_MS],
+     * 220ms in all. It is the same language as the stepped progress bars and the typed-in mark -
+     * the line moves to a place, then to the next place - and 220ms is long enough to be read as a
+     * deliberate move and short enough that a second tap never waits for it.
+     */
+    const val TAB_STEPS = 4
+    const val TAB_STEP_MS = 55L
+
     /** The library header shrinking to the logo alone as the list scrolls. */
     const val HEADER_SHRINK = 160L
 

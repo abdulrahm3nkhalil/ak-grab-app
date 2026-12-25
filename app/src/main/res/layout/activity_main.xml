@@ -57,7 +57,7 @@
         android:elevation="0dp"
         app:labelVisibilityMode="labeled"
         app:itemActiveIndicatorStyle="@style/AkNoTabIndicator"
-        app:itemIconTint="@color/nav_item_tint"
+        app:itemIconTint="@null"
         app:itemTextColor="@color/nav_item_tint"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"

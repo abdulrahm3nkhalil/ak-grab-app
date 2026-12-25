@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Library, selected: the blocks as glass.
+     Blocks drawn as glass: a body at high opacity, a thin band of light along the top of every block
+     and one of shadow along its bottom. The bands are a fifth of a cell on purpose - a third of a
+     cell left too little body on a one-cell stroke and the stroke read as a dotted line at 24dp.
+     The nav's icon tint is off, because a tint would flatten the three layers into one colour. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="12" android:viewportHeight="12">
+    <path android:pathData="M2,2h1v1h-1z M3,2h1v1h-1z M4,2h1v1h-1z M7,2h1v1h-1z M8,2h1v1h-1z M9,2h1v1h-1z M1,3h1v1h-1z M4,3h1v1h-1z M7,3h1v1h-1z M10,3h1v1h-1z M1,4h1v1h-1z M4,4h1v1h-1z M7,4h1v1h-1z M10,4h1v1h-1z M1,5h1v1h-1z M4,5h1v1h-1z M7,5h1v1h-1z M10,5h1v1h-1z M1,6h1v1h-1z M4,6h1v1h-1z M7,6h1v1h-1z M10,6h1v1h-1z M1,7h1v1h-1z M4,7h1v1h-1z M7,7h1v1h-1z M10,7h1v1h-1z M1,8h1v1h-1z M4,8h1v1h-1z M7,8h1v1h-1z M10,8h1v1h-1z M2,9h1v1h-1z M3,9h1v1h-1z M4,9h1v1h-1z M5,9h1v1h-1z M6,9h1v1h-1z M7,9h1v1h-1z M8,9h1v1h-1z M9,9h1v1h-1z" android:fillColor="#FFD23F" android:fillAlpha="0.97" />
+    <path android:pathData="M2,2h1v0.18h-1z M3,2h1v0.18h-1z M4,2h1v0.18h-1z M7,2h1v0.18h-1z M8,2h1v0.18h-1z M9,2h1v0.18h-1z M1,3h1v0.18h-1z M4,3h1v0.18h-1z M7,3h1v0.18h-1z M10,3h1v0.18h-1z M1,4h1v0.18h-1z M4,4h1v0.18h-1z M7,4h1v0.18h-1z M10,4h1v0.18h-1z M1,5h1v0.18h-1z M4,5h1v0.18h-1z M7,5h1v0.18h-1z M10,5h1v0.18h-1z M1,6h1v0.18h-1z M4,6h1v0.18h-1z M7,6h1v0.18h-1z M10,6h1v0.18h-1z M1,7h1v0.18h-1z M4,7h1v0.18h-1z M7,7h1v0.18h-1z M10,7h1v0.18h-1z M1,8h1v0.18h-1z M4,8h1v0.18h-1z M7,8h1v0.18h-1z M10,8h1v0.18h-1z M2,9h1v0.18h-1z M3,9h1v0.18h-1z M4,9h1v0.18h-1z M5,9h1v0.18h-1z M6,9h1v0.18h-1z M7,9h1v0.18h-1z M8,9h1v0.18h-1z M9,9h1v0.18h-1z" android:fillColor="#FFFFFF" android:fillAlpha="0.38" />
+    <path android:pathData="M2,2h1v0.18h-1z M3,2h1v0.18h-1z M4,2h1v0.18h-1z M7,2h1v0.18h-1z M8,2h1v0.18h-1z M9,2h1v0.18h-1z M1,3h1v0.18h-1z M4,3h1v0.18h-1z M7,3h1v0.18h-1z M10,3h1v0.18h-1z M1,4h1v0.18h-1z M4,4h1v0.18h-1z M7,4h1v0.18h-1z M10,4h1v0.18h-1z M1,5h1v0.18h-1z M4,5h1v0.18h-1z M7,5h1v0.18h-1z M10,5h1v0.18h-1z M1,6h1v0.18h-1z M4,6h1v0.18h-1z M7,6h1v0.18h-1z M10,6h1v0.18h-1z M1,7h1v0.18h-1z M4,7h1v0.18h-1z M7,7h1v0.18h-1z M10,7h1v0.18h-1z M1,8h1v0.18h-1z M4,8h1v0.18h-1z M7,8h1v0.18h-1z M10,8h1v0.18h-1z M2,9h1v0.18h-1z M3,9h1v0.18h-1z M4,9h1v0.18h-1z M5,9h1v0.18h-1z M6,9h1v0.18h-1z M7,9h1v0.18h-1z M8,9h1v0.18h-1z M9,9h1v0.18h-1z" android:fillColor="#000000" android:fillAlpha="0.34" />
+</vector>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- More in the nav: the glass glyph in its two states. The nav's icon tint is off,
+     because a tint would flatten the body, its highlight and its shadow into one flat colour. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_checked="true" android:drawable="@drawable/ic_nav_more_glass_on" />
+    <item android:drawable="@drawable/ic_nav_more_glass_off" />
+</selector>

@@ -578,3 +578,30 @@ only when someone asks for it.
 The smoke run proves it without a second build: it pulls the app's own preferences file, rewinds
 `last_seen_version_code` to 1, pushes it back and relaunches. It then requires the dialog on that
 launch and requires that the *next* launch does not show it again.
+
+## The nav glyphs are glass, and the bar is not (his pick)
+
+He picked the first drawing: dark page, dark bar, glass in the glyphs only. Each glyph is now three
+paths - a body at high opacity, a thin band of light along the top of every block, a band of shadow
+along its bottom - in two states, selected (yellow) and unselected (ink).
+
+The bands are a fifth of a cell, not a third: a third left too little body on a one-cell stroke and
+the stroke read as a dotted line at 24dp, which is the size he judges them at.
+
+The nav's icon tint is off (`app:itemIconTint="@null"`), because a tint flattens the three layers
+into one colour. The two states come from a selector per item instead, so the colour still changes
+with selection. The bar itself keeps its own dark colour - a translucent bar was drawn and shown, and
+the unselected labels and the thin parts of Home and More washed out against a bright page.
+
+**The switch is `AkNavStyle.GLASS`**, one constant in `ui/widget/AkNavStyle.kt`. False puts the plain
+block glyphs back and restores the tint, which is the whole change.
+
+## The tab underline travels in four steps (decided, 220ms)
+
+The yellow bar under the selected tab used to glide: one 150ms translation with a decelerate curve.
+It now moves in whole steps - four steps of 55ms, 220ms in all - which is the same language as the
+ten-step progress bars and the typed-in mark: the line moves to a place, then to the next place.
+
+Any travel in flight is cancelled before a new one starts, so a second tap mid-travel begins from
+where the line actually is rather than fighting the first animation. The thickness, the width and the
+yellow are untouched; the bar still lands 8dp above the bar's visible bottom.

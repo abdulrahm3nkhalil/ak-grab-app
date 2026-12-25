@@ -2,15 +2,15 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android" android:theme="@style/BaseTheme">
 
     <item android:title="@string/home"
-        android:icon="@drawable/ic_nav_home_pixel"
+        android:icon="@drawable/nav_home"
         android:id="@+id/homeFragment"/>
 
     <item android:title="@string/library"
-        android:icon="@drawable/ic_nav_library_pixel"
+        android:icon="@drawable/nav_library"
         android:id="@+id/historyFragment"/>
 
     <item android:title="@string/more"
-        android:icon="@drawable/ic_nav_more_pixel"
+        android:icon="@drawable/nav_more"
         android:id="@+id/moreFragment"/>
 
 </menu>

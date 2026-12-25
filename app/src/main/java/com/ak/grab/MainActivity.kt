@@ -189,6 +189,7 @@ class MainActivity : BaseActivity() {
                 navController.graph = graph
             }
             applyNavBarStyle()
+            applyNavGlyphStyle()
 
             val showingDownloadQueue = NavbarUtil.getNavBarItems(this@MainActivity).any { n -> n.itemId == R.id.downloadQueueMainFragment && n.isVisible }
 
@@ -602,6 +603,26 @@ class MainActivity : BaseActivity() {
      * the label every time instead of assumed. Both numbers go to logcat under AKNAV, so the frame
      * and the log can be read against each other rather than trusting either alone.
      */
+    /**
+     * The nav's glyphs: glass, or the plain blocks.
+     *
+     * The menu points at the glass selectors and the nav's icon tint is off in the layout, because a
+     * tint would flatten the body, its highlight and its shadow into one colour. Flipping
+     * [com.ak.grab.ui.widget.AkNavStyle.GLASS] to false puts the plain block glyphs back and restores
+     * the tint, which is the whole change.
+     */
+    private fun applyNavGlyphStyle() {
+        if (com.ak.grab.ui.widget.AkNavStyle.GLASS) return
+        val bar = navigationBarView ?: return
+        bar.itemIconTintList = androidx.core.content.ContextCompat.getColorStateList(this, R.color.nav_item_tint)
+        val plain = intArrayOf(R.drawable.ic_nav_home_pixel, R.drawable.ic_nav_library_pixel, R.drawable.ic_nav_more_pixel)
+        for (index in 0 until minOf(bar.menu.size(), plain.size)) {
+            bar.menu.getItem(index).icon = androidx.core.content.ContextCompat.getDrawable(this, plain[index])
+        }
+    }
+
+    private var navIndicatorAnimator: android.animation.ValueAnimator? = null
+
     private fun updateNavIndicator() {
         val bar = navigationBarView ?: return
         // The style's 8dp elevation draws a shadow above the bar, and that shadow is the band of the
@@ -621,11 +642,22 @@ class MainActivity : BaseActivity() {
         // 180px instead of 136.5 on the first run, so the move waits for a real width.
         val centre = slot * index + slot / 2f
         if (indicator.width > 0) {
-            indicator.animate()
-                .translationX(centre - indicator.width / 2f)
-                .setDuration(AkMotion.TAB)
-                .setInterpolator(AkMotion.HARD)
-                .start()
+            // A step, not a glide: the line jumps to a place, then to the next, and lands exactly on
+            // the target at the end. Any travel already in flight is cancelled first, so a second
+            // tap mid-travel starts from where the line actually is instead of fighting the first.
+            navIndicatorAnimator?.cancel()
+            val from = indicator.translationX
+            val to = centre - indicator.width / 2f
+            val steps = AkMotion.TAB_STEPS.toFloat()
+            navIndicatorAnimator = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = AkMotion.TAB_STEP_MS * AkMotion.TAB_STEPS
+                interpolator = android.view.animation.LinearInterpolator()
+                addUpdateListener { animator ->
+                    val stepped = Math.floor(animator.animatedFraction.toDouble() * steps).toFloat() / steps
+                    indicator.translationX = from + (to - from) * stepped
+                }
+                start()
+            }
         } else {
             indicator.post { updateNavIndicator() }
         }
