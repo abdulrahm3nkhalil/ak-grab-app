@@ -514,37 +514,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
 
             }
         }
-        download!!.setOnClickListener {
-            lifecycleScope.launch {
-                resultViewModel.cancelUpdateItemData()
-                resultViewModel.cancelUpdateFormatsItemData()
-                scheduleBtn.isEnabled = false
-                download.isEnabled = false
-                val item: DownloadItem = getDownloadItem()
-                if (item.videoPreferences.alsoDownloadAsAudio){
-                    val itemsToQueue = mutableListOf<DownloadItem>()
-                    itemsToQueue.add(item)
-
-                    getAlsoAudioDownloadItem(finished = {
-                        itemsToQueue.add(it)
-
-                        lifecycleScope.launch {
-                            val result = withContext(Dispatchers.IO) {
-                                downloadViewModel.queueDownloads(itemsToQueue, ignoreDuplicates)
-                            }
-                            withContext(Dispatchers.Main){
-                                handleDuplicatesAndDismiss(result.duplicateDownloadIDs)
-                            }
-                        }
-                    })
-                }else{
-                    val result = withContext(Dispatchers.IO) {
-                        downloadViewModel.queueDownloads(listOf(item), ignoreDuplicates)
-                    }
-                    handleDuplicatesAndDismiss(result.duplicateDownloadIDs)
-                }
-            }
-        }
+        download!!.setOnClickListener { startDownload() }
 
         download.setOnLongClickListener {
             val dd = MaterialAlertDialogBuilder(requireContext())
@@ -1010,6 +980,48 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         val summary = view?.findViewById<TextView>(R.id.face_more_options_summary) ?: return
         // the render's line is the list of what lives behind More options, not the item's title
         summary.text = getString(R.string.ak_more_options_summary)
+    }
+
+
+    /**
+     * The one place a download starts from this sheet: the DOWNLOAD button and the START DOWNLOAD
+     * button on the More options screen both call this, so the queue call, the duplicate handling
+     * and the also-download-as-audio branch exist once. Behaviour is unchanged from the handler
+     * that used to sit inline in [onCreateView]; the two buttons it disables are looked up here
+     * because they are not in scope any more.
+     */
+    fun startDownload() {
+        val downloadButton = view?.findViewById<Button>(R.id.bottomsheet_download_button)
+        val scheduleButton = view?.findViewById<MaterialButton>(R.id.bottomsheet_schedule_button)
+        lifecycleScope.launch {
+            resultViewModel.cancelUpdateItemData()
+            resultViewModel.cancelUpdateFormatsItemData()
+            scheduleButton?.isEnabled = false
+            downloadButton?.isEnabled = false
+            val item: DownloadItem = getDownloadItem()
+            if (item.videoPreferences.alsoDownloadAsAudio){
+                val itemsToQueue = mutableListOf<DownloadItem>()
+                itemsToQueue.add(item)
+
+                getAlsoAudioDownloadItem(finished = {
+                    itemsToQueue.add(it)
+
+                    lifecycleScope.launch {
+                        val result = withContext(Dispatchers.IO) {
+                            downloadViewModel.queueDownloads(itemsToQueue, ignoreDuplicates)
+                        }
+                        withContext(Dispatchers.Main){
+                            handleDuplicatesAndDismiss(result.duplicateDownloadIDs)
+                        }
+                    }
+                })
+            }else{
+                val result = withContext(Dispatchers.IO) {
+                    downloadViewModel.queueDownloads(listOf(item), ignoreDuplicates)
+                }
+                handleDuplicatesAndDismiss(result.duplicateDownloadIDs)
+            }
+        }
     }
 
     private fun openMoreOptions() {
