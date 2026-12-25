@@ -217,7 +217,9 @@ class MoreOptionsBottomSheetDialog(
         // the item's own path is the staging directory while a download runs; what this screen is
         // for is where the file ends up, which is the destination the app publishes to
         val destination = FileUtil.getDestination(requireContext(), item.type.name)
-        return FileUtil.formatPath(destination).ifBlank { getString(R.string.mo_none) }
+        // the render writes the destination as a breadcrumb: "Downloads / AK Grab"
+        return destination.split("/").filter { it.isNotBlank() }.joinToString(" / ")
+            .ifBlank { getString(R.string.mo_none) }
     }
 
     private fun commandsSummary(): String = item.extraCommands.ifBlank { getString(R.string.mo_none) }
