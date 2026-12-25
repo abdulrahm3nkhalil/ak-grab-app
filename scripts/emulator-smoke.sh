@@ -705,21 +705,35 @@ dump ui-notif-downloading-progress
 # the same download, the same card, three shift modes: the setting is read on every notification
 # update, so two seconds after it changes the next update draws the new shape. Doing it this way
 # also removes the three-download version's failure mode, where repeated links started nothing.
-for SHIFT in 1 2 3; do
-  case "$SHIFT" in
-    1) SHIFT_NAME="translate" ;;
-    2) SHIFT_NAME="margin" ;;
-    3) SHIFT_NAME="centred" ;;
-  esac
-  adb shell settings put global ak_notif_shift $SHIFT >/dev/null 2>&1 || true
-  sleep 2
-  shot "12e-notif-shift-$SHIFT_NAME"
-  dump "ui-notif-shift-$SHIFT_NAME"
-  # what the app actually read, not what was written: without this line a shape that does not move
-  # cannot be told apart from a setting that never arrived
-  adb logcat -d 2>/dev/null | grep "AKNOTIF" | tail -3 > "$OUT/notif-shift-$SHIFT_NAME-read.txt" || true
-  note "shift $SHIFT_NAME: the app read $(grep -o 'shift=[0-9]*' "$OUT/notif-shift-$SHIFT_NAME-read.txt" 2>/dev/null | tail -1)"
-done
+# The shift has to be measured on a download that keeps rebuilding its notification: on the 30MB file
+# the card was built once, before any setting changed, and all three frames came back with the same
+# card and the app logging shift=0. This download runs for minutes, so each flip lands on a rebuild.
+SHIFT_STARTED=0
+if open_panel_for "https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8" "bipbop" "shift"; then
+  press_download && SHIFT_STARTED=1 && note "pressed DOWNLOAD for the shift frames on the long HLS link"
+fi
+if [ "$SHIFT_STARTED" = "1" ]; then
+  for i in $(seq 1 25); do
+    sleep 1
+    adb shell dumpsys notification --noredact 2>/dev/null | grep -q "pkg=$PKG" && break
+  done
+  adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
+  for SHIFT in 1 2 3; do
+    case "$SHIFT" in
+      1) SHIFT_NAME="translate" ;;
+      2) SHIFT_NAME="margin" ;;
+      3) SHIFT_NAME="centred" ;;
+    esac
+    adb shell settings put global ak_notif_shift $SHIFT >/dev/null 2>&1 || true
+    sleep 3
+    shot "12e-notif-shift-$SHIFT_NAME"
+    dump "ui-notif-shift-$SHIFT_NAME"
+    # what the app actually read, not what was written
+    adb logcat -d 2>/dev/null | grep "AKNOTIF" | tail -3 > "$OUT/notif-shift-$SHIFT_NAME-read.txt" || true
+    note "shift $SHIFT_NAME: the app read $(grep -o 'shift=[0-9]*' "$OUT/notif-shift-$SHIFT_NAME-read.txt" 2>/dev/null | tail -1)"
+  done
+  adb shell cmd statusbar collapse >/dev/null 2>&1 || true
+fi
 adb shell settings put global ak_notif_shift 0 >/dev/null 2>&1 || true
 sleep 1
 # tap our own row to expand it, then photograph the expanded card
