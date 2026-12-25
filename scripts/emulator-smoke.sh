@@ -247,13 +247,15 @@ echo "== auto cleanup: a stale staged file does not survive the launch"
 # A publish that refuses a file leaves the staged copy behind, and until this pass nothing ever
 # removed it. The file is made before the app is launched, with a 2020 timestamp, because the sweep
 # works by age: a day-old staged file cannot belong to a download that is still running.
-adb shell run-as "$PKG" mkdir -p files/staging/video >/dev/null 2>&1 || true
-adb shell "run-as $PKG sh -c 'echo stale > files/staging/video/stale-sweep-test.bin'" >/dev/null 2>&1 || true
-adb shell "run-as $PKG touch -t 202001010000 files/staging/video/stale-sweep-test.bin" >/dev/null 2>&1 || true
-adb shell "run-as $PKG touch -d 2020-01-01 files/staging/video/stale-sweep-test.bin" >/dev/null 2>&1 || true
-# the sweep works by age, so the plant is only a test if the file really carries a 2020 timestamp:
-# on 966e555 the file was there and the sweep logged removed=0, which says the timestamp never took
-adb shell "run-as $PKG ls -l files/staging/video" > "$OUT/cleanup-before.txt" 2>&1 || true
+# The staging folder is FileUtil.getDefaultApplicationPath()/staging/<type>, and that path is the
+# app's EXTERNAL files dir: /sdcard/Android/data/<pkg>/files/AK Grab/staging/video. Two runs planted
+# into the private files/ dir, where the sweep never looks, and reported the app as not sweeping.
+STAGE="/sdcard/Android/data/$PKG/files/AK Grab/staging/video"
+adb shell "mkdir -p '$STAGE'" >/dev/null 2>&1 || true
+adb shell "echo stale > '$STAGE/stale-sweep-test.bin'" >/dev/null 2>&1 || true
+adb shell "touch -t 202001010000 '$STAGE/stale-sweep-test.bin'" >/dev/null 2>&1 || true
+adb shell "touch -d 2020-01-01 '$STAGE/stale-sweep-test.bin'" >/dev/null 2>&1 || true
+adb shell "ls -l '$STAGE'" > "$OUT/cleanup-before.txt" 2>&1 || true
 
 echo "== launching the app"
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 \
@@ -262,7 +264,7 @@ sleep 15
 PID=$(adb shell pidof "$PKG" | tr -d '\r')
 [ -n "$PID" ] || fail "app is not running after launch (crashed or exited)"
 shot 01-launch
-adb shell run-as "$PKG" ls files/staging/video > "$OUT/cleanup-after.txt" 2>&1 || true
+adb shell "ls -l '$STAGE'" > "$OUT/cleanup-after.txt" 2>&1 || true
 adb logcat -d -s AKCLEAN > "$OUT/akclean.log" 2>/dev/null || true
 if ! grep -q "2020-01-01" "$OUT/cleanup-before.txt" 2>/dev/null; then
   note "the staged file could not be dated 2020, so the sweep's age rule was not tested (emulator-out/cleanup-before.txt)"
@@ -286,6 +288,15 @@ echo "== working through onboarding"
 # dots with permissions holding the middle one, and the approved screen list is intro, permissions,
 # share. A page that is not one of those three is a page that should not be in the flow.
 : > "$OUT/welcome-pages.txt"
+# the page that is on screen at launch is the intro, and the loop taps before it photographs, so
+# without this line the intro never appears in the list at all
+dump "02-onboarding-0"
+for title in "Welcome to AK Grab" "A few things first" "Share it to AK Grab"; do
+  if grep -qi "text=\"$title\"" "$OUT/02-onboarding-0.xml" 2>/dev/null; then
+    echo "$title" >> "$OUT/welcome-pages.txt"
+    break
+  fi
+done
 for i in $(seq 1 10); do
   if tap_text "Get started"; then
     echo "   tapped Get started"

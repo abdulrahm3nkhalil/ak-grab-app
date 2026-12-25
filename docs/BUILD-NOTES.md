@@ -638,3 +638,17 @@ aria2c, python, node, deno - are downloaded from **`deniscerri/ytdlnis-packages`
 author's repo (`core/packages/*.kt`, `PackageBase.url`). That is the one path where a third party
 supplies code that runs on his users' phones. Nothing changes tonight; it is a decision to make when
 the release is cut, together with which packages the APK carries.
+
+## Two harness faults that made the app look wrong
+
+**Auto cleanup was never tested where the app looks.** The sweep deletes from
+`FileUtil.getDefaultApplicationPath()/staging/<type>`, and that path is the app's *external* files
+dir - `/sdcard/Android/data/<pkg>/files/AK Grab/staging/video` - not its private `files/` dir. Two
+runs planted a 2020-dated file in the private folder, where nothing looks, and reported the app as
+not sweeping. The plant now goes to the real path, and its 2020 timestamp is checked before the
+result is trusted.
+
+**The welcome intro was never photographed.** The onboarding loop taps first and shoots afterwards,
+so the intro page - the one that is on screen at launch - never appeared in the recorded list and the
+page-order assertion called a correct flow wrong. The page on screen before the first tap is now
+recorded first.
