@@ -6,7 +6,7 @@ the screen, so the frame is the test now: this reads the PNG itself and looks fo
 the accent colour at least 25dp wide in the bottom strip. A tab label cannot produce that - "Home"
 is about 15dp wide - and the bar is 33dp.
 """
-import sys, zlib, struct
+import os, sys, zlib, struct
 
 YELLOW = (255, 210, 63)
 TOL = 26
@@ -14,6 +14,8 @@ STRIP_DP = 90.0
 
 
 def read_png(path):
+    if not os.path.exists(path):
+        raise SystemExit('FRAME MISSING: %s was never written' % path)
     data = open(path, 'rb').read()
     if data[:8] != b'\x89PNG\r\n\x1a\n':
         raise SystemExit('not a png: %s' % path)
@@ -66,7 +68,18 @@ def read_png(path):
 
 def main():
     path, px_per_dp = sys.argv[1], float(sys.argv[2])
+    # A frame that was never taken and a frame with no band in it are different failures, and
+    # they were reported as the same one: on 6074245 the assertion ran before the screenshot
+    # existed and the run said "the tab indicator is not in the frame". The file is checked
+    # first, and a missing or stunted frame exits 2 so the caller can say which it was.
+    if not os.path.exists(path):
+        print('FRAME MISSING: %s was never written' % path)
+        return 2
+    if os.path.getsize(path) < 1000:
+        print('FRAME UNREADABLE: %s is %d bytes' % (path, os.path.getsize(path)))
+        return 2
     w, h, bpp, buf = read_png(path)
+    print('frame: %s %dx%d (%.0fdp tall)' % (path, w, h, h / px_per_dp))
     min_run = int(25 * px_per_dp)
     top = h - int(STRIP_DP * px_per_dp)
     best, best_y = 0, -1

@@ -37,7 +37,19 @@ note() {
 }
 
 shot() {
-  adb exec-out screencap -p > "$OUT/$1.png" 2>/dev/null || fail "screencap $1"
+  # screencap writes to stdout through exec-out, so an emulator GPU error can land in the file
+  # instead of pixels: on 6074245 the log carried "Failed to bind to texture" around the shutter.
+  # A frame that is not a png is retried once, and then it is a failure, never a frame to read.
+  local tries=0
+  while [ "$tries" -lt 2 ]; do
+    tries=$((tries + 1))
+    adb exec-out screencap -p > "$OUT/$1.png" 2>/dev/null || true
+    if head -c 8 "$OUT/$1.png" 2>/dev/null | od -An -tx1 | tr -d ' \n' | grep -qi '^89504e470d0a1a0a'; then
+      return 0
+    fi
+    sleep 1
+  done
+  fail "screencap $1 produced no png after 2 tries ($(wc -c < "$OUT/$1.png" 2>/dev/null || echo 0) bytes)"
 }
 
 # Open the share panel for one link from a clean app state, and do not return until the panel is
@@ -280,16 +292,11 @@ if [ -s "$OUT/ui-share-panel.xml" ]; then
 else
   fail "the share panel produced no ui dump: the emulator or the app stopped answering"
 fi
-# The tab indicator: a gap to the label is not enough. On ac5ea9c the log said 8.0dp under the
-# label while the frame showed the bar below the bottom of the navigation bar, off screen. What is
-# asserted is where it is on the screen, and the same line is kept in the artifact.
 # The tab indicator, in pixels: the log said it was placed for three runs while nothing of it was
 # on the screen, so the frame is the test. "Home" is about 15dp wide, the bar is 33dp.
-if python3 scripts/assert_indicator.py "$OUT/07-home-queued.png" 2.625; then
-  echo "   the tab indicator is in the frame"
-else
-  fail "the tab indicator is not in the frame: no accent run of 25dp or more in the bottom strip"
-fi
+# It runs after the frame is taken, not before: on 6074245 it sat here, above the case that writes
+# 07-home-queued.png, and failed on a file that did not exist yet while reporting it as a missing
+# band. The call now happens where the picture is, see "the app's own home".
 
 adb logcat -d -s AKNAV:D > "$OUT/aknav.log" 2>/dev/null || true
 if grep -q "AKNAV" "$OUT/aknav.log" 2>/dev/null; then
@@ -431,9 +438,10 @@ if ! open_panel_for "$QUEUE_URL" "big_buck_bunny" "queue"; then
   fail "the panel never showed the queue case's link with a DOWNLOAD button, so no queue frame could be taken"
 elif press_download; then
   note "pressed DOWNLOAD on the panel"
-  # the file is a megabyte, so the whole download can be over in a few seconds: the shutter has
-  # to open while it is still running or the QUEUE section has nothing to draw
-  sleep 2
+  # The shutter has to open while the download is still running or the QUEUE section has nothing
+  # to draw. Waiting a fixed number of seconds and hoping was the old rule, and on 6074245 the
+  # picture was taken with no queue on it. The section is polled for instead: the frame is taken
+  # the moment the dump says QUEUE is on the screen.
   adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
   sleep 2
   # the app comes back on whichever tab it was left on, so the Home tab is chosen before the
@@ -442,17 +450,36 @@ elif press_download; then
   WX=${SIZEX%x*}
   HX=${SIZEX#*x}
   adb shell input tap $(( WX / 6 )) $(( HX - 60 )) >/dev/null 2>&1
-  sleep 1
+  QUEUE_SEEN=0
+  for i in $(seq 1 12); do
+    sleep 1
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb shell cat /sdcard/ui.xml > "$OUT/ui-home-queued.xml" 2>/dev/null
+    if grep -q 'text="QUEUE"' "$OUT/ui-home-queued.xml" 2>/dev/null; then
+      QUEUE_SEEN=1
+      break
+    fi
+  done
   shot 07-home-queued
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  adb shell cat /sdcard/ui.xml > "$OUT/ui-home-queued.xml" 2>/dev/null
-  if grep -q 'text="QUEUE"' "$OUT/ui-home-queued.xml" 2>/dev/null; then
-    note "the QUEUE section is on the home screen with a download running"
+  if [ "$QUEUE_SEEN" = "1" ]; then
+    note "the QUEUE section is on the home screen with a download running (seen on poll $i)"
   else
     # a note here hid the truth for three runs: the frame that is supposed to prove the queue rows
-    # was taken with no queue on it. The one-megabyte link is over before the shutter opens, so
-    # this is a failure until the case uses a link that is still downloading when it looks.
-    fail "no QUEUE section on the home screen: the frame proves nothing about the queue rows"
+    # was taken with no queue on it. The download is started and polled for now; if it is still not
+    # there the download is over before the app can draw it, and the run has to say so.
+    fail "no QUEUE section on the home screen after 12s of polling: the frame proves nothing about the queue rows"
+  fi
+  # The tab indicator, in pixels, on the frame that was just taken: a gap to the label is not
+  # enough. On ac5ea9c the log said 8.0dp under the label while the frame showed the bar below the
+  # bottom of the navigation bar. "Home" is about 15dp wide, the bar is 33dp.
+  python3 scripts/assert_indicator.py "$OUT/07-home-queued.png" 2.625
+  INDICATOR_RC=$?
+  if [ "$INDICATOR_RC" = "0" ]; then
+    echo "   the tab indicator is in the frame"
+  elif [ "$INDICATOR_RC" = "2" ]; then
+    fail "the frame the indicator is asserted on was not captured: see the FRAME line above"
+  else
+    fail "the tab indicator is not in the frame: no accent run of 25dp or more in the bottom strip"
   fi
 else
   note "could not find the DOWNLOAD button on the panel"

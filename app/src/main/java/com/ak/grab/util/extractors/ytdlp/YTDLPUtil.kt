@@ -533,6 +533,11 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
             !sharedPreferences.getBoolean("disable_write_info_json", false) &&
             !request.toString().contains("--download-sections")
 
+        // The file this run writes, when it writes one. Only that file is cleaned up if the run
+        // comes back with no formats: deleting "the newest file for this url" also deletes a file
+        // another request is already using.
+        var writtenInfoJson: String? = null
+
         if (canUseWriteInfoJson) {
             val infoJsonFile = getInfoJsonFile(url)
             //ignore info file if its older than 5 hours. puny measure to prevent expired formats in some cases
@@ -544,7 +549,7 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
                 request.addOption("--load-info-json", infoJsonFile.absolutePath)
             }else {
                 Log.d("AKINFO", "write url=$url found=${infoJsonFile?.absolutePath ?: "none"}")
-                request.addWriteInfoJson(url)
+                writtenInfoJson = request.addWriteInfoJson(url)
             }
         }
 
@@ -563,8 +568,12 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
         }
 
         if (formats.isEmpty()) {
+            // Only what this run wrote is deleted. This used to call getInfoJsonFile(url), which is
+            // the newest file for the url: on 6074245 that was the file an in-flight download had
+            // already been told to load with --load-info-json, so a format fetch that came back
+            // empty deleted it and the download died with FileNotFoundError three seconds in.
             runCatching {
-                getInfoJsonFile(url)?.apply { this.delete() }
+                writtenInfoJson?.let { File(it).delete() }
             }
         }
 
@@ -729,8 +738,8 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
     }
 
     @OptIn(ExperimentalStdlibApi::class)
-    private fun YTDLRequest.addWriteInfoJson(url: String) {
-        if (url.isYoutubeURL() && url.contains("playlist?list=")) return
+    private fun YTDLRequest.addWriteInfoJson(url: String): String? {
+        if (url.isYoutubeURL() && url.contains("playlist?list=")) return null
 
         val cachePath = FileUtil.getInfoJsonPath(context)
         File(cachePath).mkdirs()
@@ -747,6 +756,7 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
         val written = "${cachePath}/${infoJsonName}${System.currentTimeMillis()}video.info.json"
         Log.d("AKINFO", "print-to-file path=$written dirExists=${File(cachePath).isDirectory}")
         this.addCommands(listOf("--print-to-file", "video:%()j", written))
+        return written
     }
 
     fun hash(text: String): String {
