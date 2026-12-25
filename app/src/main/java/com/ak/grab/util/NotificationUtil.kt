@@ -24,6 +24,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.FileProvider
 import androidx.documentfile.provider.DocumentFile
 import androidx.navigation.NavDeepLinkBuilder
+import com.ak.grab.BuildConfig
 import com.ak.grab.MainActivity
 import com.ak.grab.R
 import com.ak.grab.database.enums.DownloadType
@@ -73,6 +74,19 @@ class NotificationUtil(var context: Context) {
         layer.setBounds(0, 0, size, size)
         layer.draw(canvas)
         return bitmap
+    }
+
+    /**
+     * Debug-only shape switch, for comparing the card against the standard template on the same
+     * device: `adb shell settings put global ak_notif_card 0` draws the standard template with the
+     * ring as the large icon, anything else draws the card. Release builds always draw the card, and
+     * the setting is read at each update so a run can flip it between two downloads.
+     */
+    private fun cardShapeEnabled(): Boolean {
+        if (!BuildConfig.DEBUG) return true
+        return android.provider.Settings.Global.getInt(
+            context.contentResolver, "ak_notif_card", 1
+        ) != 0
     }
 
     private val progressSizeRegex = Regex("""([\d.]+)\s*([KMGT]?i?B)\s+of\s+([\d.]+)\s*([KMGT]?i?B)""")
@@ -731,6 +745,25 @@ class NotificationUtil(var context: Context) {
                         right = resources.getString(R.string.notification_percent, progress),
                         ring = NotificationCardArt.progress(context, progress)
                     )
+                }
+                if (!cardShapeEnabled()) {
+                    // the other shape, for comparison only: the standard template with the ring as
+                    // its large icon, which is what the card replaced
+                    notificationBuilder
+                        .setStyle(NotificationCompat.BigTextStyle().bigText(progressDetail(desc, progress, queue, type)))
+                        .setCustomContentView(null)
+                        .setCustomBigContentView(null)
+                        .setGroupSummary(false)
+                        .setLargeIcon(NotificationCardArt.progress(context, progress))
+                        .setProgress(100, progress, progress <= 0)
+                        .setContentTitle(displayTitle(title))
+                        .setContentText(progressDetail(desc, progress, queue, type))
+                        .setGroup(DOWNLOAD_RUNNING_NOTIFICATION_ID.toString())
+                        .clearActions()
+                        .addAction(0, resources.getString(R.string.pause), pauseNotificationPendingIntent)
+                        .addAction(0, resources.getString(R.string.cancel), cancelNotificationPendingIntent)
+                    notificationManager.notify(id, notificationBuilder.build())
+                    return
                 }
                 notificationBuilder.setContentTitle(title)
                     // Android 12 and up draws its own standard template for an app that targets S+

@@ -25,8 +25,37 @@ note() { echo "$*" | tee -a "$NOTES"; }
 fail() { note "MOTION FAIL: $*"; FAILURES=$((FAILURES + 1)); }
 
 command -v ffmpeg >/dev/null 2>&1 || { sudo apt-get install -y ffmpeg >/dev/null 2>&1 || true; }
+python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet pillow 2>/dev/null || true
 command -v ffmpeg >/dev/null 2>&1 || fail "ffmpeg is not on the runner, so the recording cannot be measured"
 command -v ffprobe >/dev/null 2>&1 || fail "ffprobe is not on the runner"
+
+open_panel_for() {
+  local url="$1" label="$2"
+  adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+  sleep 2
+  adb shell am start -a android.intent.action.SEND -t text/plain \
+    --es android.intent.extra.TEXT "$url" \
+    -n "$PKG/.receiver.ShareActivity" >/dev/null 2>&1
+  local size w h i
+  size=$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | tail -1)
+  w=${size%x*}; h=${size#*x}
+  for i in $(seq 1 10); do
+    sleep 3
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb shell cat /sdcard/ui.xml > "$OUT/ui-panel-$label.xml" 2>/dev/null
+    if ! grep -q "package=\"$PKG\"" "$OUT/ui-panel-$label.xml" 2>/dev/null; then
+      adb shell am start -a android.intent.action.SEND -t text/plain \
+        --es android.intent.extra.TEXT "$url" \
+        -n "$PKG/.receiver.ShareActivity" >/dev/null 2>&1 || true
+      continue
+    fi
+    if grep -q 'text="DOWNLOAD"' "$OUT/ui-panel-$label.xml" 2>/dev/null; then
+      return 0
+    fi
+    adb shell input swipe $(( w / 2 )) $(( h * 62 / 100 )) $(( w / 2 )) $(( h * 48 / 100 )) 300 >/dev/null 2>&1 || true
+  done
+  return 1
+}
 
 adb install -r "$APK" > "$OUT/install.txt" 2>&1 || fail "install failed"
 adb shell settings put global window_animation_scale 1.0 >/dev/null 2>&1 || true
@@ -68,16 +97,17 @@ adb shell screenrecord --size 1080x1920 --bit-rate 16M --time-limit 45 /sdcard/m
 REC_PID=$!
 sleep 3
 
-# the share panel, on a link that downloads in a few seconds
-adb shell am start -a android.intent.action.SEND -t text/plain \
-  --es android.intent.extra.TEXT "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4" \
-  -n "$PKG/.MainActivity" >/dev/null 2>&1 || note "the share intent did not start"
-sleep 6
-note "share panel should be on screen now"
+# the share panel, on a link that downloads in a few seconds. The first version fired the share
+# intent at MainActivity, which is not where the panel lives, so the run recorded a home screen and
+# the queue row and stamp beats never happened.
+URL="https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4"
+if open_panel_for "$URL" "motion"; then
+  note "the share panel is on screen"
+else
+  note "the share panel never showed a DOWNLOAD button, so the queue row and stamp beats are missing"
+fi
 
-adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-adb shell cat /sdcard/ui.xml > "$OUT/ui-panel.xml" 2>/dev/null
-TAP=$(python3 - "$OUT/ui-panel.xml" <<'ZP'
+TAP=$(python3 - "$OUT/ui-panel-motion.xml" <<'ZP'
 import re, sys
 try:
     data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()

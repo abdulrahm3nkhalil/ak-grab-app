@@ -702,6 +702,27 @@ for i in $(seq 1 40); do
   sleep 3
   if adb shell dumpsys notification --noredact 2>/dev/null | grep -q "android.title=String (Downloaded"; then break; fi
 done
+echo "== the card and the standard template, side by side on the same download"
+# The comparison the user asked for: one shape at a time, same file, same night mode, photographed as
+# soon as the notification exists. The switch is the debug-only setting ak_notif_card; release builds
+# ignore it and always draw the card.
+adb shell settings put global ak_notif_card 0 >/dev/null 2>&1 || true
+if open_panel_for "$QUEUE_URL" "big_buck_bunny" "standard"; then
+  press_download && note "pressed DOWNLOAD with the standard shape selected"
+fi
+for i in $(seq 1 20); do
+  sleep 1
+  adb shell dumpsys notification --noredact 2>/dev/null | grep -q "pkg=$PKG" && break
+done
+adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
+sleep 1
+shot 12d-notif-standard
+dump ui-notif-standard
+adb shell cmd statusbar collapse >/dev/null 2>&1 || true
+adb shell settings put global ak_notif_card 1 >/dev/null 2>&1 || true
+note "the shape switch is back to the card"
+sleep 2
+
 echo "== the notification card, after a download has finished"
 adb shell dumpsys notification --noredact 2>/dev/null > "$OUT/notif-done-dumpsys.txt" || true
 if grep -q "pkg=$PKG" "$OUT/notif-done-dumpsys.txt" 2>/dev/null; then
