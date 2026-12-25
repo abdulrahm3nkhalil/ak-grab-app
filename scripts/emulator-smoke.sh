@@ -719,6 +719,38 @@ fi
 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
 sleep 1
 
+# Wait until the sheet has stopped moving: the same dump twice in a row, with the DOWNLOAD button at
+# its full height. A frame taken before that catches a sheet on its way up and measures a button
+# that is not where it will be.
+settle_panel() {
+  local prev="" cur="" h=0 i
+  for i in 1 2 3 4 5 6 7 8; do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb shell cat /sdcard/ui.xml > "$OUT/ui-settle.xml" 2>/dev/null || true
+    cur=$(python3 - "$OUT/ui-settle.xml" <<'ZP3Q'
+import re, sys
+try:
+    data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(0)
+for m in re.finditer(r'<node[^>]*>', data):
+    tag = m.group(0)
+    if 'text="DOWNLOAD"' in tag:
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+        if b:
+            print(b.group(0))
+            break
+ZP3Q
+)
+    if [ -n "$cur" ] && [ "$cur" = "$prev" ]; then
+      return 0
+    fi
+    prev="$cur"
+    sleep 1
+  done
+  return 0
+}
+
 echo "== the share panel, in the theme the render is drawn in"
 # The panel frame the parent has predates tonight's fixes, so it is taken here: night mode, full
 # screen, the same link the card frames use.
@@ -729,6 +761,7 @@ sleep 4
 # drawn from a YouTube link that has four quality tiles and two audio tiles.
 if open_panel_for "$QUEUE_URL" "big_buck_bunny" "night"; then
   sleep 2
+  settle_panel
   shot 15-share-panel-night
   dump ui-share-panel-night
   note "the share panel is photographed in night mode on a single-format mp4 ($QUEUE_URL)"
@@ -740,6 +773,7 @@ sleep 2
 MULTI_URL="https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8"
 if open_panel_for "$MULTI_URL" "bipbop" "night-multi"; then
   sleep 2
+  settle_panel
   shot 15b-share-panel-night-multi
   dump ui-share-panel-night-multi
   note "the share panel is photographed in night mode on a multi-format HLS master with a separate audio group ($MULTI_URL)"
@@ -982,7 +1016,7 @@ if set_pref video_format gif; then
         # The card's text lives in a RemoteViews, so dumpsys cannot see it: the app logs the line it
         # drew, and that is what is checked here against the folder the file is really in.
         if echo "$GPATH" | grep -q "/Pictures/"; then EXPECT="Pictures/AK Grab"; else EXPECT="Movies/AK Grab"; fi
-        adb logcat -d 2>/dev/null | grep "AKNOTIF dest=" | tail -8 > "$OUT/gif-notification.txt" || true
+        adb logcat -d 2>/dev/null | grep "AKNOTIF .* dest=" | tail -8 > "$OUT/gif-notification.txt" || true
         cat "$OUT/gif-notification.txt"
         if grep -q "dest=$EXPECT" "$OUT/gif-notification.txt"; then
           echo "   the notification names $EXPECT, which is where the file is"
