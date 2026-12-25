@@ -948,10 +948,11 @@ probe_streams() {
 }
 
 wait_for_file() {
-  # $1 extension, $2 seconds. Echoes the newest matching file inside the app's folder.
+  # $1 extension, $2 seconds. Echoes the newest matching file inside the app's folders. Pictures is
+  # searched as well as Movies because a gif is an image and MediaStore only allows one there.
   local ext="$1" limit="${2:-240}" waited=0 found=""
   while [ "$waited" -lt "$limit" ]; do
-    found=$(adb shell ls -t "/sdcard/Movies/AK Grab" 2>/dev/null | tr -d '\r' | grep -i "\.$ext$" | head -1)
+    found=$(adb shell "ls -t '/sdcard/Movies/AK Grab' '/sdcard/Pictures/AK Grab' 2>/dev/null" | tr -d '\r' | grep -i "\.$ext$" | head -1)
     if [ -n "$found" ]; then echo "$found"; return 0; fi
     sleep 4
     waited=$((waited + 4))
@@ -969,7 +970,10 @@ if set_pref video_format gif; then
         G=$(adb shell ls -t "/sdcard/Movies/AK Grab" 2>/dev/null | tr -d '\r' | grep -i "gif" | head -1)
       fi
       if [ -n "$G" ]; then
-        adb pull "/sdcard/Movies/AK Grab/$G" /tmp/ak-gif.gif >/dev/null 2>&1 || true
+        GPATH=$(adb shell "ls '/sdcard/Movies/AK Grab/$G' '/sdcard/Pictures/AK Grab/$G' 2>/dev/null" | tr -d '\r' | head -1)
+        [ -z "$GPATH" ] && GPATH="/sdcard/Movies/AK Grab/$G"
+        echo "   the gif is at $GPATH"
+        adb pull "$GPATH" /tmp/ak-gif.gif >/dev/null 2>&1 || true
         GSTREAMS=$(probe_streams /tmp/ak-gif.gif)
         echo "   $G has streams: $GSTREAMS"
         case "$GSTREAMS" in
@@ -1008,19 +1012,22 @@ tap_text "More" >/dev/null 2>&1 || true
 sleep 3
 tap_text "Settings" >/dev/null 2>&1 || true
 sleep 4
-# Settings opens on General with its categories behind a drawer, so "Processing" is not on the first
-# screen: the drawer is pulled out and the category tapped there.
-adb shell input swipe 3 900 700 900 220 >/dev/null 2>&1 || true
-sleep 2
-tap_text "Processing" >/dev/null 2>&1 || true
+# Settings opens on its first page and Processing is further down the list, so the screen is
+# scrolled until the row is there and tapped then. The horizontal swipe that used to stand here was
+# read as a drag on the Download folder row and opened its dialog instead.
+SETTINGS_TAPPED=0
+for i in 1 2 3 4 5 6; do
+  dump ui-settings-scroll
+  if grep -q 'text="Processing"' "$OUT/ui-settings-scroll.xml" 2>/dev/null; then
+    tap_text "Processing" >/dev/null 2>&1 || true
+    SETTINGS_TAPPED=1
+    break
+  fi
+  adb shell input swipe 540 1500 540 500 300 >/dev/null 2>&1 || true
+  sleep 1
+done
+[ "$SETTINGS_TAPPED" = "1" ] || note "the Processing row was not found in six screens of scrolling"
 sleep 3
-dump ui-settings-check
-if ! grep -q 'text="Video format"' "$OUT/ui-settings-check.xml" 2>/dev/null; then
-  adb shell input swipe 3 900 700 900 220 >/dev/null 2>&1 || true
-  sleep 2
-  tap_text "Processing" >/dev/null 2>&1 || true
-  sleep 3
-fi
 shot 17-settings-processing
 dump ui-settings-processing
 if grep -q 'text="Video format"' "$OUT/ui-settings-processing.xml"; then

@@ -620,11 +620,23 @@ object FileUtil {
                 else -> MediaStore.Downloads.EXTERNAL_CONTENT_URI
             }
 
+            // An image may only be published under DCIM or Pictures: MediaStore refuses it
+            // outright with "Primary directory Movies not allowed for .../images/media". A gif is
+            // an image, so a gif headed for the video folder goes to Pictures instead of being
+            // rejected - which is what left it in the app's staging area for ever.
+            val targetDir = if (collection == MediaStore.Images.Media.EXTERNAL_CONTENT_URI &&
+                !relativeDir.startsWith("Pictures") && !relativeDir.startsWith("DCIM")
+            ) {
+                val rewritten = relativeDir.replaceFirst(Regex("^(Movies|Download|Music|Documents)/?"), "Pictures/")
+                Log.i("FileUtil", "an image cannot live under $relativeDir; publishing it to $rewritten")
+                rewritten
+            } else relativeDir
+
             val uri = runCatching {
                 val values = android.content.ContentValues().apply {
                     put(MediaStore.MediaColumns.DISPLAY_NAME, file.name)
                     put(MediaStore.MediaColumns.MIME_TYPE, mime)
-                    put(MediaStore.MediaColumns.RELATIVE_PATH, relativeDir)
+                    put(MediaStore.MediaColumns.RELATIVE_PATH, targetDir)
                     put(MediaStore.MediaColumns.IS_PENDING, 1)
                 }
                 val inserted = context.contentResolver.insert(collection, values)
@@ -668,6 +680,8 @@ object FileUtil {
                     )
                     Log.i("FileUtil", "published $path directly to ${target.absolutePath}")
                     target.absolutePath
+                }.onFailure {
+                    Log.w("FileUtil", "direct publish of $path failed too: ${it.message}")
                 }.getOrNull()
                 result.add(direct ?: path)
             }
