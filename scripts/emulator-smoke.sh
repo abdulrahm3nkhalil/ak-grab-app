@@ -1215,6 +1215,54 @@ else
   note "the panel did not open for the duplicate case"
 fi
 
+echo "== what's new: the first launch after an update says so, once"
+# The app stores the version code it last opened. The harness rewinds that one value in the app's own
+# preferences file and relaunches, which is exactly the state a person is in after installing an
+# update - no fake build, no second APK.
+PREFS="shared_prefs/${PKG}_preferences.xml"
+if adb shell run-as "$PKG" cat "$PREFS" > "$OUT/prefs-before.xml" 2>/dev/null && [ -s "$OUT/prefs-before.xml" ]; then
+  python3 - "$OUT/prefs-before.xml" "$OUT/prefs-after.xml" <<'PYPREFS'
+import re, sys
+src, dst = sys.argv[1], sys.argv[2]
+s = open(src, encoding='utf-8', errors='ignore').read()
+s2 = re.sub(r'<int name="last_seen_version_code" value="\d+" */>',
+            '<int name="last_seen_version_code" value="1" />', s)
+open(dst, 'w', encoding='utf-8').write(s2)
+print('rewound' if s2 != s else 'NO last_seen_version_code IN THE FILE')
+PYPREFS
+  if grep -q 'name="last_seen_version_code" value="1"' "$OUT/prefs-after.xml"; then
+    adb push "$OUT/prefs-after.xml" /data/local/tmp/prefs.xml >/dev/null 2>&1
+    adb shell "run-as $PKG cp /data/local/tmp/prefs.xml $PREFS" >/dev/null 2>&1
+    adb shell am force-stop "$PKG" >/dev/null 2>&1
+    sleep 2
+    adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+    sleep 9
+    shot 22-whats-new
+    dump ui-whats-new
+    if grep -qi "what.s new" "$OUT/ui-whats-new.xml" 2>/dev/null; then
+      echo "   the update dialog is on the screen after a rewound version code"
+      # and once only: a second launch must not ask again
+      adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+      adb shell am force-stop "$PKG" >/dev/null 2>&1
+      sleep 2
+      adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+      sleep 7
+      dump ui-whats-new-again
+      if grep -qi "what.s new" "$OUT/ui-whats-new-again.xml" 2>/dev/null; then
+        fail "the update dialog asked again on the next launch (emulator-out/ui-whats-new-again.xml)"
+      else
+        echo "   and it did not ask again on the next launch"
+      fi
+    else
+      fail "no update dialog after a rewound version code (emulator-out/ui-whats-new.xml, 22-whats-new.png)"
+    fi
+  else
+    note "the app has not stored a version code, so the update dialog was not tested"
+  fi
+else
+  note "the app's preferences file could not be read, so the update dialog was not tested"
+fi
+
 echo "== 200% text: the same screens, at twice the type size"
 # The accessibility item is not "does it scale" but "does it still fit", so the app is restarted at
 # font_scale 2.0 and the two screens a person actually reads - the library and the panel - are

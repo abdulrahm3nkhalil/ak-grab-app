@@ -562,3 +562,19 @@ same 12x12 grid in the same 24dp box, with one-cell strokes wherever the glyph a
 - **More**: the three lines drop from two cells to one, with a cell of air between them.
 
 Nothing else moved: same 24dp box, same tint, same labels, same height, same underline.
+
+## What's new: the first launch after an update says so, once (feature)
+
+A person who updates has no way to know what changed: the changelog is three taps inside Settings and
+nobody goes looking. `AkWhatsNew` stores the version code it has seen on every launch and answers
+"was the stored one older?" - a first install stores the current code and answers no, because a new
+install has nothing to catch up on and a dialog on the very first screen is noise.
+
+When it answers yes, `MainActivity` shows one dialog with the version name, a "See what's new"
+button and a "Later". The button opens the changelog screen inside Settings through a small
+`open=changelog` extra, so the launch itself never touches the network: the changelog is fetched
+only when someone asks for it.
+
+The smoke run proves it without a second build: it pulls the app's own preferences file, rewinds
+`last_seen_version_code` to 1, pushes it back and relaunches. It then requires the dialog on that
+launch and requires that the *next* launch does not show it again.

@@ -34,6 +34,10 @@
     <string name="search_history_hint">Search from history</string>
     <string name="search_command_hint">Search from commands</string>
     <string name="no_results">No results</string>
+    <string name="whats_new_title">What\'s new in %1$s</string>
+    <string name="whats_new_body">This build is newer than the one you last opened. The changelog lists what changed.</string>
+    <string name="whats_new_open">See what\'s new</string>
+    <string name="whats_new_later">Later</string>
     <string name="no_results_hint">Paste a link, or share one from another app to start.</string>
     <string name="more">More</string>
     <string name="update_app">Check for updates</string>

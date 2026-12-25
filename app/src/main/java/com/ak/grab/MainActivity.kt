@@ -99,6 +99,24 @@ class MainActivity : BaseActivity() {
     lateinit var installLauncher: ActivityResultLauncher<Intent>
         private set
 
+    /**
+     * One dialog, once per update. It fetches nothing: the changelog is a screen inside Settings and
+     * the dialog's button opens it, so a launch stays off the network.
+     */
+    private fun showWhatsNew() {
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle(getString(R.string.whats_new_title, com.ak.grab.BuildConfig.VERSION_NAME))
+            .setMessage(R.string.whats_new_body)
+            .setPositiveButton(R.string.whats_new_open) { _, _ ->
+                startActivity(
+                    Intent(this, com.ak.grab.ui.more.settings.SettingsActivity::class.java)
+                        .putExtra("open", "changelog")
+                )
+            }
+            .setNegativeButton(R.string.whats_new_later, null)
+            .show()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // first run: the welcome flow asks for permissions and update preferences, then reopens this
@@ -112,6 +130,9 @@ class MainActivity : BaseActivity() {
         // start. It belongs here, when someone actually opens the app.
         (application as? com.ak.grab.App)?.logEngineVersion()
         CrashListener(this).registerExceptionHandler()
+        // the first launch after an update says what changed, once, and offers the changelog; a
+        // first install has nothing to catch up on and stays quiet
+        if (com.ak.grab.util.AkWhatsNew.firstLaunchAfterUpdate(this)) showWhatsNew()
         ThemeUtil.updateTheme(this)
         window.navigationBarColor = SurfaceColors.SURFACE_2.getColor(this)
         setContentView(R.layout.activity_main)

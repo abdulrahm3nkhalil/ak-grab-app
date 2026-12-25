@@ -139,7 +139,12 @@ class SettingsActivity : BaseActivity(), SettingHost {
             }
         }
 
-        if (savedInstanceState == null) navController.navigate(R.id.mainSettingsFragment)
+        if (savedInstanceState == null) {
+            navController.navigate(R.id.mainSettingsFragment)
+            // a caller may ask for one screen inside Settings: the update dialog's "what's new"
+            // opens the changelog, so it is one tap from the launch instead of three
+            if (intent.getStringExtra("open") == "changelog") navController.navigate(R.id.changeLogFragment)
+        }
 
         //setup search
         val searchBar = binding.searchBar
