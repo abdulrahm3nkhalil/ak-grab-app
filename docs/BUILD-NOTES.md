@@ -37,3 +37,30 @@ column.
   the screen changes it. The app-wide preference stays the default, never a second source of truth.
 - The request builder reads the item's flag in both places it used the global one
   (`--sponsorblock-remove` and `--sponsorblock-mark`).
+
+## The tab indicator, measured from the bottom edge (not from the label)
+
+Both columns come from pixels, not from the log: the band is found by scanning every row for a run
+of the accent colour at least 20dp wide, and the strip's bottom is the last row drawn in the
+navigation bar's background colour. Scale: frame 2.625 px/dp (1080x1920), render 2.6 px/dp
+(1071x2379).
+
+| | render home-aa5b9ab8 | frame 07-home-queued (02f2931) |
+|---|---|---|
+| indicator top | 904.6 dp | 720.8 dp |
+| indicator bottom | 906.9 dp | 723.0 dp |
+| indicator height | 2.7 dp | 2.7 dp |
+| indicator width (widest run) | 33.1 dp | 32.8 dp |
+| navigation strip top | 850.4 dp | 651.4 dp |
+| navigation strip bottom | 914.6 dp | 731.0 dp |
+| **strip height** | **64.6 dp** | **80.0 dp** |
+| **indicator bottom to strip bottom** | **7.7 dp** | **8.0 dp** |
+
+So the indicator's own offset is right: it sits 8.0dp above the bottom edge of the strip in the
+frame and 7.7dp in the render, it is 2.7dp tall in both, and its width is within 0.3dp. Nothing
+overlaps it: the rows 3dp above and below it are the strip's own background colour (15,20,36).
+
+What is NOT right is the bar it sits in: the navigation strip is 80.0dp tall in the app and 64.6dp
+in the render, so the label, the indicator and the bar's top edge all sit 15.4dp lower than the
+render has them. That is the bar's height to fix, not the indicator's offset - the offset is
+already the render's.
