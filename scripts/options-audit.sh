@@ -291,7 +291,12 @@ note "title: not driven here any more; the field is on the download sheet, see d
 # Case 2: a typed folder must be the folder the file lands in. The folder is not typed on the
 # sheet: tapping that row opens a dialog with its own text field, and the folder is chosen there.
 note "== case: typed folder is honoured"
+# the rows check above leaves the More options sheet open, and opening it on top of itself is what
+# reported "could not open More options" on 9233b40 and 7256ae6 while the case then passed: the app
+# is stopped and the panel reopened first
 adb shell am force-stop "$PKG" >/dev/null 2>&1
+sleep 3
+open_panel
 sleep 2
 open_more_options || fail "case folder: could not open More options"
 if tap_text "Folder"; then

@@ -9,7 +9,7 @@
     android:clickable="true"
     android:focusable="true"
     android:gravity="center_vertical"
-    android:minHeight="57dp"
+    android:minHeight="58dp"
     android:orientation="horizontal"
     android:paddingVertical="6dp">
 
