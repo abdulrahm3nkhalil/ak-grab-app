@@ -91,3 +91,13 @@ device clock.
 show, and the three places that draw a download's progress set the bar to that step without the
 indicator's own glide. A bar that moves on every engine tick is a glide, and the number beside it
 moves in whole steps: now both do, and they agree.
+
+### The mark is typed in, block by block
+
+`AkBlockMark` draws `ak_mark` as the pixel grid it is: 14 by 10 blocks, painted left to right and
+top to bottom, each block only where the mark has ink. The whole build is one `SCREEN` (180ms) - the
+blocks are staggered inside that time, because 140 blocks at `SPLASH_BLOCK` each would be seven
+seconds of somebody waiting for a logo. It runs once, ends in the finished mark and stays there.
+
+The welcome intro's `ImageView` is replaced by it, at the same size and position, so the mark's
+static frame is unchanged.

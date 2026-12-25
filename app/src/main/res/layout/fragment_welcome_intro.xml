@@ -28,14 +28,13 @@
             android:layout_height="96dp"
             android:background="@drawable/bg_ak_logo_tile">
 
-            <ImageView
+            <!-- the mark is typed in block by block: see AkBlockMark -->
+            <com.ak.grab.ui.widget.AkBlockMark
                 android:layout_width="76dp"
                 android:layout_height="54dp"
                 android:layout_gravity="center"
                 android:contentDescription="@null"
-                android:importantForAccessibility="no"
-                android:scaleType="fitXY"
-                android:src="@drawable/ak_mark" />
+                android:importantForAccessibility="no" />
         </FrameLayout>
 
         <TextView
