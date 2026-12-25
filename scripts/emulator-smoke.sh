@@ -252,6 +252,9 @@ echo "== auto cleanup: a stale staged file does not survive the launch"
 # into the private files/ dir, where the sweep never looks, and reported the app as not sweeping.
 STAGE="/sdcard/Android/data/$PKG/files/AK Grab/staging/video"
 adb shell "mkdir -p '$STAGE'" >/dev/null 2>&1 || true
+# created by the shell user, so the app is not the directory's owner: without this the sweep's own
+# delete() is refused and the run reads a permission problem as a broken sweep
+adb shell "chmod 0777 '$STAGE'" >/dev/null 2>&1 || true
 adb shell "echo stale > '$STAGE/stale-sweep-test.bin'" >/dev/null 2>&1 || true
 adb shell "touch -t 202001010000 '$STAGE/stale-sweep-test.bin'" >/dev/null 2>&1 || true
 adb shell "touch -d 2020-01-01 '$STAGE/stale-sweep-test.bin'" >/dev/null 2>&1 || true
@@ -1364,6 +1367,22 @@ adb shell input tap "$(( W * 50 / 100 ))" "$(( H - 60 ))" >/dev/null 2>&1 || tru
 sleep 4
 shot 18-large-text-library
 dump ui-large-text-library
+# The bottom inset can only be judged with content at the bottom of the screen: the frame from the
+# previous run showed an empty library and a 205dp gap, which proves nothing about the nav bar. The
+# list is scrolled to its end first, and the frame is measured.
+for i in 1 2 3 4 5; do
+  adb shell input swipe 540 1500 540 700 220 >/dev/null 2>&1 || true
+  sleep 1
+done
+shot 18c-large-text-library-end
+dump ui-large-text-library-end
+if grep -qE 'text="[^"]*\.(mp4|mp3|webm|mkv|gif|m4a)"' "$OUT/ui-large-text-library-end.xml" 2>/dev/null; then
+  python3 scripts/assert_bottom_inset.py "$OUT/18c-large-text-library-end.png" 2.625 \
+    && echo "   the last row at 200% clears the nav bar" \
+    || fail "the last row at 200% does not clear the nav bar (emulator-out/18c-large-text-library-end.png)"
+else
+  note "the library had no rows at 200%, so the bottom inset was not measured"
+fi
 python3 scripts/assert_large_text.py "$OUT/ui-large-text-library.xml" "$W" "$H" \
   && echo "   every label on the library fits at 200% text" \
   || fail "a label does not fit at 200% text (emulator-out/ui-large-text-library.xml, 18-large-text-library.png)"

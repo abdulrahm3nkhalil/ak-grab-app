@@ -18,8 +18,9 @@ import java.io.File
  * and would be swept; the file would then be re-fetched, which is a cheaper failure than a phone
  * with no space left.
  *
- * The line it logs is the proof: `AKCLEAN removed=<files> bytes=<bytes>`. A sweep that removes
- * nothing logs the zero, so a run can tell "nothing to do" from "never ran".
+ * The line it logs is the proof: `AKCLEAN removed=<files> failed=<files> bytes=<bytes>`. A sweep
+ * that removes nothing logs the zero, and a delete the file system refused is counted separately,
+ * so a run can tell "nothing to do" from "never ran" from "not allowed to".
  */
 object AkCleanup {
 
@@ -32,6 +33,7 @@ object AkCleanup {
 
     fun sweep(context: Context) {
         var files = 0
+        var failed = 0
         var bytes = 0L
         val now = System.currentTimeMillis()
         STAGING_TYPES.forEach { type ->
@@ -43,12 +45,17 @@ object AkCleanup {
                     if (child.delete()) {
                         files++
                         bytes += size
+                    } else {
+                        // a delete the file system refuses is not the same as nothing to do, and the
+                        // smoke run could not tell them apart: it planted a file into a directory the
+                        // shell user owns, the app's delete was refused, and the log said removed=0
+                        failed++
                     }
                 }
             }
             // an empty folder is the normal state after a clean publish; leaving the folders
             // themselves is what lets the engine write into them without a permission dance
         }
-        Log.i(TAG, "removed=$files bytes=$bytes")
+        Log.i(TAG, "removed=$files failed=$failed bytes=$bytes")
     }
 }
