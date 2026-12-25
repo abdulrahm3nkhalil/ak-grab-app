@@ -56,11 +56,9 @@ class MoreOptionsBottomSheetDialog(
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        // full height, as the render draws it
-        dialog?.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)?.let {
-            BottomSheetBehavior.from(it).state = BottomSheetBehavior.STATE_EXPANDED
-            BottomSheetBehavior.from(it).skipCollapsed = true
-        }
+        // the full height is set in onStart, once the sheet's own view exists: doing it here ran
+        // before the dialog had laid out and left the sheet at its peek height, which is why the
+        // rows were below the fold on 7cea991 and the dump could not see them
 
         rowsContainer = view.findViewById(R.id.mo_rows)
         inflated = mutableListOf()
@@ -73,6 +71,17 @@ class MoreOptionsBottomSheetDialog(
         }
 
         buildRows()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        val sheet = dialog?.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet) ?: return
+        sheet.layoutParams.height = ViewGroup.LayoutParams.MATCH_PARENT
+        BottomSheetBehavior.from(sheet).apply {
+            state = BottomSheetBehavior.STATE_EXPANDED
+            skipCollapsed = true
+            peekHeight = resources.displayMetrics.heightPixels
+        }
     }
 
     private fun rows(): List<Row> = listOf(
