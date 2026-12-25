@@ -158,3 +158,14 @@ One deviation that comes with this, and it is the shade's to decide: `DecoratedC
 what makes Android honour a custom content view at all, and that style draws the app's name and time
 above the content. The render has "AK GRAB" inside the card, so the header now sits above the card
 rather than inside it. Keeping our own copy as well would print the app's name twice in one card.
+
+## The arc's start and the dots, measured rather than described
+
+On the first frame with the card in it, the preparing arc read as if it sat on the upper left. It
+does not: sampled pixel by pixel, the frame's arc starts at 1 degree and sweeps 98 degrees clockwise
+from the top, and the preparing render's starts at 1 degree and sweeps 98 degrees. The start angle
+was already right.
+
+The dots were not. On the frame they measured 8.8dp wide and 1.1dp tall, three dots of 1.14dp; the
+render has 11.0dp by 1.5dp. They were being drawn at the percentage's 14sp, so the preparing state
+now sets its own text size (17.5sp) while the number keeps 14sp.

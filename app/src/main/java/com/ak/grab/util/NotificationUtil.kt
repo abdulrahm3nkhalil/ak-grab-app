@@ -138,6 +138,14 @@ class NotificationUtil(var context: Context) {
         } else {
             views.setViewVisibility(R.id.notif_right, View.VISIBLE)
             views.setTextViewText(R.id.notif_right, right)
+            // the three dots and a percentage are not the same shape: at the number's 14sp the dots
+            // measured 8.8dp wide and 1.1dp tall on the frame against the render's 11.0 and 1.5, so
+            // the preparing state draws them a size up while the number keeps its own
+            views.setTextViewTextSize(
+                R.id.notif_right,
+                android.util.TypedValue.COMPLEX_UNIT_SP,
+                if (right == resources.getString(R.string.notification_dots)) 17.5f else 14f
+            )
         }
         return views
     }
