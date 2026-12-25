@@ -605,3 +605,16 @@ ten-step progress bars and the typed-in mark: the line moves to a place, then to
 Any travel in flight is cancelled before a new one starts, so a second tap mid-travel begins from
 where the line actually is rather than fighting the first animation. The thickness, the width and the
 yellow are untouched; the bar still lands 8dp above the bar's visible bottom.
+
+## The card is posted on every Android version, and Android 16 is asked to promote it
+
+The API 36 run settled what the extra branch was doing. On Android 16 the app took the
+`Notification.ProgressStyle` path, which is the platform's own progress layout - not the render's
+card - and the run photographed a shade with no card in it at all and a dump with no promotion in
+it. So on the one version where the status bar chip exists, the design disappeared and the chip did
+not appear either.
+
+Now the card is built once and posted everywhere. On Android 16 the same card goes out through the
+platform builder with `setRequestPromotedOngoing(true)` and `setShortCriticalText("42%")`, which is
+what puts the percentage in the status bar; below 36 the compat builder posts the same card. One
+card, two builders, and the promoted path no longer replaces the design.

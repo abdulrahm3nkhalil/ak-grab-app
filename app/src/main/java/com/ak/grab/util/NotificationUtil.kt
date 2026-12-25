@@ -665,7 +665,6 @@ class NotificationUtil(var context: Context) {
 
     private val pauseIconPromoted by lazy { Icon.createWithResource(context, android.R.drawable.ic_media_pause) }
     private val cancelIconPromoted by lazy { Icon.createWithResource(context, android.R.drawable.ic_menu_close_clear_cancel) }
-    private val trackerIcon by lazy { Icon.createWithResource(context, R.drawable.exomedia_ic_play_arrow_white) }
 
     @SuppressLint("MissingPermission")
     fun updateDownloadNotification(
@@ -708,66 +707,58 @@ class NotificationUtil(var context: Context) {
         )
 
         try {
-            if (canPostPromotedNotifications) {
-                val progressStyle = Notification.ProgressStyle()
-                    .setProgressPoints(listOf(
-                        Notification.ProgressStyle.Point(PROGRESS_CURR),
-                        Notification.ProgressStyle.Point(PROGRESS_MAX)
-                    ))
-                    .setProgressTrackerIcon(trackerIcon)
-                    .setProgress(progress)
-                    .setProgressIndeterminate(progress == 0 || progress == 100)
-
-                val pauseAction = Notification.Action.Builder(
-                    pauseIconPromoted,
-                    context.getString(R.string.pause),
-                    pauseNotificationPendingIntent
-                ).build()
-
-                val cancelAction = Notification.Action.Builder(
-                    cancelIconPromoted,
-                    context.getString(R.string.cancel),
-                    cancelNotificationPendingIntent
-                ).build()
-
+            // The card is the design, on every Android version. API 36 used to take a different
+            // path here - Notification.ProgressStyle, the platform's own progress UI - and that
+            // path drew no card at all: the API 36 run photographed a shade with nothing in it and
+            // a dump with no promotion in it. The platform's progress layout is not the render, so
+            // the card is what is posted everywhere, and Android 16 is asked to promote that card.
+            val cardViews = if (progress <= 0) {
+                downloadCard(
+                    title = resources.getString(R.string.notification_preparing_title),
+                    detail = resources.getString(R.string.notification_preparing_detail),
+                    right = resources.getString(R.string.notification_dots),
+                    ring = NotificationCardArt.preparing(context)
+                )
+            } else {
+                downloadCard(
+                    title = title,
+                    detail = progressDetail(desc, progress, queue, type, container),
+                    right = resources.getString(R.string.notification_percent, progress),
+                    ring = NotificationCardArt.progress(context, progress)
+                )
+            }
+            if (canPostPromotedNotifications && Build.VERSION.SDK_INT >= 36) {
+                // The percentage in the status bar is a promoted ongoing notification: the same
+                // card, plus the two platform calls that put it in the chip. The short critical
+                // text is the number itself, which is the only thing the chip has room for.
                 val builder = Notification.Builder(context, channel)
                     .setSmallIcon(akSmallIcon)
-                    .setContentTitle("$progress%")
-                    .setContentText(title)
-                    .setSubText(contentText)
-                    .setStyle(progressStyle)
+                    .setContentTitle(title)
+                    .setCustomContentView(cardViews)
+                    .setCustomBigContentView(cardViews)
+                    .setStyle(Notification.DecoratedCustomViewStyle())
                     .setOngoing(true)
                     .setOnlyAlertOnce(true)
-                    .setCategory(Notification.CATEGORY_PROGRESS)
-                    //.setRequestPromotedOngoing(true)
-                    .addExtras(Bundle().apply {
-                        // This is the manual flag for "Request Promoted Ongoing"
-                        putBoolean("android.requestPromotedOngoing", true)
-                    })
-                    .addAction(pauseAction)
-                    .addAction(cancelAction)
-
+                    .setProgress(PROGRESS_MAX, progress, progress == 0 || progress == 100)
+                    .setRequestPromotedOngoing(true)
+                    .setShortCriticalText(if (progress in 1..99) "$progress%" else null)
+                    .addAction(
+                        Notification.Action.Builder(
+                            pauseIconPromoted,
+                            context.getString(R.string.pause),
+                            pauseNotificationPendingIntent
+                        ).build()
+                    )
+                    .addAction(
+                        Notification.Action.Builder(
+                            cancelIconPromoted,
+                            context.getString(R.string.cancel),
+                            cancelNotificationPendingIntent
+                        ).build()
+                    )
                 notificationManager.notify(id, builder.build())
             } else {
                 val notificationBuilder = getBuilder(channel)
-                // One card, two states. Before the engine reports a percentage there is no number
-                // to show, so the ring shows a fixed slice and the right-hand side shows dots; from
-                // the first real percentage the ring and the number are both drawn from it.
-                val views = if (progress <= 0) {
-                    downloadCard(
-                        title = resources.getString(R.string.notification_preparing_title),
-                        detail = resources.getString(R.string.notification_preparing_detail),
-                        right = resources.getString(R.string.notification_dots),
-                        ring = NotificationCardArt.preparing(context)
-                    )
-                } else {
-                    downloadCard(
-                        title = title,
-                        detail = progressDetail(desc, progress, queue, type, container),
-                        right = resources.getString(R.string.notification_percent, progress),
-                        ring = NotificationCardArt.progress(context, progress)
-                    )
-                }
                 notificationBuilder.setContentTitle(title)
                     // Android 12 and up draws its own standard template for an app that targets S+
                     // unless the notification declares a style that carries a custom view, so the
@@ -778,8 +769,8 @@ class NotificationUtil(var context: Context) {
                     // sets setGroupSummary(true) on the same one; left on, this card renders as a
                     // collapsed group header ("Downloading") instead of the card itself
                     .setGroupSummary(false)
-                    .setCustomContentView(views)
-                    .setCustomBigContentView(views)
+                    .setCustomContentView(cardViews)
+                    .setCustomBigContentView(cardViews)
                     .setGroup(DOWNLOAD_RUNNING_NOTIFICATION_ID.toString())
                     .clearActions()
                     .addAction(0, resources.getString(R.string.pause), pauseNotificationPendingIntent)
