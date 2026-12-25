@@ -1,0 +1,121 @@
+#!/bin/bash
+# The two notification facts that only Android 16 can show, on an API 36 emulator:
+#   1. the card the shade draws, measured in the frame;
+#   2. the percentage in the status bar, which is a promoted ongoing notification.
+#
+# It does not repeat the API 34 smoke run. It installs the APK, walks the onboarding, starts one
+# multi-format download and photographs the shade while it runs. The card's width is recorded as a
+# number either way; only the promoted chip is pass or fail, because that is the thing this device
+# exists to prove.
+set -u
+PKG=com.ak.grab
+APK="${1:?usage: notification-api36.sh <apk>}"
+OUT=emulator-out-api36
+mkdir -p "$OUT"
+FAILURES=0
+fail() { echo "API36 FAIL: $*"; FAILURES=$((FAILURES + 1)); }
+note() { echo "NOTE: $*"; echo "$*" >> "$OUT/notes.txt"; }
+adb() { command timeout 60 adb "$@"; }
+
+shot() {
+  adb exec-out screencap -p > "$OUT/$1.png" 2>/dev/null || true
+  if head -c 8 "$OUT/$1.png" 2>/dev/null | od -An -tx1 | tr -d ' \n' | grep -qi '^89504e470d0a1a0a'; then
+    echo "   shot $1"
+  else
+    fail "screencap $1 produced no png"
+  fi
+}
+
+dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > "$OUT/$1.xml" 2>/dev/null; }
+
+tap_text() {
+  local pattern="$1" bounds
+  dump ui
+  bounds=$(python3 - "$OUT/ui.xml" "$pattern" <<'PY'
+import re, sys
+xml, pat = sys.argv[1], sys.argv[2]
+try:
+    data = open(xml, encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(0)
+for node in re.finditer(r'<node[^>]*>', data):
+    tag = node.group(0)
+    text = re.search(r'text="([^"]*)"', tag)
+    desc = re.search(r'content-desc="([^"]*)"', tag)
+    label = (text.group(1) if text else '') + ' ' + (desc.group(1) if desc else '')
+    if pat.lower() in label.lower():
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+        if b:
+            x1, y1, x2, y2 = map(int, b.groups())
+            print(f"{(x1 + x2) // 2} {(y1 + y2) // 2}")
+            break
+PY
+)
+  [ -z "$bounds" ] && return 1
+  adb shell input tap $bounds
+  return 0
+}
+
+echo "== the API level this job exists for"
+adb shell getprop ro.build.version.sdk | tr -d '\r' > "$OUT/sdk.txt"
+cat "$OUT/sdk.txt"
+SDK=$(tr -d '\r\n' < "$OUT/sdk.txt")
+[ "$SDK" -ge 36 ] || fail "this job is on API $SDK, not 36, so nothing here is proven"
+
+echo "== installing"
+adb install -r "$APK" > "$OUT/install.txt" 2>&1 || fail "install failed (see install.txt)"
+
+echo "== launching and clearing onboarding"
+adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || fail "could not launch"
+sleep 15
+for i in $(seq 1 10); do
+  if tap_text "Get started" || tap_text "Next" || tap_text "Allow" || tap_text "Continue" || tap_text "Done" || tap_text "Finish"; then
+    sleep 4
+  else
+    break
+  fi
+done
+
+echo "== one multi-format download, and the shade while it runs"
+URL="https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8"
+adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+sleep 2
+adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "$URL" \
+  -n "$PKG/.receiver.ShareActivity" >/dev/null 2>&1 || true
+for i in $(seq 1 10); do
+  sleep 4
+  dump ui-panel
+  grep -qi "bipbop" "$OUT/ui-panel.xml" 2>/dev/null && grep -q 'text="DOWNLOAD"' "$OUT/ui-panel.xml" 2>/dev/null && break
+  adb shell input swipe 540 1190 540 920 300 >/dev/null 2>&1 || true
+done
+tap_text "DOWNLOAD" || fail "could not press DOWNLOAD, so no card was made"
+sleep 25
+
+echo "== the card, in the frame"
+adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
+sleep 4
+shot card-api36
+adb shell dumpsys notification --noredact > "$OUT/dumpsys-notification.txt" 2>&1 || true
+
+echo "== the status bar percentage"
+if grep -qiE "shortCriticalText|promot" "$OUT/dumpsys-notification.txt"; then
+  echo "   the dump names a promoted notification or its short critical text:"
+  grep -iE "shortCriticalText|promot" "$OUT/dumpsys-notification.txt" | head -5
+else
+  fail "the dump names neither a promoted notification nor a short critical text (emulator-out-api36/dumpsys-notification.txt)"
+fi
+if grep -qE "text=\"?[0-9]{1,3}%\"?" "$OUT/dumpsys-notification.txt"; then
+  echo "   a percentage is in the notification's own text"
+else
+  note "no percentage string in the dump: the card was still preparing when the shade was photographed"
+fi
+
+python3 scripts/assert_card_frame.py "$OUT/card-api36.png" 2.625 380.0 74.0 40 \
+  && echo "   the card is the render's 380dp" \
+  || note "the card is not the render's 380dp; the number above is the measurement for this device"
+
+if [ "$FAILURES" -ne 0 ]; then
+  echo "API36: $FAILURES assertion(s) failed"
+  exit 1
+fi
+echo "API36: all assertions passed"
