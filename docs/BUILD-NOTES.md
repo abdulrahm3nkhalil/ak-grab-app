@@ -674,3 +674,18 @@ That is correct behaviour for the app and a mistake in this job: the API 34 smok
 on purpose, to prove the app works with every permission denied, but the API 36 job exists to
 photograph a card. It now grants `POST_NOTIFICATIONS` before launching and records the channel's
 importance, so the next run tests promotion instead of testing the permission.
+
+## The glass, second pass: solid body, lighter unselected ink (his pick)
+
+Body alpha 0.92 -> 1.0 and the unselected ink #9AA3C4 -> #B9C2DE, with the light band at 0.34 and the
+shadow at 0.38, so the bands read at 24dp instead of the body reading as mid grey. The bar stays
+opaque: the translucent bar was drawn and shown, and it washed the unselected labels out.
+
+## The last row of a list can be scrolled clear of the nav bar (defect, from the 200% frame)
+
+The 200% frame showed a queue card running under the bottom bar with no gap, which means the last row
+of any of those lists can sit under the nav and be unreachable. The three scrollable tab screens - the
+downloads list, the library list and the More screen - now carry a 72dp bottom padding with
+`clipToPadding="false"`, so the list scrolls its last row clear of the bar instead of under it. 72dp
+is the nav's 64dp plus 8dp of air; the number is tied to the nav's height in `activity_main.xml` and
+is commented there. Proven at 200% text, where the rows are tallest.
