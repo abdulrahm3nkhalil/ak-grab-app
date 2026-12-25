@@ -373,6 +373,7 @@ class NotificationUtil(var context: Context) {
             .setContentTitle("${res.getString(R.string.downloaded)} $title")
             .setSmallIcon(akSmallIcon)
             .setStyle(NotificationCompat.DecoratedCustomViewStyle())
+            .setGroupSummary(false)
             .setCustomContentView(finishedViews)
             .setCustomBigContentView(finishedViews)
             .setGroup(DOWNLOAD_FINISHED_NOTIFICATION_ID.toString())
@@ -690,6 +691,10 @@ class NotificationUtil(var context: Context) {
                     // card is ignored without this. With it, the shade honours the view and draws
                     // the app-name header above it, which is the render's "AK GRAB" line.
                     .setStyle(NotificationCompat.DecoratedCustomViewStyle())
+                    // the builders are shared per channel, and the finished notification's summary
+                    // sets setGroupSummary(true) on the same one; left on, this card renders as a
+                    // collapsed group header ("Downloading") instead of the card itself
+                    .setGroupSummary(false)
                     .setCustomContentView(views)
                     .setCustomBigContentView(views)
                     .setGroup(DOWNLOAD_RUNNING_NOTIFICATION_ID.toString())
@@ -743,6 +748,7 @@ class NotificationUtil(var context: Context) {
             }
             notificationBuilder.setContentTitle(title)
                 .setStyle(NotificationCompat.DecoratedCustomViewStyle())
+                .setGroupSummary(false)
                 .setCustomContentView(views)
                 .setCustomBigContentView(views)
                 .setGroup(DOWNLOAD_TERMINAL_RUNNING_NOTIFICATION_ID.toString())

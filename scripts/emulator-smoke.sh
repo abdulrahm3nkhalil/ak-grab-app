@@ -496,47 +496,6 @@ else
   note "could not find the DOWNLOAD button on the panel"
 fi
 
-echo "== the notification card, while the 30MB download is still running"
-# The card is drawn by the shade, not by the app, so it can only be photographed from the shade.
-# On e5b5ed8 both shade frames were empty of the app: nothing was granted POST_NOTIFICATIONS, so the
-# app never posted a notification and the frame proved nothing. The permission is granted here and
-# the notification is polled for in dumpsys before the shutter opens; if it never appears the run
-# says so instead of shipping an empty shade.
-adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
-adb shell dumpsys package "$PKG" 2>/dev/null | grep -i "POST_NOTIFICATIONS" > "$OUT/notif-permission.txt" || true
-# A fresh download, because the one the queue frame was taken on is over by now: on 49a31b6 the
-# shade was photographed after it finished, so the picture showed the finished card and not the
-# downloading one.
-if open_panel_for "$QUEUE_URL" "big_buck_bunny" "notif"; then
-  press_download && note "pressed DOWNLOAD for the notification frame"
-fi
-NOTIF_SEEN=0
-DL_STATE=0
-for i in $(seq 1 25); do
-  sleep 1
-  D=$(adb shell dumpsys notification --noredact 2>/dev/null)
-  if echo "$D" | grep -q "pkg=$PKG"; then
-    NOTIF_SEEN=1
-    # "Downloaded: ..." is the finished card; anything else with the app's package is the card in
-    # one of its running states, which is what this frame is for
-    if ! echo "$D" | grep -q "android.title=String (Downloaded"; then DL_STATE=1; break; fi
-  fi
-done
-adb shell dumpsys notification --noredact 2>/dev/null > "$OUT/notif-downloading-dumpsys.txt" || true
-if [ "$NOTIF_SEEN" != "1" ]; then
-  fail "no notification from $PKG in dumpsys notification after 25s: the shade frame cannot prove the card"
-elif [ "$DL_STATE" != "1" ]; then
-  note "only a finished notification was found, so 12-notif-downloading shows the finished card"
-else
-  note "the app has a running download's notification in the shade (seen on poll $i)"
-fi
-adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
-sleep 3
-shot 12-notif-downloading
-dump ui-notif-downloading
-adb shell cmd statusbar collapse >/dev/null 2>&1 || true
-sleep 1
-
 echo "== a VIDEO row whose source keeps audio in a separate stream, and the file that lands"
 # The direct MP4 above has no audio track, so it can never show whether a merge happened. This is
 # an HLS master whose renditions declare audio as a separate stream group, which is the case that
@@ -643,6 +602,43 @@ if [ -s "$OUT/logcat-download.txt" ]; then
   done
 fi
 
+echo "== the notification card: one download, photographed while it runs and after it lands"
+# One download does both frames, and it runs here, after the HLS case, so it competes with nothing:
+# the earlier version started its own download before the HLS case and the HLS file then never
+# appeared inside the four minutes that case allows.
+adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
+adb shell dumpsys package "$PKG" 2>/dev/null | grep -i "POST_NOTIFICATIONS" > "$OUT/notif-permission.txt" || true
+if open_panel_for "$QUEUE_URL" "big_buck_bunny" "notif"; then
+  press_download && note "pressed DOWNLOAD for the notification frames"
+fi
+NOTIF_SEEN=0
+DL_STATE=0
+for i in $(seq 1 25); do
+  sleep 1
+  D=$(adb shell dumpsys notification --noredact 2>/dev/null)
+  if echo "$D" | grep -q "pkg=$PKG"; then
+    NOTIF_SEEN=1
+    if ! echo "$D" | grep -q "android.title=String (Downloaded"; then DL_STATE=1; break; fi
+  fi
+done
+adb shell dumpsys notification --noredact 2>/dev/null > "$OUT/notif-downloading-dumpsys.txt" || true
+if [ "$NOTIF_SEEN" != "1" ]; then
+  fail "no notification from $PKG in dumpsys notification after 25s: the shade frame cannot prove the card"
+elif [ "$DL_STATE" != "1" ]; then
+  note "only a finished notification was found, so 12-notif-downloading shows the finished card"
+else
+  note "the app has a running download's notification in the shade (seen on poll $i)"
+fi
+adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
+sleep 3
+shot 12-notif-downloading
+dump ui-notif-downloading
+adb shell cmd statusbar collapse >/dev/null 2>&1 || true
+# and the same card once the download is done
+for i in $(seq 1 40); do
+  sleep 3
+  if adb shell dumpsys notification --noredact 2>/dev/null | grep -q "android.title=String (Downloaded"; then break; fi
+done
 echo "== the notification card, after a download has finished"
 adb shell dumpsys notification --noredact 2>/dev/null > "$OUT/notif-done-dumpsys.txt" || true
 if grep -q "pkg=$PKG" "$OUT/notif-done-dumpsys.txt" 2>/dev/null; then

@@ -271,7 +271,10 @@ open_more_options() {
   for i in 1 2 3 4 5 6; do
     sleep 3
     dump ui-more-options-wait
-    if grep -q "com.ak.grab:id/title_textinput" "$OUT/ui-more-options-wait.xml" 2>/dev/null; then
+    # the new More options screen has six rows and a START DOWNLOAD button; title_textinput was the
+    # old sheet's free-text field, which no longer exists, so this waited for something that can
+    # never appear and reported "could not open More options" on every run after 7cea991
+    if grep -q "com.ak.grab:id/mo_start_download" "$OUT/ui-more-options-wait.xml" 2>/dev/null; then
       # the sheet rebuilds itself when the formats arrive, which moves every row under it; the
       # fields are only worth touching once that has settled
       sleep 8

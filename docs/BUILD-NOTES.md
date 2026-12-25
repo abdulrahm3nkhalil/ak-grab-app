@@ -116,3 +116,33 @@ the card: a RemoteViews has no thread of its own, and the update rate is whateve
 - The detail line's numbers are the engine's own: the total and the speed are read off its progress
   line and the downloaded size is the percentage applied to that total, so "12.4 MB of 29.6 MB"
   matches the arc's 42%. `MiB` is shown as `MB`, the unit the render uses.
+
+## The notification permission is asked where it is explained, not from onCreate
+
+The app requests POST_NOTIFICATIONS in three places: the welcome permissions page's Notifications
+row (which shows its reason first), the first download (`DownloadWorker` queues the ask and
+`MainActivity.onResume` flushes it through `PermissionPrompts.askNotifications`, reason dialog
+first), and - until now - `MainActivity.onCreate` on a first launch.
+
+That last one was wrong. On a fresh install the welcome flow is not complete, so
+`askPermissions(includeOptional = !welcomeCompleted)` was true and the app fired the system dialog
+from `onCreate`, before any screen had said what the permission was for: a new user met a bare OS
+prompt with no reason attached. The welcome page already asks it properly, and the download worker
+already asks again at the first download, so the first-launch ask is gone
+(`askPermissions(includeOptional = false)`).
+
+A refusal still costs nothing but the notification: `BaseActivity.onRequestPermissionsResult`
+skips POST_NOTIFICATIONS, so no blocking dialog runs for it, and the download finishes either way.
+
+## The running card was rendering as a collapsed group header
+
+On 8e69398 the shade showed "AK | Downloading - now" with an expand chevron and none of the card.
+dumpsys notification on the same frame says why: the app's running notification carried
+`flags=0x262`, and 0x200 is `FLAG_GROUP_SUMMARY`, so SystemUI drew it as a group's header rather
+than as a card.
+
+The builders in `NotificationUtil` are shared per channel. `createDownloadFinished` builds the
+finished group's summary with `setGroupSummary(true)` on the builder it gets back for its channel,
+and that flag stays on that builder for every notification built from it afterwards. The running
+cards now set `setGroupSummary(false)` explicitly, so no card inherits a summary flag from an
+earlier build.

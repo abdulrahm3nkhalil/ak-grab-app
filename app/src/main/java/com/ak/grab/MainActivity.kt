@@ -130,8 +130,12 @@ class MainActivity : BaseActivity() {
             }
         }
 
-        // new users already went through the permissions page, so only the required ones are re-checked
-        askPermissions(includeOptional = !preferences.getBoolean(WelcomeActivity.PREF_COMPLETED, false))
+        // Only the required permissions are re-checked here. The optional ones are asked where they
+        // are explained: the welcome permissions page has a row per permission with its reason, and
+        // the download worker queues an ask for the notification permission at the first download.
+        // Asking from onCreate meant a new user met a bare system dialog before anything had told
+        // them what it was for; docs/BUILD-NOTES.md records that.
+        askPermissions(includeOptional = false)
 
         showDownloadFolderNotice()
 
