@@ -342,3 +342,21 @@ short and dry, with no reverb, no recorded audio and no modern synth patch. They
 the app looks.
 
 Not built yet on purpose: the panel's button and the motion pass come first.
+
+## The panel's scrolling list is bounded, and the sheet stays the design's height (decided)
+
+The button is pinned under the scrolling content, so a sheet taller than the screen used to put the
+one action the panel exists for below the screen edge: 6.1dp of it was visible on the multi-format
+link's frame. Six attempts at capping the sheet - at 94% of the window, at the sheet's own height, at
+the window's height, at the tallest it had ever been - all left the button where it was, and the
+reason is that they were all measuring the wrong thing: the scroll's height is what has to be
+decided, so measuring the panel's height against itself never converged.
+
+What is bounded is the **scrolling list**, by the height of its own rows: the room it may take is
+94% of the screen minus the chrome (everything that is not the list - the handle, the mark and the
+title, the section headers, the button and its margins), and it only takes a fixed height when its
+rows are taller than that. The sheet stays `wrap_content`, which is what the design asks for: the
+render's sheet is 469.2dp and the device lays it out at 470.5dp.
+
+The log line `AKSheet: cap= sheet= content= rows= scroll= chrome= button=` is read immediately
+before the shutter by the smoke run, so the frame and the numbers describe the same moment.

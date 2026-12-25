@@ -80,9 +80,6 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
     private lateinit var historyViewModel: HistoryViewModel
     private lateinit var resultViewModel: ResultViewModel
     private lateinit var downloadCardViewModel: DownloadCardViewModel
-    /** The tallest the sheet has been laid out at, which is the height the design gives it. */
-    private var sheetMaxHeight = 0
-
     private lateinit var behavior: BottomSheetBehavior<View>
     private lateinit var commandTemplateViewModel : CommandTemplateViewModel
     private lateinit var sharedPreferences : SharedPreferences
@@ -216,83 +213,45 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             // field disappears. Whatever asks for the collapse, the sheet goes straight back to
             // expanded, with a guard so a callback that keeps collapsing cannot loop.
             // The button is pinned under the scrolling content, so a sheet taller than the screen
-            // puts the one action the panel exists for below the screen edge: a multi-format link
-            // with five quality tiles and an audio row did exactly that. The sheet is capped just
-            // under the screen and the content scrolls under the button, which is how the render
-            // draws it.
-            // The cap goes on the behavior, not on the sheet's layout params: the behavior sets
-            // the container's height itself on every layout, so a height written here is thrown
-            // away and the button pinned under the scrolling content ends up below the screen edge
-            // again (measured: 6.1dp of it visible on the 9baa921 frame).
+            // puts the one action the panel exists for below the screen edge. The sheet itself
+            // stays wrap_content - the design gives it 469.2dp and the device lays it out at
+            // 470.5dp, which is right - so what is bounded is the scrolling area: the formats
+            // scroll inside a list that never grows past the room the screen leaves for it.
             val sheet = sheetParent ?: return@setOnShowListener
             val contentView = view
-            val applyCap = {
-                // The sheet's own height is the render's: 1235px on this device against 469.2dp in
-                // the design. The cap follows the tallest the sheet has ever been, so a first
-                // layout taken during the open animation (681px) cannot shrink the panel - which
-                // is what left a 66px strip to scroll the formats in.
-                val rootH = sheet.rootView.height.takeIf { it > 0 }
-                    ?: resources.displayMetrics.heightPixels
-                // The cap is the height the window actually gives the sheet, measured from the
-                // sheet's parent, and the window is now the whole screen.
-                // The dialog's content root starts below the top of the display and is taller than
-                // what is left, so it ends past the bottom of the screen: measured, it was 1857px
-                // tall starting at y=244, ending 181px below a 1920px display. The sheet is
-                // bottom-aligned inside it, so its button was drawn off the screen whatever its own
-                // height was. The root is trimmed so that it ends where the display ends.
-                val rootParent = sheet.parent as? View
-                if (rootParent != null) {
-                    val loc = IntArray(2)
-                    rootParent.getLocationOnScreen(loc)
-                    val overflow = (loc[1] + rootParent.height) - rootH
-                    if (overflow > 0 && rootParent.layoutParams?.height != rootParent.height - overflow) {
-                        rootParent.layoutParams?.height = rootParent.height - overflow
-                        rootParent.requestLayout()
-                    }
-                }
-                // The sheet is the view that wraps the panel, and it is the one that has to follow
-                // its content: if its height was pinned to a number - by the behavior, by an earlier
-                // layout, by a taller link - the panel stops growing when the format rows arrive and
-                // the button is drawn past its bottom. It is told to wrap again whenever its height
-                // and its content's disagree.
-                val sheetLp = sheet.layoutParams
-                if (sheetLp != null && contentView != null &&
-                    sheet.height > 0 && contentView.height != sheet.height &&
-                    sheetLp.height != ViewGroup.LayoutParams.WRAP_CONTENT
-                ) {
-                    sheetLp.height = ViewGroup.LayoutParams.WRAP_CONTENT
-                    sheet.layoutParams = sheetLp
-                    sheet.requestLayout()
-                }
-                val windowH = rootParent?.height ?: 0
-                if (sheet.height > sheetMaxHeight) sheetMaxHeight = sheet.height
-                val cap = windowH.takeIf { it > 0 }
-                    ?: sheetMaxHeight.takeIf { it > 0 }
-                    ?: (rootH * 0.94f).toInt()
-                val content = contentView
-                val scroll = content?.findViewById<View>(R.id.sheet_scroll)
-                if (content != null && scroll != null && cap > 0) {
-                    // the room the scroll may have is the cap minus everything that is not the
-                    // scroll, measured rather than assumed: header, tabs, the button and its margins
-                    val chrome = content.height - scroll.height
+            val boundScroll = {
+                val scroll = contentView?.findViewById<androidx.core.widget.NestedScrollView>(R.id.sheet_scroll)
+                // the rows' own height, not the scroll's: the scroll's height is what is being
+                // decided here, so measuring it against itself is how six attempts failed
+                val inner = scroll?.getChildAt(0)
+                if (contentView != null && scroll != null && inner != null && inner.height > 0) {
+                    val screenH = sheet.rootView.height.takeIf { it > 0 }
+                        ?: resources.displayMetrics.heightPixels
+                    val cap = (screenH * 0.94f).toInt()
+                    // everything that is not the scrolling list: the handle, the mark and the
+                    // title, the three sections' headers, and the button with its margins
+                    val chrome = contentView.height - scroll.height
                     val room = (cap - chrome).coerceAtLeast(0)
                     val lp = scroll.layoutParams
-                    if (lp != null && room > 0 && content.height > cap && lp.height != room) {
-                        lp.height = room
-                        scroll.layoutParams = lp
+                    if (lp != null && room > 0) {
+                        val wanted = if (inner.height > room) room
+                        else ViewGroup.LayoutParams.WRAP_CONTENT
+                        if (lp.height != wanted) {
+                            lp.height = wanted
+                            scroll.layoutParams = lp
+                        }
                     }
+                    val button = contentView.findViewById<View>(R.id.bottomsheet_download_button)
+                    android.util.Log.i(
+                        "AKSheet",
+                        "cap=$cap sheet=${sheet.height} content=${contentView.height} " +
+                            "rows=${inner.height} scroll=${scroll.height} chrome=$chrome " +
+                            "button=${button?.top}-${button?.bottom}"
+                    )
                 }
-                val button = content?.findViewById<View>(R.id.bottomsheet_download_button)
-                android.util.Log.i(
-                    "AKSheet",
-                    "cap=$cap window=$windowH maxSheet=$sheetMaxHeight root=$rootH sheet=${sheet.height} " +
-                        "sheetLp=${sheet.layoutParams?.height} " +
-                        "content=${content?.height} scroll=${scroll?.height} " +
-                        "button=${button?.top}-${button?.bottom}"
-                )
             }
-            sheet.post { applyCap() }
-            contentView?.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> applyCap() }
+            sheet.post { boundScroll() }
+            contentView?.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> boundScroll() }
 
             var lastRestoreAt = 0L
             behavior.addBottomSheetCallback(object : BottomSheetBehavior.BottomSheetCallback() {
