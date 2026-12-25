@@ -381,3 +381,52 @@ the screen edge - and the sheet's own height has to stop being `wrap_content` ab
 
 Everything else in the panel is done and proven: the rows arrive, the format list scrolls, the
 button presses, and a press on the multi-format link downloads the file.
+
+## More options, measured against its render (built, and now held to numbers)
+
+The screen was already built with its six rows; what was missing was the render's own numbers, which
+`more_options.png` carries and which are now asserted on every run:
+
+| What | Render | Was | Is |
+| --- | --- | --- | --- |
+| row pitch | 65.0dp | 58dp | 64dp rows on hairline dividers |
+| card width | 378.5dp | 380dp (16dp margins, not measured) | 380dp, held to the render by assertion |
+| card height | 388.8dp | 353dp (six 58dp rows, computed) | 386dp (six 64dp rows, computed) |
+| divider | 0.4dp hairline | 1dp | 1px |
+| button | 51.2dp tall, 24dp off the bottom, radius ~14dp | 60dp, 16dp, 16dp | 51dp, 24dp, 14dp |
+| title's left edge | 65.8dp | 70.9dp | 65.9dp (icon margin 9dp) |
+
+The accent chevron. The render draws exactly one chevron in the accent colour - Cut and crop, the row
+that has a section set on it - and every other one dim. That is read here as: the accent marks a row
+this **download** has changed, as opposed to one following the app. So Subtitles, SponsorBlock, Cut
+and crop, File name and Extra commands go accent when the item carries its own value, and Folder
+never does, because the folder is app-wide even though the row always shows a path.
+
+`scripts/assert_more_options.py` reads the dump and fails the run if a row is missing, if the pitch
+drifts more than 6px from 65dp, or if the button is not wholly on the screen;
+`scripts/assert_card_frame.py` measures the card in the frame against the render's size.
+
+## The file name screen already matches its render (measured, not assumed)
+
+`file_name_screen.png` gives a card of 370.0 x 271.5dp; the frame from the 439c684 run measures
+368.8 x 272.0dp, with the rows at 69.3/21.3/62.1/58.7/61.7dp against the render's
+69.0/19.0/61.5/61.5/61.5. The two numbers are now asserted, so a later change cannot quietly move
+it.
+
+## The notification card cannot be the render's width on the test device (platform, not code)
+
+The three notification renders draw a 380dp card inside a 412dp shade, with the app's own label
+inside it and the percentage in the status bar. On the emulator the card measures 310dp:
+
+- the card is drawn inside `DecoratedCustomViewStyle`, which is what makes the shade honour a custom
+  view at all from Android 12 up. The decorator reserves the app-icon column, so the content column
+  is 310dp of the 380dp the render has. Removing the style does not widen the card, it loses it: the
+  platform falls back to its own template. Setting the root's width and translating it were both
+  measured and changed nothing (recorded earlier in this file).
+- the percentage in the status bar is a promoted ongoing notification, which needs API 36
+  (`canPostPromotedNotifications`). The emulator matrix runs **API 34**, so that path is dead code
+  there and cannot be photographed.
+
+So the notification item is blocked on the test device, not on the app. Both remaining pieces - the
+380dp card and the status-bar chip - need an Android 16 emulator to prove. The app already carries
+the API-36 progress path (`Notification.ProgressStyle`, promoted ongoing) behind that guard.
