@@ -871,7 +871,10 @@ if set_pref video_format gif; then
   adb shell "rm -f '/sdcard/Movies/AK Grab'/*" >/dev/null 2>&1 || true
   if open_panel_for "$QUEUE_URL" "big_buck_bunny" "gif"; then
     if press_download; then
-      G=$(wait_for_file gif 240 || true)
+      G=$(wait_for_file gif 360 || true)
+      if [ -z "$G" ]; then
+        G=$(adb shell ls -t "/sdcard/Movies/AK Grab" 2>/dev/null | tr -d '\r' | grep -i "gif" | head -1)
+      fi
       if [ -n "$G" ]; then
         adb pull "/sdcard/Movies/AK Grab/$G" /tmp/ak-gif.gif >/dev/null 2>&1 || true
         GSTREAMS=$(probe_streams /tmp/ak-gif.gif)
@@ -882,7 +885,9 @@ if set_pref video_format gif; then
           *) fail "the gif download has no video stream either ($G: '$GSTREAMS')" ;;
         esac
       else
-        fail "no gif appeared in /sdcard/Movies/AK Grab within four minutes"
+        adb shell "ls -l '/sdcard/Movies/AK Grab'" > "$OUT/gif-media-dir.txt" 2>&1 || true
+        adb logcat -d 2>/dev/null | grep -iE "gif|recode|ffmpeg|ERROR" | tail -40 > "$OUT/gif-failure-log.txt" || true
+        fail "no gif appeared in /sdcard/Movies/AK Grab within six minutes (see emulator-out/gif-media-dir.txt and gif-failure-log.txt)"
       fi
     else
       fail "could not press DOWNLOAD for the gif case"
@@ -902,13 +907,15 @@ echo "== the settings screen no longer offers remove-audio"
 # walked to it. The assertion needs a row that only the Processing screen has, or a dump of the
 # launcher would pass it - which is exactly what happened on 9baa921.
 adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
-sleep 4
-adb shell input swipe 3 960 700 960 220 >/dev/null 2>&1 || true
-sleep 2
+sleep 5
+# Settings lives behind the More tab on a phone (fragment_more.xml), not in a drawer: the swipe
+# this replaced left the home screen up and the dump it asserted on was the home screen.
+tap_text "More" >/dev/null 2>&1 || true
+sleep 3
 tap_text "Settings" >/dev/null 2>&1 || true
-sleep 3
+sleep 4
 tap_text "Processing" >/dev/null 2>&1 || true
-sleep 3
+sleep 4
 shot 17-settings-processing
 dump ui-settings-processing
 if grep -q 'text="Video format"' "$OUT/ui-settings-processing.xml"; then

@@ -214,13 +214,24 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             // away and the button pinned under the scrolling content ends up below the screen edge
             // again (measured: 6.1dp of it visible on the 9baa921 frame).
             val sheet = sheetParent ?: return@setOnShowListener
-            sheet.post {
-                val cap = (sheet.rootView.height * 0.94f).toInt()
+            val contentView = view
+            val applyCap = {
+                // the window's height, not the sheet's: at post time the sheet can still measure
+                // zero, and a cap of zero is silently skipped
+                val rootH = sheet.rootView.height.takeIf { it > 0 }
+                    ?: resources.displayMetrics.heightPixels
+                val cap = (rootH * 0.94f).toInt()
                 if (cap > 0 && behavior.maxHeight != cap) {
                     behavior.maxHeight = cap
                     sheet.requestLayout()
                 }
+                android.util.Log.i(
+                    "AKSheet",
+                    "cap=$cap maxHeight=${behavior.maxHeight} root=$rootH sheet=${sheet.height} content=${contentView?.height}"
+                )
             }
+            sheet.post { applyCap() }
+            contentView?.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> applyCap() }
 
             var lastRestoreAt = 0L
             behavior.addBottomSheetCallback(object : BottomSheetBehavior.BottomSheetCallback() {
