@@ -652,3 +652,12 @@ result is trusted.
 so the intro page - the one that is on screen at launch - never appeared in the recorded list and the
 page-order assertion called a correct flow wrong. The page on screen before the first tap is now
 recorded first.
+
+## The promotion calls are made by name, because the SDK stubs do not have them
+
+`setRequestPromotedOngoing` is unresolved against compileSdk 36 in this project's stubs - cb3a428
+broke the build on it, which the Android CI caught in three minutes. The two promotion calls are now
+made reflectively, inside `runCatching`: on a platform that has them the chip appears, on one that
+does not the card is posted exactly as before. A build that does not compile is a worse outcome than
+a chip that might not appear, and this is the only place in the app where a platform API is called by
+name.

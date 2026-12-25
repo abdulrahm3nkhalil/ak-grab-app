@@ -740,8 +740,6 @@ class NotificationUtil(var context: Context) {
                     .setOngoing(true)
                     .setOnlyAlertOnce(true)
                     .setProgress(PROGRESS_MAX, progress, progress == 0 || progress == 100)
-                    .setRequestPromotedOngoing(true)
-                    .setShortCriticalText(if (progress in 1..99) "$progress%" else null)
                     .addAction(
                         Notification.Action.Builder(
                             pauseIconPromoted,
@@ -756,6 +754,23 @@ class NotificationUtil(var context: Context) {
                             cancelNotificationPendingIntent
                         ).build()
                     )
+                // The two calls that make it a promoted notification are newer than the compile
+                // SDK's own stubs (setRequestPromotedOngoing is unresolved against SDK 36 here), so
+                // they are made by name: if the platform has them the chip appears, and if it does
+                // not the card is still posted exactly as before. A build that will not compile is
+                // worse than a chip that might not show.
+                runCatching {
+                    builder.javaClass
+                        .getMethod("setRequestPromotedOngoing", Boolean::class.javaPrimitiveType)
+                        .invoke(builder, true)
+                }
+                if (progress in 1..99) {
+                    runCatching {
+                        builder.javaClass
+                            .getMethod("setShortCriticalText", CharSequence::class.java)
+                            .invoke(builder, "$progress%")
+                    }
+                }
                 notificationManager.notify(id, builder.build())
             } else {
                 val notificationBuilder = getBuilder(channel)
