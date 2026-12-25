@@ -11,11 +11,62 @@ AK Grab is a modified fork of YTDLnis, by deniscerri:
     https://github.com/deniscerri/ytdlnis
 Forked from tag v1.9.1.1, commit 2bec7edf34801c4a633223023a229c2ad591776d.
 
-The changes made in this fork are its application identity (name, icon, colour
-scheme, typography) and the package name. The download engine, UI structure and
-feature set are upstream YTDLnis work. Every upstream copyright header is kept
-in the files it belongs to. If you redistribute this app, you must do so under
-GPL-3.0 and you must make the corresponding source available.
+WHAT THIS FORK CHANGED
+
+GPL-3.0 section 5(a) asks a modified version to carry prominent notices stating
+that it was changed, and when. This section is that notice.
+
+The change set, measured against upstream tag v1.9.1.1 (commit 2bec7edf) by
+comparing file contents after mapping the package path: 382 files changed, 77
+added, 2 removed, 579 unchanged. The areas:
+
+1. Application identity and package. The application id is com.ak.grab and the
+   Kotlin package is com.ak.grab, so every source file was moved and every
+   import, manifest entry, authority, schema path and proguard rule follows it.
+   Name, launcher icon (all colour variants and the themed ones), splash and
+   colour scheme are replaced.
+
+2. User interface. 126 files under ui/ and 24 layouts changed, 5 layouts and 31
+   drawables added. The screens are drawn from AK Grab's own designs, measured
+   against them, rather than from the Material defaults: the home screen, the
+   share sheet and its quality panel, the queue rows, the More options screen
+   (new: ui/downloadcard/MoreOptionsBottomSheetDialog.kt with its own layout and
+   row layout), the file name screen, the four-page welcome flow including the
+   new share page (ui/welcome/WelcomeShareFragment.kt, ui/welcome/AkDots.kt),
+   and the download card's ring (ui/downloadcard/AkSpinRing.kt,
+   util/NotificationCardArt.kt). Typography is a pixel face for headings and
+   numbers with the system face for body text, applied through the app's own
+   text appearances.
+
+3. Notifications. The download notification is a RemoteViews card in three
+   states - preparing, downloading, finished - with the progress ring and the
+   percentage drawn from the worker's own progress, plus the finished card
+   saying where the file actually landed.
+
+4. Download behaviour. The destination is resolved and shown as a readable
+   breadcrumb from the real MediaStore destination; the default file-name
+   template is the app's own; SponsorBlock is a per-download setting with an
+   app-wide default behind it; the start path lives in one method shared by the
+   sheet and the new screen instead of two copies.
+
+5. Storage. The Room database is at schema version 30 with migrations, and the
+   exported schema files are kept under app/schemas/com.ak.grab.database.
+
+6. Strings and themes. values/strings.xml, colours, styles and the theme
+   attributes are AK Grab's own; upstream's translated string files are kept
+   where their keys still exist.
+
+7. Build and verification. app/build.gradle and the Gradle files carry the new
+   application id, signing and variants; .github/workflows/android.yml is
+   changed and .github/workflows/emulator.yml is new, with the smoke and audit
+   scripts under scripts/. docs/BUILD-NOTES.md, docs/MOTION.md and
+   docs/IDENTITY-MAPPING.md record the measurements and the decisions behind
+   them.
+
+Where a file is unchanged from upstream it remains upstream YTDLnis work, and
+every upstream copyright header is kept in the file it belongs to. If you
+redistribute this app, you must do so under GPL-3.0 and you must make the
+corresponding source available.
 
 -------------------------------------------------------------------------------
 Third-party components
