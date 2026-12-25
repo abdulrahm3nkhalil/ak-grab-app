@@ -209,28 +209,17 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             // with five quality tiles and an audio row did exactly that. The sheet is capped just
             // under the screen and the content scrolls under the button, which is how the render
             // draws it.
+            // The cap goes on the behavior, not on the sheet's layout params: the behavior sets
+            // the container's height itself on every layout, so a height written here is thrown
+            // away and the button pinned under the scrolling content ends up below the screen edge
+            // again (measured: 6.1dp of it visible on the 9baa921 frame).
             val sheet = sheetParent ?: return@setOnShowListener
-            val contentView = view
-            if (contentView != null) {
-                // The cap is re-applied on every layout of the content, not once at show time: the
-                // format rows arrive after the panel is on screen, and a sheet that was short when
-                // it opened grows past the screen the moment they do.
-                val capSheet = {
-                    val cap = (sheet.rootView.height * 0.94f).toInt()
-                    if (cap > 0 && contentView.height > cap) {
-                        if (sheet.layoutParams.height != cap) {
-                            sheet.layoutParams.height = cap
-                            sheet.requestLayout()
-                        }
-                    } else if (sheet.layoutParams.height != ViewGroup.LayoutParams.WRAP_CONTENT) {
-                        // and back to wrapping when the rows go away, so another link is not stuck
-                        // at the height the previous one needed
-                        sheet.layoutParams.height = ViewGroup.LayoutParams.WRAP_CONTENT
-                        sheet.requestLayout()
-                    }
+            sheet.post {
+                val cap = (sheet.rootView.height * 0.94f).toInt()
+                if (cap > 0 && behavior.maxHeight != cap) {
+                    behavior.maxHeight = cap
+                    sheet.requestLayout()
                 }
-                sheet.post { capSheet() }
-                contentView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> capSheet() }
             }
 
             var lastRestoreAt = 0L

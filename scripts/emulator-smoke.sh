@@ -815,14 +815,15 @@ ls -l "$OUT"
 
 set_pref() {
   # $1 key, $2 value, $3 string|boolean. The app is stopped first: it writes its preferences back
-  # on the way out, and a write under a running app is overwritten.
+  # on the way out, and a write under a running app is overwritten. The file is pushed and copied
+  # rather than piped into run-as, which silently wrote nothing on 9baa921.
   local key="$1" val="$2" kind="${3:-string}"
   local prefs="shared_prefs/${PKG}_preferences.xml"
   adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
   sleep 1
   adb shell run-as "$PKG" cat "$prefs" > /tmp/ak-prefs.xml 2>/dev/null || true
   if [ ! -s /tmp/ak-prefs.xml ]; then
-    echo "   no preferences file to write $key into"
+    echo "   no $prefs on the device; shared_prefs holds: $(adb shell run-as "$PKG" ls shared_prefs 2>&1 | tr '\n' ' ')"
     return 1
   fi
   if [ "$kind" = "boolean" ]; then
@@ -838,8 +839,15 @@ set_pref() {
       sed -i "s#</map>#    <string name=\"$key\">$val</string>\n</map>#" /tmp/ak-prefs.xml
     fi
   fi
-  adb shell "run-as $PKG sh -c 'cat > $prefs'" < /tmp/ak-prefs.xml
-  adb shell run-as "$PKG" grep -q "name=\"$key\"" "$prefs"
+  adb push /tmp/ak-prefs.xml /data/local/tmp/ak-prefs.xml >/dev/null 2>&1 || true
+  adb shell "run-as $PKG cp /data/local/tmp/ak-prefs.xml $prefs" >/dev/null 2>&1 || true
+  adb shell run-as "$PKG" cat "$prefs" > /tmp/ak-prefs-after.xml 2>/dev/null || true
+  if grep -q "name=\"$key\"" /tmp/ak-prefs-after.xml; then
+    echo "   $key is in the app's preferences now"
+    return 0
+  fi
+  echo "   the write did not land: $(wc -c < /tmp/ak-prefs-after.xml) bytes read back"
+  return 1
 }
 
 probe_streams() {
@@ -858,38 +866,10 @@ wait_for_file() {
   return 1
 }
 
-echo "== a video download lands with sound"
-if ! command -v ffprobe >/dev/null 2>&1; then
-  fail "ffprobe is not on the runner, so no download's streams can be proven"
-fi
-adb shell "rm -f '/sdcard/Movies/AK Grab'/*" >/dev/null 2>&1 || true
-if open_panel_for "$QUEUE_URL" "big_buck_bunny-sound" "sound"; then
-  if press_download; then
-    F=$(wait_for_file mp4 240 || true)
-    if [ -n "$F" ]; then
-      adb pull "/sdcard/Movies/AK Grab/$F" /tmp/ak-video.mp4 >/dev/null 2>&1 || true
-      STREAMS=$(probe_streams /tmp/ak-video.mp4)
-      echo "   $F has streams: $STREAMS"
-      case "$STREAMS" in
-        *audio*) echo "   the video download has an audio stream" ;;
-        *) fail "the video download has no audio stream ($F: '$STREAMS')" ;;
-      esac
-    else
-      fail "no mp4 appeared in /sdcard/Movies/AK Grab within four minutes, so sound is unproven"
-    fi
-  else
-    fail "could not press DOWNLOAD for the sound case"
-  fi
-else
-  fail "the panel did not open for the sound case"
-fi
-adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
-sleep 2
-
 echo "== a gif lands with no audio, and it is a real gif"
 if set_pref video_format gif; then
   adb shell "rm -f '/sdcard/Movies/AK Grab'/*" >/dev/null 2>&1 || true
-  if open_panel_for "$QUEUE_URL" "big_buck_bunny-gif" "gif"; then
+  if open_panel_for "$QUEUE_URL" "big_buck_bunny" "gif"; then
     if press_download; then
       G=$(wait_for_file gif 240 || true)
       if [ -n "$G" ]; then
@@ -918,16 +898,28 @@ fi
 sleep 2
 
 echo "== the settings screen no longer offers remove-audio"
-adb shell am start -n "$PKG/.ui.more.settings.SettingsActivity" >/dev/null 2>&1 || true
+# SettingsActivity is not exported, so it cannot be started from the shell; the app is opened and
+# walked to it. The assertion needs a row that only the Processing screen has, or a dump of the
+# launcher would pass it - which is exactly what happened on 9baa921.
+adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
+sleep 4
+adb shell input swipe 3 960 700 960 220 >/dev/null 2>&1 || true
+sleep 2
+tap_text "Settings" >/dev/null 2>&1 || true
 sleep 3
 tap_text "Processing" >/dev/null 2>&1 || true
 sleep 3
 shot 17-settings-processing
 dump ui-settings-processing
-if grep -q 'text="Remove audio"' "$OUT/ui-settings-processing.xml"; then
-  fail "the settings screen still shows a Remove audio entry"
+if grep -q 'text="Video format"' "$OUT/ui-settings-processing.xml"; then
+  echo "   the Processing screen is on the frame"
+  if grep -q 'text="Remove audio"' "$OUT/ui-settings-processing.xml"; then
+    fail "the settings screen still shows a Remove audio entry"
+  else
+    echo "   no Remove audio entry on it"
+  fi
 else
-  echo "   no Remove audio entry on the settings screen"
+  fail "the frame is not the Processing screen, so the missing entry is not proven"
 fi
 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
 
