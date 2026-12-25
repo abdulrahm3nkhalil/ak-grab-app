@@ -620,17 +620,13 @@ class MainActivity : BaseActivity() {
         val indicatorLoc = IntArray(2)
         indicator.getLocationInWindow(indicatorLoc)
         val untranslatedTop = (indicatorLoc[1] - indicator.translationY).toFloat()
-        // Where the bar goes: 8dp under the selected tab's label when the label can be found, and
-        // otherwise a fixed fraction of the strip - the label sits at about 40% of the bar's height
-        // and the render puts the bar 8.1dp under it.
-        val label = drawnLabel(bar, index)
-        val wantedTop = if (label != null) {
-            val labelLoc = IntArray(2)
-            label.getLocationInWindow(labelLoc)
-            (labelLoc[1] + label.baseline).toFloat() + 8f * density
-        } else {
-            barLoc[1] + bar.height * 0.61f
-        }
+        // Where the bar goes: 8dp above the navigation strip's VISIBLE bottom, and nothing else.
+        // Three attempts to place it from the selected label made it intermittent - the label
+        // lookup found a drawn label on some runs and not others, and the fallback landed somewhere
+        // else - so the bar is anchored to geometry that cannot vary: the bar's bottom clamped to the
+        // screen, less 8dp. The render's own bar sits 7.9dp above the bottom of the strip.
+        val visibleBottom = minOf(barLoc[1] + bar.height, screenH)
+        val wantedTop = (visibleBottom - 8f * density) - indicator.height
         indicator.translationY = wantedTop - untranslatedTop
         val gapBefore = -1f
         val gapAfter = -1f
@@ -653,22 +649,5 @@ class MainActivity : BaseActivity() {
         )
     }
 
-    /** The selected tab's label that is actually on screen, or null if none is drawn. */
-    private fun drawnLabel(bar: NavigationBarView, index: Int): View? {
-        val strip = bar.getChildAt(0) as? android.view.ViewGroup ?: return null
-        val item = strip.getChildAt(index) ?: return null
-        val title = bar.menu.getItem(index).title?.toString().orEmpty()
-        var found: View? = null
-        fun walk(v: View) {
-            if (found != null) return
-            if (v is TextView && v.text?.toString() == title && v.isShown && v.height > 0) {
-                found = v
-                return
-            }
-            if (v is android.view.ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
-        }
-        walk(item)
-        return found
-    }
 
 }
