@@ -35,6 +35,11 @@ class DownloadQueueUtil(private val context: Context) {
     )
 
     suspend fun enqueue(items: List<DownloadItem>, ignoreDuplicates: Boolean = false): Result {
+        // Before a single item is queued: on a metered connection this asks, once per session, and
+        // a "wait for Wi-Fi" answer stops here rather than starting a download the person declined.
+        if (!AkNetwork.confirmOnMobileData(context)) {
+            return Result(emptyList(), emptyList(), context.getString(R.string.ak_mobile_data_wait))
+        }
         val alarmScheduler = AlarmScheduler(context)
         val queuedItems = mutableListOf<DownloadItem>()
 

@@ -1,8 +1,10 @@
 package com.ak.grab
 
+import android.app.Activity
 import android.app.Application
 import android.content.Intent
 import android.os.Build
+import android.os.Bundle
 import android.os.Looper
 import android.webkit.WebView
 import android.widget.Toast
@@ -37,6 +39,18 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        // The mobile data warning needs an activity to appear on, and the queue is started from
+        // places that only hold an application context. This is the one place that sees every
+        // activity come and go, so the reference is kept here and handed over weakly.
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            override fun onActivityResumed(activity: Activity) = com.ak.grab.util.AkNetwork.attach(activity)
+            override fun onActivityPaused(activity: Activity) = com.ak.grab.util.AkNetwork.detach(activity)
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+            override fun onActivityStarted(activity: Activity) = Unit
+            override fun onActivityStopped(activity: Activity) = Unit
+            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+            override fun onActivityDestroyed(activity: Activity) = Unit
+        })
 
         val sharedPreferences =  PreferenceManager.getDefaultSharedPreferences(this@App)
         setDefaultValues()
