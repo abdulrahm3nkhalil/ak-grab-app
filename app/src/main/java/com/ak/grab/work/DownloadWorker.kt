@@ -396,6 +396,10 @@ class DownloadWorker(
                                     }.filter { p -> !p.matches("\\.(description)|(txt)\$".toRegex()) }
                                         .toMutableList()
 
+                                    android.util.Log.i(
+                                        "AKGRAB_MOVE",
+                                        "tempDir=${tempFileDir.absolutePath} dest=${FileUtil.formatPath(downloadLocation)} moved=$otherPaths"
+                                    )
                                     if (otherPaths.isNotEmpty()) {
                                         WorkerEventBus.post(
                                             WorkerProgress(
@@ -456,11 +460,19 @@ class DownloadWorker(
                                     DownloadType.video -> "video"
                                     else -> "other"
                                 }
+                                val publishDest = FileUtil.getDestination(context, destinationType)
                                 finalPaths = FileUtil.publishToMediaStore(
                                     finalPaths,
                                     context,
-                                    FileUtil.getDestination(context, destinationType)
+                                    publishDest
                                 ).toMutableList()
+                                // what the worker thinks it published, and where: a file that stays
+                                // in staging after this line is a publish that refused it, not a
+                                // download that never happened
+                                android.util.Log.i(
+                                    "AKGRAB_MOVE",
+                                    "published dest=$publishDest paths=$finalPaths"
+                                )
 
                                 FileUtil.deleteConfigFiles(request)
 

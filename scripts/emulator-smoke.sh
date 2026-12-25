@@ -943,7 +943,8 @@ if set_pref video_format gif; then
         esac
       else
         adb shell "ls -l '/sdcard/Movies/AK Grab'" > "$OUT/gif-media-dir.txt" 2>&1 || true
-        adb logcat -d 2>/dev/null | grep -iE "gif|recode|ffmpeg|ERROR" | tail -40 > "$OUT/gif-failure-log.txt" || true
+        adb logcat -d 2>/dev/null | grep -iE "AKGRAB|FileUtil|gif|recode|ffmpeg|Exception|ERROR" | tail -200 > "$OUT/gif-failure-log.txt" || true
+        adb shell "ls -lR /storage/emulated/0/Android/data/$PKG/files" > "$OUT/gif-staging-tree.txt" 2>&1 || true
         fail "no gif appeared in /sdcard/Movies/AK Grab within six minutes (see emulator-out/gif-media-dir.txt and gif-failure-log.txt)"
       fi
     else
