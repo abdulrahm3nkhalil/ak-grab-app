@@ -639,13 +639,37 @@ object FileUtil {
                     put(MediaStore.MediaColumns.IS_PENDING, 0)
                 }, null, null)
                 inserted
+            }.onFailure {
+                Log.w("FileUtil", "MediaStore threw on $path (mime=$mime, dir=$relativeDir): ${it.message}")
             }.getOrNull()
 
             if (uri != null) {
                 result.add(uri.toString())
                 if (!file.delete()) Log.w("FileUtil", "staged copy of $path could not be deleted")
             } else {
-                result.add(path)
+                // MediaStore can refuse a file outright, and the one that bites is a gif: an image
+                // mime may only live under DCIM or Pictures, so a gif headed for a video folder is
+                // rejected and used to stay in the app's staging area for ever. The folder the
+                // person chose wins: the file is written into it directly and scanned, so it shows
+                // up in the gallery's Movies folder the way every other download does.
+                val direct = runCatching {
+                    val dir = File(formatPath(relativeDir))
+                    if (!dir.exists()) dir.mkdirs()
+                    var target = File(dir, file.name)
+                    var counter = 1
+                    while (target.exists()) {
+                        target = File(dir, "${file.nameWithoutExtension} ($counter).${file.extension}")
+                        counter++
+                    }
+                    file.copyTo(target, overwrite = false)
+                    file.delete()
+                    android.media.MediaScannerConnection.scanFile(
+                        context, arrayOf(target.absolutePath), null, null
+                    )
+                    Log.i("FileUtil", "published $path directly to ${target.absolutePath}")
+                    target.absolutePath
+                }.getOrNull()
+                result.add(direct ?: path)
             }
         }
         return result
