@@ -523,9 +523,23 @@ object FileUtil {
         return sanitizeDestination(stored, defaultDestination(type))
     }
 
+    /**
+     * Where a download of this container really lands. A gif is an image and MediaStore only allows
+     * an image under DCIM or Pictures, so a gif goes to Pictures whatever folder was chosen for
+     * video - and everything that names the destination has to name this one, or the app tells the
+     * person a folder the file is not in.
+     */
+    fun effectiveDestination(context: Context, type: String, container: String): String {
+        val chosen = getDestination(context, type)
+        if (!container.equals("gif", true)) return chosen
+        val name = chosen.split("/").lastOrNull { it.isNotBlank() } ?: return chosen
+        return "Pictures/$name"
+    }
+
     /** The destination as the design writes it: "Movies / AK Grab", not "Movies/AK Grab". */
-    fun destinationBreadcrumb(context: Context, type: String): String =
-        getDestination(context, type).split("/").filter { it.isNotBlank() }.joinToString(" / ")
+    fun destinationBreadcrumb(context: Context, type: String, container: String = ""): String =
+        effectiveDestination(context, type, container)
+            .split("/").filter { it.isNotBlank() }.joinToString(" / ")
 
     fun setDestination(context: Context, type: String, value: String) {
         PreferenceManager.getDefaultSharedPreferences(context).edit()

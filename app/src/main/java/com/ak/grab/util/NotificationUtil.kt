@@ -119,7 +119,7 @@ class NotificationUtil(var context: Context) {
      * number and cannot drift apart. When the line carries no sizes yet (the engine is still
      * working out the format) the engine's own words are shown instead of a made-up number.
      */
-    private fun progressDetail(line: String, progress: Int, queue: Int, type: String = ""): String {
+    private fun progressDetail(line: String, progress: Int, queue: Int, type: String = "", container: String = ""): String {
         val parts = mutableListOf<String>()
         if (queue > 1) parts += "${queue - 1} ${resources.getString(R.string.items_left)}"
         val size = progressSizeRegex.find(line)
@@ -144,7 +144,7 @@ class NotificationUtil(var context: Context) {
         } else {
             // the engine's line here is a banner or a storage path, neither of which is a true thing
             // to tell a user about this download; what is true depends on where the download is
-            parts += stageLine(line, type, progress)
+            parts += stageLine(line, type, progress, container)
         }
         return parts.joinToString(" \u00b7 ")
     }
@@ -155,12 +155,12 @@ class NotificationUtil(var context: Context) {
      * point is a banner or a path, so the card says it is finishing instead. A storage path is
      * never printed, and neither is a string that would only be shown truncated.
      */
-    private fun stageLine(line: String, type: String, progress: Int): String {
+    private fun stageLine(line: String, type: String, progress: Int, container: String = ""): String {
         val lower = line.lowercase(Locale.US)
         val naming = listOf("merg", "move", "destination", "fixing", "metadata", "publish", "postprocess")
         val saving = naming.any { lower.contains(it) }
         val destination = if (type.isNotBlank()) {
-            FileUtil.destinationBreadcrumb(context, type)
+            FileUtil.destinationBreadcrumb(context, type, container)
         } else ""
         // 68% is not "finishing up": while bytes are still moving the true statement is where they
         // are going, and only after the last byte does the file get saved there
@@ -674,7 +674,8 @@ class NotificationUtil(var context: Context) {
         queue: Int,
         title: String?,
         channel : String,
-        type: String = ""
+        type: String = "",
+        container: String = ""
     ) {
         var progress = 0
         if (progressRaw >= 0) {
@@ -761,7 +762,7 @@ class NotificationUtil(var context: Context) {
                 } else {
                     downloadCard(
                         title = title,
-                        detail = progressDetail(desc, progress, queue, type),
+                        detail = progressDetail(desc, progress, queue, type, container),
                         right = resources.getString(R.string.notification_percent, progress),
                         ring = NotificationCardArt.progress(context, progress)
                     )

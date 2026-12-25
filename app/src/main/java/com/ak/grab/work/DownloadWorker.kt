@@ -325,7 +325,8 @@ class DownloadWorker(
                                     downloadItem.id.toInt(),
                                     line, progress.toInt(), 0, title,
                                     NotificationUtil.Companion.DOWNLOAD_SERVICE_CHANNEL_ID,
-                                    downloadItem.type.name
+                                    downloadItem.type.name,
+                                    downloadItem.container
                                 )
                                 CoroutineScope(Dispatchers.IO).launch {
                                     if (logDownloads) {
@@ -460,7 +461,12 @@ class DownloadWorker(
                                     DownloadType.video -> "video"
                                     else -> "other"
                                 }
-                                val publishDest = FileUtil.getDestination(context, destinationType)
+                                // one answer for where this container really goes: a gif is an
+                                // image and lands in Pictures, and the notification names the same
+                                // folder the file is in
+                                val publishDest = FileUtil.effectiveDestination(
+                                    context, destinationType, downloadItem.container
+                                )
                                 finalPaths = FileUtil.publishToMediaStore(
                                     finalPaths,
                                     context,

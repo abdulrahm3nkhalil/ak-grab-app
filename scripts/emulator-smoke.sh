@@ -976,6 +976,19 @@ if set_pref video_format gif; then
         adb pull "$GPATH" /tmp/ak-gif.gif >/dev/null 2>&1 || true
         GSTREAMS=$(probe_streams /tmp/ak-gif.gif)
         echo "   $G has streams: $GSTREAMS"
+        # The file's folder and the notification's line have to be the same folder: a gif lands in
+        # Pictures because MediaStore will not take an image under Movies, and a card that still
+        # says Movies would send the person to a folder the file is not in.
+        if echo "$GPATH" | grep -q "/Pictures/"; then EXPECT="Pictures / AK Grab"; else EXPECT="Movies / AK Grab"; fi
+        adb shell dumpsys notification --noredact > "$OUT/gif-notification.txt" 2>/dev/null || true
+        if grep -q "$EXPECT" "$OUT/gif-notification.txt"; then
+          echo "   the notification names $EXPECT, which is where the file is"
+        else
+          fail "the gif landed in $GPATH but no notification line names $EXPECT (see emulator-out/gif-notification.txt)"
+        fi
+        if [ "$EXPECT" = "Pictures / AK Grab" ] && grep -q "Movies / AK Grab" "$OUT/gif-notification.txt"; then
+          fail "a gif notification still names Movies / AK Grab while the file is in Pictures / AK Grab"
+        fi
         case "$GSTREAMS" in
           *audio*) fail "the gif download carries an audio stream ($G: '$GSTREAMS')" ;;
           *video*) echo "   the gif download has no audio stream" ;;

@@ -312,3 +312,24 @@ Proof, in `scripts/emulator-smoke.sh`, because no frame can show a stream: the s
 downloaded twice, once in the default container and once as a gif, the files are pulled, and
 `ffprobe` is required to find an audio stream in the first and none in the second. The settings
 screen is photographed too, and the run fails if "Remove audio" is on it.
+
+## A gif lands in Pictures, and everything that names the folder says Pictures (chosen, not specified)
+
+A gif is an image, and Android will not publish an image under the video folder: MediaStore throws
+`Primary directory Movies not allowed for content://media/external/images/media; allowed directories
+are [DCIM, Pictures]`. That is why a gif used to be converted, moved into the app's staging folder,
+and then left there for ever - the insert threw inside a `runCatching`, and the staged path came
+back as if it were the final one.
+
+So a gif is published to `Pictures/<folder>` instead. Everything that names the destination reads
+that from one place, `FileUtil.effectiveDestination`, so they cannot drift apart:
+
+- the notification's "Downloading to ..." and "Saving to ..." lines (the container travels with the
+  progress call into `stageLine`);
+- the publish step itself, which no longer guesses from the mime type alone;
+- the More options Folder row still shows the folder that was chosen, and it is right to: that is
+  where downloads go, and it must not rewrite itself because one container goes elsewhere. The
+  notification is the place that answers "where did my gif go", which is why it has to be right.
+
+The smoke run presses a gif download, finds where the file landed, and fails unless a notification
+line names that same folder - and fails if it still names Movies while the file is in Pictures.
