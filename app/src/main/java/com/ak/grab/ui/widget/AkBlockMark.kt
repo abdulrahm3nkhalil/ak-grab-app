@@ -71,8 +71,10 @@ class AkBlockMark @JvmOverloads constructor(
         }
         val save = canvas.save()
         canvas.clipPath(revealed)
-        mark.setBounds(0, 0, width, height)
-        mark.draw(canvas)
+        mark?.apply {
+            setBounds(0, 0, width, height)
+            draw(canvas)
+        }
         canvas.restoreToCount(save)
         if (elapsed < AkMotion.SCREEN) postInvalidateOnAnimation()
     }
