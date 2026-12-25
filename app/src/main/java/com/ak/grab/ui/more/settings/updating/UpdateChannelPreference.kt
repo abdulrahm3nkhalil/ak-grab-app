@@ -88,6 +88,24 @@ fun MaterialButtonToggleGroup.setUpChannels(
             minimumWidth = 0
             val horizontalPadding = (8 * resources.displayMetrics.density).toInt()
             setPaddingRelative(horizontalPadding, paddingTop, horizontalPadding, paddingBottom)
+            // The outlined style drew the checked segment as a grey pill with white text and left
+            // the other two in the accent colour, so the selected channel read as one of the two
+            // that were not selected. The chosen one is the yellow pill with dark text, the rest
+            // are quiet.
+            val yellow = context.getColor(R.color.ak_yellow)
+            val dark = context.getColor(R.color.ak_bg)
+            val quiet = context.getColor(R.color.ak_dim)
+            backgroundTintList = android.content.res.ColorStateList(
+                arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+                intArrayOf(yellow, android.graphics.Color.TRANSPARENT)
+            )
+            strokeWidth = 0
+            setTextColor(
+                android.content.res.ColorStateList(
+                    arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+                    intArrayOf(dark, quiet)
+                )
+            )
         }
         addView(button, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         if (value == selected()) check(button.id)

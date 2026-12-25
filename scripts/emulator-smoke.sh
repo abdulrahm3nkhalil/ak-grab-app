@@ -68,17 +68,28 @@ open_panel_for() {
   size=$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | tail -1)
   w=${size%x*}; h=${size#*x}
   for i in $(seq 1 10); do
-    sleep 5
-    # a short swipe inside the sheet: a long one starts below it and lands on the navigation bar
-    adb shell input swipe $(( w / 2 )) $(( h * 62 / 100 )) $(( w / 2 )) $(( h * 48 / 100 )) 300 >/dev/null 2>&1 || true
+    sleep 4
     adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
     adb shell cat /sdcard/ui.xml > "$OUT/ui-panel-$label.xml" 2>/dev/null
+    # Nothing of the app on screen means the sheet is gone, not that the link is missing: on
+    # 02f2931 the panel opened (AKSheet state=5 at 01:00:07) and a swipe on the next pass dismissed
+    # it, after which every remaining pass swiped the launcher. The intent is fired again instead.
+    if ! grep -q "package=\"$PKG\"" "$OUT/ui-panel-$label.xml" 2>/dev/null; then
+      echo "   the panel is not on screen (pass $i): firing the share intent again"
+      adb shell am start -a android.intent.action.SEND -t text/plain \
+        --es android.intent.extra.TEXT "$url" \
+        -n "$PKG/.receiver.ShareActivity" >/dev/null 2>&1 || true
+      continue
+    fi
     # case-insensitive: the panel shows the link's title and host, not the URL, so the token has
     # to survive the title's own capitalisation
-    grep -qi "$token" "$OUT/ui-panel-$label.xml" 2>/dev/null || continue
-    grep -q 'text="DOWNLOAD"' "$OUT/ui-panel-$label.xml" 2>/dev/null || continue
-    cp "$OUT/ui-panel-$label.xml" "$OUT/ui-panel-$label-before-press.xml"
-    return 0
+    if grep -qi "$token" "$OUT/ui-panel-$label.xml" 2>/dev/null &&
+       grep -q 'text="DOWNLOAD"' "$OUT/ui-panel-$label.xml" 2>/dev/null; then
+      cp "$OUT/ui-panel-$label.xml" "$OUT/ui-panel-$label-before-press.xml"
+      return 0
+    fi
+    # the sheet is there but the button is not: nudge it up, once per pass, never on a missing sheet
+    adb shell input swipe $(( w / 2 )) $(( h * 62 / 100 )) $(( w / 2 )) $(( h * 48 / 100 )) 300 >/dev/null 2>&1 || true
   done
   return 1
 }

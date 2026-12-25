@@ -56,6 +56,11 @@ PY
 }
 
 media_row() {
+  # The app publishes videos into the video collection, not the downloads one: asking only
+  # content://media/external/downloads answered "No result found." on 02f2931 for two files that
+  # had just been written, which read as an app that dropped them.
+  adb shell content query --uri content://media/external/video/media \
+    --projection _display_name:relative_path:date_added 2>/dev/null | tr -d '\r' | tail -5
   adb shell content query --uri content://media/external/downloads \
     --projection _display_name:relative_path:date_added 2>/dev/null | tr -d '\r' | tail -3
 }
@@ -63,7 +68,9 @@ media_row() {
 # What is actually on the disk. A file the app writes itself is not necessarily in the MediaStore
 # collection this query reads, so both are asked.
 files_row() {
-  adb shell ls -la /sdcard/Download 2>/dev/null | tr -d '\r' | tail -15
+  # everything under Movies, whichever folder the app chose, then the two older guesses
+  adb shell find /sdcard/Movies -type f 2>/dev/null | tr -d '\r' | tail -15
+  adb shell ls -la /sdcard/Download 2>/dev/null | tr -d '\r' | tail -10
   adb shell find /sdcard -iname "*akgrab*" 2>/dev/null | tr -d '\r' | tail -10
 }
 
@@ -287,13 +294,22 @@ if [ -n "$TITLE_BOUNDS" ]; then
   sleep 2
   adb shell input keyevent 123 >/dev/null 2>&1
   for i in $(seq 1 40); do adb shell input keyevent 67 >/dev/null 2>&1; done
-  adb shell input text "akgrab-title-test" >/dev/null 2>&1
-  sleep 2
   # Whether the typing landed at all is asked first, in the view tree: on cc5f430 this case failed
   # with "no MediaStore row carries the typed name" and there was no way to tell a name the app
   # dropped from a keystroke the emulator never delivered. The dump carries the field's own text
-  # even where the keyboard covers it on screen.
-  dump ui-title-typed
+  # even where the keyboard covers it on screen. On 02f2931 the first attempt never landed, so the
+  # tap and the typing are tried again before this case is allowed to say anything about the app.
+  for TYPED in 1 2 3; do
+    adb shell input text "akgrab-title-test" >/dev/null 2>&1
+    sleep 2
+    dump ui-title-typed
+    grep -q "akgrab-title-test" "$OUT/ui-title-typed.xml" 2>/dev/null && break
+    TITLE_BOUNDS=$(field_center title_textinput)
+    [ -n "$TITLE_BOUNDS" ] && adb shell input tap $TITLE_BOUNDS >/dev/null 2>&1
+    sleep 1
+    adb shell input keyevent 123 >/dev/null 2>&1
+    for i in $(seq 1 40); do adb shell input keyevent 67 >/dev/null 2>&1; done
+  done
   if grep -q "akgrab-title-test" "$OUT/ui-title-typed.xml" 2>/dev/null; then
     note "title: the typed text is in the field, read back before the download"
   else
