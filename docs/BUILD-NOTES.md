@@ -445,3 +445,19 @@ app has **four** pages (intro, permissions, share, updates), each built and styl
 is real - switches for app and engine updates, the release-channel picker - so it is not a leftover
 to delete. Either the render predates that page or the design dropped it; that is a product decision,
 not a measurement.
+
+## The welcome flow is the design's three pages, in the design's order (changed)
+
+Both welcome renders settle a question the code had answered differently. `welcome_intro.png` draws
+three page dots with the first one long, and `welcome_permissions.png` draws three with the **middle**
+one long - so the design is three pages with permissions second. The app had four, in the order
+intro, share, permissions, updates, which put permissions third and added a page the renders do not
+draw.
+
+The approved screen list is intro, permissions, share, so the flow is now those three in that order
+and `WelcomeUpdatesFragment` is gone with its layout. What it carried - the app-update and
+engine-update switches and the release-channel picker - still exists in Settings, so no capability
+was removed, only a page that the design does not have.
+
+The smoke run now records each onboarding page by its own title and fails unless it sees exactly
+"Welcome to AK Grab", "A few things first", "Share it to AK Grab" in that order.

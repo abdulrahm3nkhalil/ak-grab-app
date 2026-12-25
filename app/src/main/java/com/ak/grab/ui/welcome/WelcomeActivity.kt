@@ -71,10 +71,13 @@ class WelcomeActivity : AppCompatActivity() {
     }
 
     private fun createPage(page: Int): Fragment = when (page) {
+        // the design's order, and its three pages: intro, permissions, share. Both welcome renders
+        // draw three dots with the permissions page holding the middle one, and the approved screen
+        // list is those three; the updates page that used to be fourth is gone, and its switches
+        // still live in Settings.
         0 -> WelcomeIntroFragment()
-        1 -> WelcomeShareFragment()
-        2 -> WelcomePermissionsFragment()
-        else -> WelcomeUpdatesFragment()
+        1 -> WelcomePermissionsFragment()
+        else -> WelcomeShareFragment()
     }
 
     /** The page's own button: the last page saves and opens the app, every other page moves on. */
@@ -151,7 +154,7 @@ class WelcomeActivity : AppCompatActivity() {
         const val PREF_COMPLETED = "welcome_completed"
         const val EXTRA_NEXT_INTENT = "welcome_next_intent"
         const val EXTRA_FROM_WELCOME = "from_welcome"
-        const val PAGES = 4
+        const val PAGES = 3
         private const val LAST_PAGE = PAGES - 1
 
         /** Users who already answered the old update dialog have been through setup, so they skip this. */

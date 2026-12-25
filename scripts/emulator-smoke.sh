@@ -237,6 +237,10 @@ PID=$(adb shell pidof "$PKG" | tr -d '\r')
 shot 01-launch
 
 echo "== working through onboarding"
+# The three pages, in the design's order, recorded as they go by: both welcome renders draw three
+# dots with permissions holding the middle one, and the approved screen list is intro, permissions,
+# share. A page that is not one of those three is a page that should not be in the flow.
+: > "$OUT/welcome-pages.txt"
 for i in $(seq 1 10); do
   if tap_text "Get started"; then
     echo "   tapped Get started"
@@ -256,9 +260,22 @@ for i in $(seq 1 10); do
   fi
   sleep 4
   shot "02-onboarding-$i"
+  dump "02-onboarding-$i"
+  for title in "Welcome to AK Grab" "A few things first" "Share it to AK Grab"; do
+    if grep -q "text=\"$title\"" "$OUT/02-onboarding-$i.xml" 2>/dev/null; then
+      echo "$title" >> "$OUT/welcome-pages.txt"
+      break
+    fi
+  done
 done
 sleep 4
 shot 03-after-onboarding
+PAGES_SEEN=$(paste -sd'|' "$OUT/welcome-pages.txt" 2>/dev/null)
+if [ "$PAGES_SEEN" = "Welcome to AK Grab|A few things first|Share it to AK Grab" ]; then
+  echo "   the three welcome pages ran in the design's order: intro, permissions, share"
+else
+  fail "the welcome pages are not the design's three in order; the run saw: $PAGES_SEEN (emulator-out/welcome-pages.txt)"
+fi
 
 echo "== checking the app is on its own screens, not stuck in onboarding"
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
