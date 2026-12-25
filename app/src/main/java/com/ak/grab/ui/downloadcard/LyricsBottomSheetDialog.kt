@@ -29,6 +29,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.LinearSmoothScroller
 import androidx.recyclerview.widget.RecyclerView
 import com.ak.grab.R
+import com.ak.grab.util.AkMotion
 import com.ak.grab.database.models.DownloadItem
 import com.ak.grab.database.viewmodel.ResultViewModel
 import com.ak.grab.util.Extensions.convertToTimestamp
@@ -524,7 +525,7 @@ class LyricsBottomSheetDialog(
             val scale = if (highlight && active) 1.1f else 1f
             tv.animate().cancel()
             if (animate) {
-                tv.animate().alpha(alpha).scaleX(scale).scaleY(scale).setDuration(250).start()
+                tv.animate().alpha(alpha).scaleX(scale).scaleY(scale).setDuration(AkMotion.SCREEN).start()
             } else {
                 tv.alpha = alpha
                 tv.scaleX = scale

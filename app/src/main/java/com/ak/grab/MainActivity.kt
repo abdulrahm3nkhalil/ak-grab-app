@@ -354,7 +354,7 @@ class MainActivity : BaseActivity() {
                     bottomToTop = ConstraintLayout.LayoutParams.UNSET
                     bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
                 }
-                this.animate()?.translationY(this.height.toFloat())?.setDuration(300)?.withEndAction {
+                this.animate()?.translationY(this.height.toFloat())?.setDuration(AkMotion.SCREEN)?.withEndAction {
                     this.visibility = View.GONE
                 }?.start()
             }else if (this is NavigationRailView){
@@ -363,11 +363,11 @@ class MainActivity : BaseActivity() {
                 }
 
                 if (resources.getBoolean(R.bool.is_right_to_left)){
-                    this.animate()?.translationX(this.width.toFloat())?.setDuration(300)?.withEndAction {
+                    this.animate()?.translationX(this.width.toFloat())?.setDuration(AkMotion.SCREEN)?.withEndAction {
                         this.visibility = View.GONE
                     }?.start()
                 }else{
-                    this.animate()?.translationX(-this.width.toFloat())?.setDuration(300)?.withEndAction {
+                    this.animate()?.translationX(-this.width.toFloat())?.setDuration(AkMotion.SCREEN)?.withEndAction {
                         this.visibility = View.GONE
                     }?.start()
                 }
@@ -384,14 +384,14 @@ class MainActivity : BaseActivity() {
                     bottomToTop = R.id.bottomNavigationView
                     bottomToBottom = ConstraintLayout.LayoutParams.UNSET
                 }
-                this.animate()?.translationY(0F)?.setDuration(300)?.withEndAction {
+                this.animate()?.translationY(0F)?.setDuration(AkMotion.SCREEN)?.withEndAction {
                     this.visibility = View.VISIBLE
                 }?.start()
             }else if (this is NavigationRailView){
                 this@MainActivity.findViewById<FragmentContainerView>(R.id.frame_layout).updateLayoutParams {
                     this.width = 0
                 }
-                this.animate()?.translationX(0F)?.setDuration(300)?.withEndAction {
+                this.animate()?.translationX(0F)?.setDuration(AkMotion.SCREEN)?.withEndAction {
                     this.visibility = View.VISIBLE
                 }?.start()
             }

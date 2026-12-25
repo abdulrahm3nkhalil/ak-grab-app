@@ -16,6 +16,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.RecyclerView
 import com.ak.grab.R
+import com.ak.grab.util.AkMotion
 import com.ak.grab.database.viewmodel.DownloadViewModel
 import com.ak.grab.util.FileUtil
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -265,7 +266,7 @@ class ActiveQueuedDownloadsFragment : Fragment() {
             // first placement has no animation, the sheet just fades in where it belongs
             behavior.setPeekHeight(peek, false)
             behavior.state = BottomSheetBehavior.STATE_COLLAPSED
-            sheet.animate().alpha(1f).setDuration(180).start()
+            sheet.animate().alpha(1f).setDuration(AkMotion.SCREEN).start()
             placed = true
         } else {
             if (behavior.peekHeight != peek) behavior.setPeekHeight(peek, true)

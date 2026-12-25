@@ -30,6 +30,7 @@ import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 import com.ak.grab.R
+import com.ak.grab.util.AkMotion
 import com.ak.grab.database.models.DownloadItem
 import com.ak.grab.database.repository.DownloadRepository
 import com.ak.grab.database.viewmodel.DownloadCardViewModel
@@ -362,7 +363,7 @@ class QueuedDownloadsFragment : Fragment(), QueuedDownloadAdapter.OnItemClickLis
                      */
                     (viewHolder?.itemView as? MaterialCardView)?.also {
                         AnimatorSet().apply {
-                            this.duration = 100L
+                            this.duration = AkMotion.PRESS
                             this.interpolator = AccelerateDecelerateInterpolator()
 
                             playTogether(
@@ -386,7 +387,7 @@ class QueuedDownloadsFragment : Fragment(), QueuedDownloadAdapter.OnItemClickLis
                  */
                 (viewHolder.itemView as? MaterialCardView)?.also {
                     AnimatorSet().apply {
-                        this.duration = 100L
+                        this.duration = AkMotion.PRESS
                         this.interpolator = AccelerateDecelerateInterpolator()
 
                         playTogether(

@@ -26,6 +26,7 @@ import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.ak.grab.R
+import com.ak.grab.util.AkMotion
 import com.ak.grab.database.models.YoutubePlayerClientItem
 import com.ak.grab.database.models.YoutubePoTokenItem
 import com.ak.grab.ui.adapter.YoutubePlayerClientAdapter
@@ -316,7 +317,7 @@ class YoutubePlayerClientFragment : Fragment(), YoutubePlayerClientAdapter.OnIte
                      */
                     (viewHolder?.itemView as? MaterialCardView)?.also {
                         AnimatorSet().apply {
-                            this.duration = 100L
+                            this.duration = AkMotion.PRESS
                             this.interpolator = AccelerateDecelerateInterpolator()
 
                             playTogether(
@@ -340,7 +341,7 @@ class YoutubePlayerClientFragment : Fragment(), YoutubePlayerClientAdapter.OnIte
                  */
                 (viewHolder.itemView as? MaterialCardView)?.also {
                     AnimatorSet().apply {
-                        this.duration = 100L
+                        this.duration = AkMotion.PRESS
                         this.interpolator = AccelerateDecelerateInterpolator()
 
                         playTogether(

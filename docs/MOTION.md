@@ -66,3 +66,21 @@ no motion at all is a gap; one whose motion does not match a token here is a def
 - The recording the proof is taken from runs at 30fps and drops frames. Durations are measured from
   the device's own clock or from logcat timestamps, never from the video.
 - `EMPTY_LOOP` is longer than 200ms by design. It is the only exception and it is not a transition.
+
+## Where the tokens are used now
+
+Every duration in the app comes from `AkMotion`; there are no inline millisecond values left in the
+Kotlin sources. The ones that were over the 200ms rule were cut to it, not kept and excused:
+
+| Where | Was | Is |
+| --- | --- | --- |
+| `MainActivity` hide/show of the bottom navigation and the rail (5 sites) | 300ms inline | `SCREEN` (180ms) |
+| `LyricsBottomSheetDialog` row fade and scale | 250ms inline | `SCREEN` (180ms) |
+| `ActiveQueuedDownloadsFragment` sheet fade-in | 180ms inline | `SCREEN` (180ms) |
+| `QueuedDownloadsFragment` drag press (2 sites) | 100ms inline | `PRESS` (90ms) |
+| `YoutubePlayerClientFragment` press (2 sites) | 100ms inline | `PRESS` (90ms) |
+| `Extensions.popup()` scale on a tapped view | 300ms inline | `SCREEN` (180ms) |
+
+The motion pass still owes the proof: one recording of the app running, frames at the key beats of
+each animation, and a table of each animation against its token and its measured duration on the
+device clock.

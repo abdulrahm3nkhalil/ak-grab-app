@@ -298,7 +298,7 @@ object Extensions {
             this.scaleY = value
         }
         animator.interpolator = Extensions.CustomInterpolator()
-        animator.setDuration(300)
+        animator.setDuration(AkMotion.SCREEN)
         animator.start()
     }
 
