@@ -216,46 +216,39 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             val sheet = sheetParent ?: return@setOnShowListener
             val contentView = view
             val applyCap = {
-                // the window's height, not the sheet's: at post time the sheet can still measure
-                // zero, and a cap of zero is silently skipped
+                // The maximum the sheet may occupy. Not the height it happens to have: capping to
+                // that squeezed the panel to 681px and left a 66px strip to scroll the formats in,
+                // which is a worse panel than the one with the button below the fold.
                 val rootH = sheet.rootView.height.takeIf { it > 0 }
                     ?: resources.displayMetrics.heightPixels
-                // The room the sheet actually has is the height the behavior gives it, not a
-                // fraction of the window: on the multi-format panel the sheet was 1235px tall while
-                // 94% of the window is 1804, so a cap of 1804 never bit and the 1416px content
-                // simply hung below the sheet with the button clipped off the bottom of the screen.
-                val cap = sheet.height.takeIf { it > 0 } ?: (rootH * 0.94f).toInt()
+                val cap = (rootH * 0.94f).toInt()
                 if (cap > 0 && behavior.maxHeight != cap) {
                     behavior.maxHeight = cap
-                    sheet.requestLayout()
                 }
-                // The cap on the behavior clamps the sheet's container, but the layout inside it was
-                // measured against the screen and keeps that height, so the button pinned to its
-                // bottom is drawn past the container and clipped by the window. The room comes out
-                // of the scrolling area, which is the one part of the sheet that can give: it is
-                // shortened by exactly the overflow, so the button keeps its place at the bottom and
-                // the formats scroll under it, which is what the render draws.
                 val content = contentView
                 val scroll = content?.findViewById<View>(R.id.sheet_scroll)
                 if (content != null && scroll != null && cap > 0) {
-                    // the room the scroll may have is the cap minus everything that is not the
-                    // scroll - header, tabs, the button and its margins - measured rather than
-                    // assumed, because that chrome is what made the sheet taller than the screen
+                    // The sheet is measured once and does not grow when the format rows arrive, so
+                    // a content taller than it hangs below and the button is drawn off the screen.
+                    // Asking the sheet and its parent to lay out again is what lets it take the
+                    // room its content needs, up to the cap; only a content taller than the cap has
+                    // to give, and what gives is the scroll area.
                     val chrome = content.height - scroll.height
-                    val room = cap - chrome
+                    val room = (cap - chrome).coerceAtLeast(0)
                     val lp = scroll.layoutParams
-                    if (lp != null) {
-                        val wanted = if (content.height > cap && room > 0) room
-                        else ViewGroup.LayoutParams.WRAP_CONTENT
-                        if (wanted != ViewGroup.LayoutParams.WRAP_CONTENT && lp.height != wanted) {
-                            lp.height = wanted
-                            scroll.layoutParams = lp
-                        } else if (wanted == ViewGroup.LayoutParams.WRAP_CONTENT &&
-                            lp.height != ViewGroup.LayoutParams.WRAP_CONTENT
-                        ) {
-                            lp.height = ViewGroup.LayoutParams.WRAP_CONTENT
+                    if (lp != null && room > 0 && content.height > cap) {
+                        if (lp.height != room) {
+                            lp.height = room
                             scroll.layoutParams = lp
                         }
+                    }
+                    // only ask for a new layout while the sheet is shorter than it should be: an
+                    // unconditional requestLayout here is a layout loop, because this runs from the
+                    // content's own layout listener
+                    val desired = minOf(content.height, cap)
+                    if (sheet.height in 1 until desired) {
+                        sheet.requestLayout()
+                        (sheet.parent as? View)?.requestLayout()
                     }
                 }
                 val button = content?.findViewById<View>(R.id.bottomsheet_download_button)
