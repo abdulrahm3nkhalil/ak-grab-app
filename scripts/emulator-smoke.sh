@@ -106,12 +106,13 @@ press_download() {
   # in the app was wrong; the press missed. The bounds are read until the button is its full height
   # (a settled one is about 128px) and two dumps agree, and if it never settles the sheet is nudged
   # up once and read again.
-  local dl="" tries=0 h=0 prev="" cur=""
+  local dx="" dy="" dh=0 tries=0 prev=""
   while [ "$tries" -lt 8 ]; do
     tries=$((tries + 1))
     adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
     adb shell cat /sdcard/ui.xml > "$OUT/ui-download-$PRESS_COUNT.xml" 2>/dev/null
-    read -r dl h <<< "$(python3 - "$OUT/ui-download-$PRESS_COUNT.xml" <<'ZP3Q'
+    dx=""; dy=""; dh=0
+    read -r dx dy dh <<< "$(python3 - "$OUT/ui-download-$PRESS_COUNT.xml" <<'ZP3Q'
 import re, sys
 try:
     data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
@@ -123,17 +124,17 @@ for m in re.finditer(r'<node[^>]*>', data):
         b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
         if b:
             x1, y1, x2, y2 = map(int, b.groups())
-            print(f"{(x1 + x2) // 2} {(y1 + y2) // 2}", y2 - y1)
+            print((x1 + x2) // 2, (y1 + y2) // 2, y2 - y1)
             break
 ZP3Q
 )"
-    if [ -z "$dl" ]; then
+    if [ -z "$dx" ]; then
       return 1
     fi
-    if [ "$h" -ge 100 ] && [ "$dl" = "$prev" ]; then
+    if [ "$dh" -ge 100 ] && [ "$dx $dy" = "$prev" ]; then
       break
     fi
-    prev="$dl"
+    prev="$dx $dy"
     if [ "$tries" = "5" ]; then
       # still clipped after four reads: pull the sheet up and read again
       local size w hh
@@ -144,8 +145,8 @@ ZP3Q
     fi
     sleep 1
   done
-  echo "   pressing DOWNLOAD at $dl (button height ${h}px)"
-  adb shell input tap $dl >/dev/null 2>&1
+  echo "   pressing DOWNLOAD at $dx $dy (button height ${dh}px)"
+  adb shell input tap $dx $dy >/dev/null 2>&1
   # what the press did, recorded rather than assumed: a panel still showing DOWNLOAD two seconds
   # later is a press that started nothing, which is the state the HLS case used to report as a
   # download that never landed
