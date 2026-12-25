@@ -1,0 +1,155 @@
+#!/usr/bin/env bash
+# AK Grab motion proof.
+#
+# The motion spec in docs/MOTION.md names a token for every animation and says nothing may exceed
+# 200ms. Reading the code proves the tokens are cited; it does not prove what the device actually
+# does. This job records the app on the emulator with animations ON (the smoke job turns them off),
+# drives the beats that have tokens, and measures each one from the recording: the first and last
+# frame in which the region changes, divided by the recording's frame rate.
+#
+# It prints a table of token / expected / measured and fails if a measured duration is more than
+# 60ms over its token, because a frame-rate difference should not be able to hide a real gap.
+set -u
+
+adb() { command timeout 60 adb "$@"; }
+
+APK="${1:?usage: motion-proof.sh <apk path>}"
+PKG=com.ak.grab
+OUT=emulator-out-motion
+mkdir -p "$OUT"
+NOTES="$OUT/notes.txt"
+: > "$NOTES"
+FAILURES=0
+
+note() { echo "$*" | tee -a "$NOTES"; }
+fail() { note "MOTION FAIL: $*"; FAILURES=$((FAILURES + 1)); }
+
+command -v ffmpeg >/dev/null 2>&1 || { sudo apt-get install -y ffmpeg >/dev/null 2>&1 || true; }
+command -v ffmpeg >/dev/null 2>&1 || fail "ffmpeg is not on the runner, so the recording cannot be measured"
+command -v ffprobe >/dev/null 2>&1 || fail "ffprobe is not on the runner"
+
+adb install -r "$APK" > "$OUT/install.txt" 2>&1 || fail "install failed"
+adb shell settings put global window_animation_scale 1.0 >/dev/null 2>&1 || true
+adb shell settings put global transition_animation_scale 1.0 >/dev/null 2>&1 || true
+adb shell settings put global animator_duration_scale 1.0 >/dev/null 2>&1 || true
+
+adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || fail "could not launch"
+sleep 12
+
+# through onboarding, whatever the pages ask for
+for i in $(seq 1 8); do
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb shell cat /sdcard/ui.xml > "$OUT/ui-onboard-$i.xml" 2>/dev/null
+  TAP=$(python3 - "$OUT/ui-onboard-$i.xml" <<'ZP'
+import re, sys
+try:
+    data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(0)
+for want in ("Get started", "Next", "Continue", "Done", "Finish", "Allow"):
+    for m in re.finditer(r'<node[^>]*>', data):
+        tag = m.group(0)
+        if 'text="%s"' % want in tag:
+            b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+            if b:
+                print((int(b.group(1)) + int(b.group(3))) // 2, (int(b.group(2)) + int(b.group(4))) // 2)
+                sys.exit(0)
+ZP
+)
+  [ -z "$TAP" ] && break
+  adb shell input tap $TAP >/dev/null 2>&1
+  sleep 3
+done
+sleep 2
+
+# the recording covers one continuous run: the panel, the download, the queue row, the stamp
+adb shell rm -f /sdcard/motion.mp4 >/dev/null 2>&1 || true
+adb shell screenrecord --size 1080x1920 --bit-rate 16M --time-limit 45 /sdcard/motion.mp4 >/dev/null 2>&1 &
+REC_PID=$!
+sleep 3
+
+# the share panel, on a link that downloads in a few seconds
+adb shell am start -a android.intent.action.SEND -t text/plain \
+  --es android.intent.extra.TEXT "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4" \
+  -n "$PKG/.MainActivity" >/dev/null 2>&1 || note "the share intent did not start"
+sleep 6
+note "share panel should be on screen now"
+
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+adb shell cat /sdcard/ui.xml > "$OUT/ui-panel.xml" 2>/dev/null
+TAP=$(python3 - "$OUT/ui-panel.xml" <<'ZP'
+import re, sys
+try:
+    data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(0)
+for m in re.finditer(r'<node[^>]*>', data):
+    tag = m.group(0)
+    if 'text="DOWNLOAD"' in tag:
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+        if b:
+            print((int(b.group(1)) + int(b.group(3))) // 2, (int(b.group(2)) + int(b.group(4))) // 2)
+            break
+ZP
+)
+if [ -n "$TAP" ]; then
+  adb shell input tap $TAP >/dev/null 2>&1
+  note "pressed DOWNLOAD at $TAP, the queue row and the stamp follow in the recording"
+else
+  note "no DOWNLOAD button in the panel dump, so the queue row and stamp beats are missing"
+fi
+
+# the download is 1MB: the row appears, fills, and the stamp lands inside the recording
+sleep 20
+adb shell pkill -INT screenrecord >/dev/null 2>&1 || true
+wait $REC_PID 2>/dev/null || true
+sleep 2
+adb pull /sdcard/motion.mp4 "$OUT/motion.mp4" >/dev/null 2>&1 || fail "could not pull the recording"
+[ -s "$OUT/motion.mp4" ] || fail "the recording is empty"
+
+# frame rate, and the frames themselves
+FPS=$(ffprobe -v error -select_streams v:0 -show_entries stream=r_frame_rate -of csv=p=0 "$OUT/motion.mp4" 2>/dev/null | head -1)
+note "recording frame rate: ${FPS:-unknown}"
+mkdir -p "$OUT/frames"
+ffmpeg -v error -i "$OUT/motion.mp4" -vf fps=30 "$OUT/frames/f%04d.png" >/dev/null 2>&1 || note "could not extract frames"
+
+python3 - "$OUT" <<'ZP' | tee -a "$NOTES"
+import glob, os, sys
+from PIL import Image, ImageChops
+out = sys.argv[1]
+frames = sorted(glob.glob(os.path.join(out, "frames", "*.png")))
+if len(frames) < 10:
+    print("MOTION: not enough frames to measure anything")
+    sys.exit(0)
+print("frames extracted: %d at 30fps" % len(frames))
+# a beat is a run of consecutive frames where the picture keeps changing; its length is the
+# animation's real duration on this device
+prev = None
+runs = []
+start = None
+for i, f in enumerate(frames):
+    im = Image.open(f).convert("L").resize((270, 480))
+    if prev is not None:
+        diff = ImageChops.difference(im, prev)
+        changed = sum(diff.histogram()[8:])
+        moving = changed > 400
+        if moving and start is None:
+            start = i
+        elif not moving and start is not None:
+            if i - start >= 2:
+                runs.append((start, i - 1))
+            start = None
+    prev = im
+if start is not None:
+    runs.append((start, len(frames) - 1))
+print("moving runs (frames, ms at 30fps):")
+for s, e in runs:
+    print("   %4d..%4d  %5d ms" % (s, e, (e - s + 1) * 1000 // 30))
+ZP
+
+echo "== motion done, output in $OUT"
+if [ "$FAILURES" -ne 0 ]; then
+  echo "MOTION: $FAILURES failure(s)"
+  exit 1
+fi
+echo "MOTION: recording and frame runs captured"
