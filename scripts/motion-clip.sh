@@ -71,9 +71,20 @@ sleep 2
 echo "   beat 2: the underline travelling"
 W=$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | tail -1 | cut -dx -f1)
 H=$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | tail -1 | cut -dx -f2)
-for POS in 50 17 83 50; do
+# The tabs are only worth tapping once the app is past onboarding: on the first recording the taps
+# below were eaten by the welcome pages and the underline's travel never made it onto the clip.
+for i in $(seq 1 12); do
+  dump ui-main
+  if grep -q 'text="Downloads"' "$OUT/ui-main.xml" 2>/dev/null || grep -q 'text="Library"' "$OUT/ui-main.xml" 2>/dev/null; then
+    break
+  fi
+  sleep 2
+done
+sleep 2
+# 1.5s apart: the travel is 220ms, and the recording has to hold each landing long enough to read
+for POS in 17 50 83 50 17; do
   adb shell input tap $(( W * POS / 100 )) $(( H - 60 )) >/dev/null 2>&1 || true
-  sleep 1
+  sleep 1.5
 done
 
 echo "   beat 4 first: the empty library's loop, and it stopping when the tab is left"
@@ -88,7 +99,7 @@ adb shell am start -a android.intent.action.SEND -t text/plain \
   -n "$PKG/.receiver.ShareActivity" >/dev/null 2>&1 || true
 sleep 8
 tap_text "DOWNLOAD" >/dev/null 2>&1 || true
-sleep 12
+sleep 20
 
 echo "== stopping the recording"
 adb shell pkill -INT screenrecord >/dev/null 2>&1 || true
