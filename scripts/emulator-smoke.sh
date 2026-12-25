@@ -557,7 +557,10 @@ for _ in $(seq 1 48); do
   fi
 done
 if [ -z "$MERGED" ]; then
-  fail "no file appeared in $MEDIA_DIR within four minutes of pressing DOWNLOAD on the HLS link"
+  # the engine's own words, kept for the failure rather than for the success: this case failed on
+  # 5481d17 and 9b65efb with the press landing and nothing else to read
+  adb logcat -d 2>/dev/null | grep -E "AKGRAB_ENGINE|AKGRAB_WORK" | tail -60 > "$OUT/hls-failure-engine.txt" || true
+  fail "no file appeared in $MEDIA_DIR within four minutes of pressing DOWNLOAD on the HLS link (see emulator-out/hls-failure-engine.txt)"
   adb shell "ls -lR /sdcard/Movies /sdcard/Music /sdcard/Download" > "$OUT/media-tree.txt" 2>&1 || true
 else
   note "the file that landed: $MERGED"
@@ -707,15 +710,23 @@ echo "== how far the card's left edge can be moved inside the decorated row"
 # reach the view at all?), a negative start margin (a layout property, which a clipping parent treats
 # differently), and the fallback - the fill inset so the card's gaps are equal. The switch is a debug
 # setting; release builds ignore it.
+SHIFT_URLS=(
+  "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/1080/Big_Buck_Bunny_1080_10s_30MB.mp4"
+  "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720/Big_Buck_Bunny_720_10s_10MB.mp4"
+  "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4"
+)
 for SHIFT in 1 2 3; do
   case "$SHIFT" in
     1) SHIFT_NAME="translate" ;;
     2) SHIFT_NAME="margin" ;;
     3) SHIFT_NAME="centred" ;;
   esac
+  SHIFT_URL="${SHIFT_URLS[$((SHIFT-1))]}"
   adb shell settings put global ak_notif_shift $SHIFT >/dev/null 2>&1 || true
-  if open_panel_for "$QUEUE_URL" "big_buck_bunny" "shift-$SHIFT_NAME"; then
-    press_download && note "pressed DOWNLOAD with shift mode $SHIFT ($SHIFT_NAME)"
+  # a different link per mode: the same URL three times in a row produced no notification at all on
+  # 9b65efb, and three empty shade frames cannot tell a shift from a download that never started
+  if open_panel_for "$SHIFT_URL" "big_buck_bunny" "shift-$SHIFT_NAME"; then
+    press_download && note "pressed DOWNLOAD with shift mode $SHIFT ($SHIFT_NAME) on $SHIFT_URL"
   fi
   for i in $(seq 1 20); do
     sleep 1
