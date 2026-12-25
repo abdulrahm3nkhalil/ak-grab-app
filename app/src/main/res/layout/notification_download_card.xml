@@ -7,6 +7,7 @@
      The card's own fill and corner radius are not ours to set: the shade draws the row, and this
      layout is what goes inside it. Everything inside the row is here. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/notif_card_root"
     android:layout_width="match_parent"
     android:layout_height="74dp"
     android:orientation="horizontal"

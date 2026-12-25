@@ -146,6 +146,18 @@ class NotificationUtil(var context: Context) {
         ring: android.graphics.Bitmap
     ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.notification_download_card)
+        // The decorated style indents the content by its icon column, which leaves the card 311dp
+        // wide inside a 376dp row where the render has 380dp in 412. From API 31 a RemoteViews can
+        // set an explicit width on a view, so the root is asked for the row's own width and the
+        // frame is measured to see whether the decorator lets it through or clips it.
+        if (Build.VERSION.SDK_INT >= 31) {
+            val rowWidthDp = (context.resources.configuration.screenWidthDp - 35).toFloat()
+            views.setViewLayoutWidth(
+                R.id.notif_card_root,
+                rowWidthDp,
+                android.util.TypedValue.COMPLEX_UNIT_DIP
+            )
+        }
         views.setImageViewBitmap(R.id.notif_ring, ring)
         // no label row: the decorated style draws the app's name above the card, and a second
         // copy inside it would read as two names for one app
