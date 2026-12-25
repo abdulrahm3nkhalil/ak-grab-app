@@ -656,6 +656,58 @@ fi
 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
 sleep 2
 
+echo "== the panel with remove-audio on: the VIDEO heading has to say the file will be silent"
+# removeAudio is reachable three ways - Settings -> Processing -> "Remove audio", the per-download
+# chip in the adjust sheet, and the gif container - and a panel built after the flag is set reads
+# it when the download item is created. The preference is written the way the settings screen
+# writes it and the panel reopened, because the string that says so ("Video with no audio") existed
+# in every locale and was wired to nothing: the frame is the only proof it is on the screen.
+PREFS="shared_prefs/${PKG}_preferences.xml"
+adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+sleep 1
+if adb shell run-as "$PKG" cat "$PREFS" > /tmp/ak-prefs.xml 2>/dev/null && [ -s /tmp/ak-prefs.xml ]; then
+  if grep -q 'name="remove_audio"' /tmp/ak-prefs.xml; then
+    sed -i 's#\(name="remove_audio" value="\)false#\1true#' /tmp/ak-prefs.xml
+  else
+    sed -i 's#</map>#    <boolean name="remove_audio" value="true" />\n</map>#' /tmp/ak-prefs.xml
+  fi
+  adb shell "run-as $PKG sh -c 'cat > $PREFS'" < /tmp/ak-prefs.xml
+  if adb shell run-as "$PKG" grep -q 'name="remove_audio" value="true"' "$PREFS"; then
+    echo "   remove_audio=true is in the app's preferences"
+  else
+    fail "could not set remove_audio in $PREFS, so 16 cannot prove the note"
+  fi
+  if open_panel_for "$MULTI_URL" "bipbop-noaudio" "remove-audio"; then
+    sleep 2
+    shot 16-share-panel-remove-audio
+    : > "$OUT/ui-share-panel-remove-audio.xml"
+    for i in 1 2 3; do
+      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      adb shell cat /sdcard/ui.xml >> "$OUT/ui-share-panel-remove-audio.xml" 2>/dev/null
+      adb shell input swipe $(( W / 2 )) "$FROM" $(( W / 2 )) "$TO" 250 >/dev/null 2>&1
+      sleep 1
+    done
+    if grep -q 'text="Video with no audio"' "$OUT/ui-share-panel-remove-audio.xml"; then
+      echo "   the VIDEO section says the file will have no sound"
+    else
+      fail "remove-audio is on and the panel does not say the VIDEO tiles will be silent"
+    fi
+    if [ -s "$OUT/ui-share-panel-night-multi.xml" ] && grep -q 'text="Video with no audio"' "$OUT/ui-share-panel-night-multi.xml"; then
+      fail "the note is on the panel with remove-audio off, so it does not follow the flag"
+    fi
+  else
+    note "the panel did not open with remove-audio on, so 16 is missing"
+  fi
+  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+  # put the preference back, so no later case downloads a file with no sound
+  adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+  sed -i 's#\(name="remove_audio" value="\)true#\1false#' /tmp/ak-prefs.xml
+  adb shell "run-as $PKG sh -c 'cat > $PREFS'" < /tmp/ak-prefs.xml
+else
+  fail "the app has no preferences file to set remove_audio in, so 16 cannot be taken"
+fi
+sleep 2
+
 echo "== the notification card: one download, photographed while it runs and after it lands"
 # One download does both frames, and it runs here, after the HLS case, so it competes with nothing:
 # the earlier version started its own download before the HLS case and the HLS file then never

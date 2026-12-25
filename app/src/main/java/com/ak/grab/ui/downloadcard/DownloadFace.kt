@@ -74,6 +74,7 @@ object DownloadFace {
         selectedId: String?,
         loading: Boolean = false,
         error: String? = null,
+        removeAudio: Boolean = false,
         onLoad: () -> Unit = {},
         onSelect: (Format?) -> Unit
     ) {
@@ -99,6 +100,10 @@ object DownloadFace {
         // a quality the link cannot produce is dropped instead of sitting there pretending, and
         // anything above the ladder is added.
         sectionHeader(context, container, context.getString(R.string.ak_group_video))
+        // A VIDEO tile asks the engine for video+audio and lands with sound; with remove-audio on
+        // it asks for the video stream alone and lands silent. Nothing else on this screen says so,
+        // and the heading cannot: the tiles are the same tiles either way.
+        if (removeAudio) note(context, container, context.getString(R.string.no_audio))
         addLadder(
             context,
             inflater,
@@ -221,6 +226,25 @@ object DownloadFace {
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { bottomMargin = (7 * context.resources.displayMetrics.density).toInt() }
+        }
+        container.addView(line)
+    }
+
+    /**
+     * A line under a heading that qualifies what the tiles under it will produce. Small and dim,
+     * so it reads as a note on the section rather than as another choice.
+     */
+    private fun note(context: Context, container: LinearLayout, text: String) {
+        val line = TextView(context).apply {
+            this.text = text
+            setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.ak_dim))
+            textSize = 10f
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = (6 * context.resources.displayMetrics.density).toInt()
+            }
         }
         container.addView(line)
     }

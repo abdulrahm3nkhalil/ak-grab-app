@@ -103,6 +103,15 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
 
 
     @SuppressLint("SetTextI18n")
+    /**
+     * The face carries a note under the VIDEO heading while remove-audio is on, because a VIDEO
+     * tile then asks for the video stream alone and the file lands silent. The chip that turns it
+     * on lives here, so this is where the face is told to say so.
+     */
+    private fun refreshFace() {
+        (parentFragment as? DownloadBottomSheetDialog)?.onItemPreferencesChanged()
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         lifecycleScope.launch {
@@ -349,9 +358,11 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
                             view.findViewById<Chip>(R.id.recode_video).isEnabled = false
                             downloadItem.videoPreferences.recodeVideo = true
                             view.findViewById<Chip>(R.id.recode_video)?.createBadge(requireContext(), 1)
+                            refreshFace()
                         }else {
                             view.findViewById<Chip>(R.id.adjust_audio).isEnabled = true
                             downloadItem.videoPreferences.removeAudio = false
+                            refreshFace()
                             view.findViewById<Chip>(R.id.recode_video).isEnabled = true
                             downloadItem.videoPreferences.recodeVideo = false
                             view.findViewById<Chip>(R.id.recode_video)?.createBadge(requireContext(), 0)
@@ -498,6 +509,7 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
                             },
                             removeAudioClicked = {
                                 downloadItem.videoPreferences.removeAudio = it
+                                refreshFace()
                                 val filesize = UiUtil.populateFormatCard(
                                     requireContext(),
                                     formatCard,

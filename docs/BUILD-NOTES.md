@@ -288,3 +288,24 @@ The one path where a VIDEO tile really does land silent, and why the label is st
 So the honest state is: the label is right for the default, and remove-audio is a warning gap, not a
 naming problem. A warning there is a UI addition the render does not have, so it is left for the
 user to decide rather than added silently.
+
+## The VIDEO heading says so when remove-audio is on (chosen, not specified)
+
+The heading reads VIDEO because its tiles carry sound. That is true by default and false the moment
+`removeAudio` is on: the tile then asks the engine for `<video>/bv/b`, which is the video stream
+alone, and the file lands silent with nothing on the screen saying so. A heading cannot fix that,
+because the tiles are the same tiles either way. A line under the heading does.
+
+- It is drawn only while the flag is on, in the section it applies to: `DownloadFace.note` under the
+  VIDEO header, the existing `no_audio` string ("Video with no audio") in `ak_dim` at 10sp. That
+  string was in every locale and wired to nothing before this.
+- The flag reaches the face from the item itself (`videoItem.videoPreferences.removeAudio`), not from
+  a copy, so the line cannot outlive the flag.
+- Three ways to reach the flag, all of them user-reachable: Settings -> Processing -> "Remove audio"
+  (`processing_preferences.xml`, key `remove_audio`); the per-download "Remove audio" chip in the
+  adjust sheet; and choosing the `gif` container, which sets it on by itself. The chip and the
+  container both sit one group away from the rows they change, so both now tell the sheet to redraw
+  the face (`DownloadBottomSheetDialog.onItemPreferencesChanged`).
+- Proof: `scripts/emulator-smoke.sh` writes the preference, reopens the panel on the multi-format
+  HLS link, photographs it as `16-share-panel-remove-audio.png`, and fails if the line is missing -
+  and fails if it appears on the frame taken with the flag off.

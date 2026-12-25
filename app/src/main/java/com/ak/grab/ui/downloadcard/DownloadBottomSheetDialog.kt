@@ -931,6 +931,15 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         (subtitle as? TextView)?.text = meta.ifBlank { item.url }
     }
 
+    /**
+     * A preference that changes what the face says was flipped somewhere else in the sheet - the
+     * remove-audio chip lives in the video group, one group away from the rows it changes.
+     */
+    fun onItemPreferencesChanged() {
+        if (!isAdded || view == null) return
+        runCatching { buildFace() }
+    }
+
     private fun buildFace() {
         val container = view?.findViewById<LinearLayout>(R.id.face_sections) ?: return
         val videoFragment = fragmentAdapter.fragments.getOrNull(DownloadGroupsHost.VIDEO) as? DownloadVideoFragment
@@ -969,6 +978,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             selectedId,
             loading = faceLoading || resultViewModel.updatingFormats.value,
             error = faceError,
+            removeAudio = videoItem?.videoPreferences?.removeAudio == true,
             onLoad = { faceError = null; faceLoading = true; initUpdateFormats(result); buildFace() }
         ) { chosen ->
             when {
