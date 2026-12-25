@@ -530,3 +530,20 @@ code, and each now has a check that will notice if it goes away:
   tints it, and sums the chosen audio tracks' sizes into a video row. Nothing to build.
 - **settings search**: proven earlier - a search of every settings screen for "Remove audio"
   returns no such entry.
+
+## The API 36 job boots, and its first failure was the wait, not the promotion
+
+First real run of `notifications-api36` (job 160283454035): the Android 16 image **booted in 35.5
+seconds**, the APK built, installed and launched, and the script reached its assertion in about two
+minutes. So the image is not the slow or flaky part - the whole job is about seven minutes including
+the build.
+
+It failed with "the dump names neither a promoted notification nor a short critical text", and the
+shade frame had no card in it at all. That is a wait, not a verdict: the script pressed DOWNLOAD and
+slept a fixed 25 seconds, then expanded the shade and photographed it. The script now waits for the
+app's own notification to exist (polling `dumpsys notification` for up to 90 seconds) before it
+touches the shade, and it fails with "no notification appeared within 90s of the press" when that is
+the truth, which is a different failure from "posted but not promoted".
+
+The job's upload step also found no files, so the next run prints its working directory and the
+output folder before and after the shots, and the artifact path is absolute.

@@ -179,7 +179,7 @@ jobs:
         with:
           name: notification-api36-output
           path: |
-            emulator-out-api36/**
+            ${{ github.workspace }}/emulator-out-api36/**
           if-no-files-found: warn
 
   permissions:

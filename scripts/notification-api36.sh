@@ -62,6 +62,10 @@ cat "$OUT/sdk.txt"
 SDK=$(tr -d '\r\n' < "$OUT/sdk.txt")
 [ "$SDK" -ge 36 ] || fail "this job is on API $SDK, not 36, so nothing here is proven"
 
+echo "== where this script is writing"
+pwd
+ls -la "$OUT" | head -3
+
 echo "== installing"
 adb install -r "$APK" > "$OUT/install.txt" 2>&1 || fail "install failed (see install.txt)"
 
@@ -89,11 +93,21 @@ for i in $(seq 1 10); do
   adb shell input swipe 540 1190 540 920 300 >/dev/null 2>&1 || true
 done
 tap_text "DOWNLOAD" || fail "could not press DOWNLOAD, so no card was made"
-sleep 25
+# Wait for the app's own notification rather than for a fixed number of seconds: the first API 36
+# run photographed the shade 25s after the press and found no card at all, which says nothing about
+# promotion and everything about the wait.
+FOUND=0
+for i in $(seq 1 18); do
+  sleep 5
+  adb shell dumpsys notification --noredact 2>/dev/null | grep -q "$PKG" && { FOUND=1; echo "   the app's notification exists after $((i * 5))s"; break; }
+done
+[ "$FOUND" = "1" ] || fail "no notification from $PKG appeared within 90s of the press"
+sleep 3
 
 echo "== the card, in the frame"
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
-sleep 4
+sleep 5
+ls -la "$OUT" | head -5
 shot card-api36
 adb shell dumpsys notification --noredact > "$OUT/dumpsys-notification.txt" 2>&1 || true
 
