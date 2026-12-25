@@ -177,6 +177,14 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         // window's height against the screen's to know the keyboard is up, and that reading is
         // only possible once the window actually resizes.
         dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        // The dialog's window must be the screen, not something shorter that starts part way down:
+        // measured on the frames, the window was 1857px tall starting at y=244, so it ended 181px
+        // below the screen and the sheet - bottom-aligned inside it - had its button drawn off the
+        // bottom of the display whatever the sheet's own height was.
+        dialog.window?.setLayout(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT
+        )
         dialog.window?.navigationBarColor = SurfaceColors.SURFACE_1.getColor(requireActivity())
         parentActivity = activity as BaseActivity
 
@@ -225,10 +233,8 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                 // is what left a 66px strip to scroll the formats in.
                 val rootH = sheet.rootView.height.takeIf { it > 0 }
                     ?: resources.displayMetrics.heightPixels
-                // The wall the sheet runs into is the dialog's own window, not the screen: the
-                // window is 1235px tall and starts at y=685 (measured off the frames), so a sheet
-                // taller than that hangs past the bottom of the screen and the button is clipped -
-                // whatever the sheet's own height says. The cap is the window's height.
+                // The cap is the height the window actually gives the sheet, measured from the
+                // sheet's parent, and the window is now the whole screen.
                 val windowH = (sheet.parent as? View)?.height ?: 0
                 if (sheet.height > sheetMaxHeight) sheetMaxHeight = sheet.height
                 val cap = windowH.takeIf { it > 0 }
