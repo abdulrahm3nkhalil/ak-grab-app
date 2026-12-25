@@ -701,6 +701,10 @@ for SHIFT in 1 2 3; do
   sleep 2
   shot "12e-notif-shift-$SHIFT_NAME"
   dump "ui-notif-shift-$SHIFT_NAME"
+  # what the app actually read, not what was written: without this line a shape that does not move
+  # cannot be told apart from a setting that never arrived
+  adb logcat -d 2>/dev/null | grep "AKNOTIF" | tail -3 > "$OUT/notif-shift-$SHIFT_NAME-read.txt" || true
+  note "shift $SHIFT_NAME: the app read $(grep -o 'shift=[0-9]*' "$OUT/notif-shift-$SHIFT_NAME-read.txt" 2>/dev/null | tail -1)"
 done
 adb shell settings put global ak_notif_shift 0 >/dev/null 2>&1 || true
 sleep 1

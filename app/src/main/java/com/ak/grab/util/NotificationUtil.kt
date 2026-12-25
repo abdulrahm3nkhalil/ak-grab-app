@@ -83,11 +83,14 @@ class NotificationUtil(var context: Context) {
      * which is a layout property and behaves differently under a clipping parent; 3 draws the fill
      * inset so the card sits with equal gaps. Release builds ignore all of it.
      */
-    private fun applyShift(views: RemoteViews) {
+    private fun applyShift(views: RemoteViews, id: Int) {
         if (!BuildConfig.DEBUG) return
         val mode = android.provider.Settings.Global.getInt(
             context.contentResolver, "ak_notif_shift", 0
         )
+        // the run has to be able to tell "the shape did not move" from "the setting never arrived",
+        // and the only way to know which is to print what was read, on every card that is built
+        android.util.Log.d("AKNOTIF", "shift=$mode card=$id")
         val density = context.resources.displayMetrics.density
         when (mode) {
             1 -> views.setFloat(R.id.notif_card_root, "setTranslationX", -100f * density)
@@ -215,7 +218,7 @@ class NotificationUtil(var context: Context) {
                 if (right == resources.getString(R.string.notification_dots)) 17.5f else 14f
             )
         }
-        applyShift(views)
+        applyShift(views, ring.hashCode())
         return views
     }
 
