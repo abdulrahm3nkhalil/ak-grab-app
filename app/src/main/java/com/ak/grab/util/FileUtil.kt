@@ -523,6 +523,10 @@ object FileUtil {
         return sanitizeDestination(stored, defaultDestination(type))
     }
 
+    /** The destination as the design writes it: "Movies / AK Grab", not "Movies/AK Grab". */
+    fun destinationBreadcrumb(context: Context, type: String): String =
+        getDestination(context, type).split("/").filter { it.isNotBlank() }.joinToString(" / ")
+
     fun setDestination(context: Context, type: String, value: String) {
         PreferenceManager.getDefaultSharedPreferences(context).edit()
             .putString(destinationKey(type), sanitizeDestination(value, defaultDestination(type)))

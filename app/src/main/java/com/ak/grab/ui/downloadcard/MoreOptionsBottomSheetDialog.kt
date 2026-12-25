@@ -39,7 +39,7 @@ class MoreOptionsBottomSheetDialog(
     }
 
     private companion object {
-        const val DEFAULT_TEMPLATE = "%(uploader).30B - %(title).170B.%(ext)s"
+        const val DEFAULT_TEMPLATE = "%(uploader).30B - %(title).170B"
     }
 
     private class Row(
@@ -216,9 +216,7 @@ class MoreOptionsBottomSheetDialog(
     private fun folderSummary(): String {
         // the item's own path is the staging directory while a download runs; what this screen is
         // for is where the file ends up, which is the destination the app publishes to
-        val destination = FileUtil.getDestination(requireContext(), item.type.name)
-        // the render writes the destination as a breadcrumb: "Downloads / AK Grab"
-        return destination.split("/").filter { it.isNotBlank() }.joinToString(" / ")
+        return FileUtil.destinationBreadcrumb(requireContext(), item.type.name)
             .ifBlank { getString(R.string.mo_none) }
     }
 

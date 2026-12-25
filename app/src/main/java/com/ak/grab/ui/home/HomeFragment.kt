@@ -164,6 +164,13 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         super.onViewCreated(view, savedInstanceState)
 
         fragmentContext = context
+        // the line under the queue names where the file really goes, from the same destination the
+        // app publishes to: it said "Downloads / AK Grab" while the MediaStore row for a finished
+        // download said Movies/AK Grab (options artifact, 78e0af8 run)
+        runCatching {
+            view.findViewById<android.widget.TextView>(R.id.home_saved_line)?.text =
+                getString(R.string.home_saved_line, com.ak.grab.util.FileUtil.destinationBreadcrumb(requireContext(), "video"))
+        }
         layoutinflater = LayoutInflater.from(context)
         uiHandler = Handler(Looper.getMainLooper())
 
