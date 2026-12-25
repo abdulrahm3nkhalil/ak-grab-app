@@ -127,6 +127,9 @@ class WelcomePermissionsFragment : Fragment(R.layout.fragment_welcome_permission
         super.onViewCreated(view, savedInstanceState)
         val context = requireContext()
         val list = view.findViewById<LinearLayout>(R.id.permission_list)
+        val welcome = requireActivity() as WelcomeActivity
+        view.findViewById<AkDots>(R.id.welcome_dots).setPages(WelcomeActivity.PAGES, welcome.page)
+        view.findViewById<View>(R.id.welcome_continue).setOnClickListener { welcome.next() }
 
         rows.clear()
         // no storage row on any version: downloads go to the app's own folder and are published
@@ -205,6 +208,8 @@ class WelcomePermissionsFragment : Fragment(R.layout.fragment_welcome_permission
                 // moment it is actually needed, so the row only explains what it buys
                 visibility = View.GONE
             }
+            // the card draws one line between rows, never above the first
+            item.findViewById<View>(R.id.permission_divider).isVisible = list.childCount > 0
             list.addView(item)
         }
         rows.forEach(::addRow)

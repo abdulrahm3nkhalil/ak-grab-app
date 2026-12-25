@@ -289,9 +289,18 @@ if [ -n "$TITLE_BOUNDS" ]; then
   for i in $(seq 1 40); do adb shell input keyevent 67 >/dev/null 2>&1; done
   adb shell input text "akgrab-title-test" >/dev/null 2>&1
   sleep 2
-  # The field itself is behind the keyboard, so it is not read back: the proof of the typed name
-  # is the file that lands in MediaStore carrying it. OK sits at the top of the sheet, above the
-  # keyboard, so it can always be pressed.
+  # Whether the typing landed at all is asked first, in the view tree: on cc5f430 this case failed
+  # with "no MediaStore row carries the typed name" and there was no way to tell a name the app
+  # dropped from a keystroke the emulator never delivered. The dump carries the field's own text
+  # even where the keyboard covers it on screen.
+  dump ui-title-typed
+  if grep -q "akgrab-title-test" "$OUT/ui-title-typed.xml" 2>/dev/null; then
+    note "title: the typed text is in the field, read back before the download"
+  else
+    fail "title: the typed text never reached the field, so this case tested nothing about the app"
+  fi
+  # The proof of the name is still the file that lands in MediaStore carrying it. OK sits at the
+  # top of the sheet, above the keyboard, so it can always be pressed.
   tap_text "OK" || fail "case title: could not press OK"
   sleep 3
   tap_text "DOWNLOAD" || fail "case title: could not press DOWNLOAD"
@@ -358,6 +367,12 @@ ZP4M
       for i in $(seq 1 60); do adb shell input keyevent 67 >/dev/null 2>&1; done
       adb shell input text "Movies/AKGrabFolderTest" >/dev/null 2>&1
       sleep 2
+      dump ui-folder-typed
+      if grep -q "AKGrabFolderTest" "$OUT/ui-folder-typed.xml" 2>/dev/null; then
+        note "folder: the typed folder is in the dialog's field, read back before the download"
+      else
+        fail "folder: the typed folder never reached the dialog's field, so this case tested nothing about the app"
+      fi
       tap_text "OK" >/dev/null 2>&1
       sleep 3
       tap_text "OK" || fail "case folder: could not press the sheet's OK"

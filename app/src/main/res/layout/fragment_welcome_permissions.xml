@@ -1,33 +1,90 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The permissions page, as welcome_permissions.png draws it: a pixel title on the left, one line
+     under it, the three permissions in one card with a divider between them, the closing line, a
+     full-width CONTINUE and the dots at the bottom. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true">
+    android:fillViewport="true"
+    android:scrollbars="none">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="24dp">
+        android:paddingHorizontal="16dp"
+        android:paddingTop="24dp"
+        android:paddingBottom="16dp">
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:fontFamily="@font/ak_pixel"
+            android:letterSpacing="0.08"
             android:text="@string/welcome_permissions_title"
-            android:textAppearance="?attr/textAppearanceHeadlineMedium" />
+            android:textAllCaps="true"
+            android:textColor="@color/ak_ink"
+            android:textSize="20sp" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
+            android:lineSpacingExtra="2dp"
             android:text="@string/welcome_permissions_summary"
-            android:textAppearance="?attr/textAppearanceBodyLarge" />
+            android:textColor="@color/ak_dim"
+            android:textSize="14sp" />
 
         <LinearLayout
-            android:id="@+id/permission_list"
+            android:id="@+id/permission_card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:orientation="vertical" />
+            android:layout_marginTop="20dp"
+            android:background="@drawable/bg_ak_card"
+            android:orientation="vertical"
+            android:paddingHorizontal="16dp">
+
+            <LinearLayout
+                android:id="@+id/permission_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center"
+            android:text="@string/welcome_closing_line"
+            android:textColor="@color/ak_dim"
+            android:textSize="13sp" />
+
+        <Space
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:minHeight="24dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/welcome_continue"
+            android:layout_width="match_parent"
+            android:layout_height="60dp"
+            android:backgroundTint="@color/ak_yellow"
+            android:fontFamily="@font/ak_pixel"
+            android:letterSpacing="0.08"
+            android:text="@string/welcome_continue"
+            android:textAllCaps="true"
+            android:textColor="@color/ak_bg"
+            android:textSize="16sp"
+            app:cornerRadius="16dp" />
+
+        <com.ak.grab.ui.welcome.AkDots
+            android:id="@+id/welcome_dots"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="14dp" />
     </LinearLayout>
 </ScrollView>

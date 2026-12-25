@@ -3,7 +3,6 @@ package com.ak.grab.ui.welcome
 import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Bundle
-import android.view.View
 import androidx.activity.addCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.IntentCompat
@@ -17,19 +16,17 @@ import com.ak.grab.R
 import com.ak.grab.database.viewmodel.WelcomeViewModel
 import com.ak.grab.util.ThemeUtil
 import com.ak.grab.work.background.UpdateCheckWorker
-import com.google.android.material.button.MaterialButton
 import com.google.android.material.elevation.SurfaceColors
 
 /**
- * First-run flow: intro (with backup restore), guide, permissions and update preferences.
+ * First-run flow: intro (with backup restore), share, permissions and update preferences.
  * [MainActivity] hands over to it until [PREF_COMPLETED] is set.
+ *
+ * The pages come from the welcome renders, which carry their own buttons and dots, so this class is
+ * the container and the navigation and nothing else.
  */
 class WelcomeActivity : AppCompatActivity() {
     private lateinit var viewModel: WelcomeViewModel
-    private lateinit var bottomBar: View
-    private lateinit var backButton: MaterialButton
-    private lateinit var nextButton: MaterialButton
-    private lateinit var progress: AkDots
 
     private val preferences: SharedPreferences by lazy { PreferenceManager.getDefaultSharedPreferences(this) }
 
@@ -56,15 +53,7 @@ class WelcomeActivity : AppCompatActivity() {
             )
         }
         viewModel = ViewModelProvider(this)[WelcomeViewModel::class.java]
-        bottomBar = findViewById(R.id.bottom_bar)
-        backButton = findViewById(R.id.welcome_back)
-        nextButton = findViewById(R.id.welcome_next)
-        progress = findViewById(R.id.welcome_progress)
 
-        backButton.setOnClickListener { goTo(viewModel.page - 1) }
-        nextButton.setOnClickListener {
-            if (viewModel.page == LAST_PAGE) finishWelcome() else goTo(viewModel.page + 1)
-        }
         onBackPressedDispatcher.addCallback(this) {
             if (viewModel.page > 0) {
                 goTo(viewModel.page - 1)
@@ -79,14 +68,18 @@ class WelcomeActivity : AppCompatActivity() {
                 .replace(R.id.welcome_container, createPage(viewModel.page))
                 .commit()
         }
-        updateChrome()
     }
 
     private fun createPage(page: Int): Fragment = when (page) {
         0 -> WelcomeIntroFragment()
-        1 -> WelcomeGuideFragment()
+        1 -> WelcomeShareFragment()
         2 -> WelcomePermissionsFragment()
         else -> WelcomeUpdatesFragment()
+    }
+
+    /** The page's own button: the last page saves and opens the app, every other page moves on. */
+    fun next() {
+        if (viewModel.page >= LAST_PAGE) finishWelcome() else goTo(viewModel.page + 1)
     }
 
     fun goTo(page: Int) {
@@ -96,23 +89,14 @@ class WelcomeActivity : AppCompatActivity() {
             .setTransition(FragmentTransaction.TRANSIT_FRAGMENT_FADE)
             .replace(R.id.welcome_container, createPage(page))
             .commit()
-        updateChrome()
     }
 
-    private fun updateChrome() {
-        val page = viewModel.page
-        // the first page has its own buttons, so only the progress bar stays visible there
-        backButton.visibility = if (page > 0) View.VISIBLE else View.INVISIBLE
-        nextButton.visibility = if (page > 0) View.VISIBLE else View.INVISIBLE
-        progress.setPages(LAST_PAGE + 1, page)
-        nextButton.setText(if (page == LAST_PAGE) R.string.welcome_finish else R.string.welcome_next)
-        // pages that need something first (permissions) turn this off again in onResume
-        nextButton.isEnabled = true
-    }
-
+    /** Kept for the permissions page, whose rows can block the way on. */
     fun setNextEnabled(enabled: Boolean) {
-        nextButton.isEnabled = enabled
     }
+
+    /** The page on screen, for a page's own dots. */
+    val page: Int get() = viewModel.page
 
     /** Saves the choices from the last page, marks the flow as done and opens the app. */
     private fun finishWelcome() {
@@ -167,7 +151,8 @@ class WelcomeActivity : AppCompatActivity() {
         const val PREF_COMPLETED = "welcome_completed"
         const val EXTRA_NEXT_INTENT = "welcome_next_intent"
         const val EXTRA_FROM_WELCOME = "from_welcome"
-        private const val LAST_PAGE = 3
+        const val PAGES = 4
+        private const val LAST_PAGE = PAGES - 1
 
         /** Users who already answered the old update dialog have been through setup, so they skip this. */
         fun isNeeded(preferences: SharedPreferences): Boolean =

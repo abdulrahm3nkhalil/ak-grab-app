@@ -1,21 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The welcome logo's tile: a rounded square with the mark on it, and a warm glow behind it, as
-     welcome_intro.png has it. The glow is a radial gradient from ak_yellow at low alpha out to
-     nothing, so it reads as light on the dark page rather than as a second surface. -->
+<!-- The welcome logo's tile, as welcome_intro.png draws it: the mark sits in a rounded square of warm
+     light that fills the square and fades out at its edges. It is not a surface with a border - the
+     frame on cc5f430 showed a flat grey tile with a navy ring, because the old drawable put a solid
+     ak_panel rectangle under a small oval glow. One radial fill, edge to edge, is the render. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
             <corners android:radius="28dp" />
-            <solid android:color="@color/ak_panel" />
+            <solid android:color="#14110C" />
         </shape>
     </item>
-    <item android:gravity="center">
-        <shape android:shape="oval">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="28dp" />
             <gradient
                 android:type="radial"
-                android:gradientRadius="70dp"
-                android:startColor="#40FFD23F"
-                android:endColor="#00FFD23F" />
+                android:centerX="0.5"
+                android:centerY="0.5"
+                android:gradientRadius="66dp"
+                android:startColor="#A6FFB020"
+                android:centerColor="#2EFFA820"
+                android:endColor="#00FFA820" />
         </shape>
     </item>
 </layer-list>

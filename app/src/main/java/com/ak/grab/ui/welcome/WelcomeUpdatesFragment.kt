@@ -40,6 +40,10 @@ class WelcomeUpdatesFragment : Fragment(R.layout.fragment_welcome_updates) {
             viewModel.autoUpdateYtdlp = it
         }
 
+        val welcome = requireActivity() as WelcomeActivity
+        view.findViewById<AkDots>(R.id.welcome_dots).setPages(WelcomeActivity.PAGES, welcome.page)
+        view.findViewById<View>(R.id.welcome_continue).setOnClickListener { welcome.next() }
+
         channelGroup = view.findViewById<View>(R.id.channel_picker).findViewById(R.id.channel_group)
         customSourceRow = view.findViewById(R.id.custom_source)
         setupChannels()

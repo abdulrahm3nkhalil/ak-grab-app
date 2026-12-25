@@ -530,12 +530,8 @@ class MainActivity : BaseActivity() {
                     val hasActiveQueuedDownloads = DBManager.getInstance(this@MainActivity).downloadDao.getDownloadsCountByStatus(listOf("Active", "Queued")) > 0
                     if (hasActiveQueuedDownloads) return@launch
 
-                    if (firstRun) {
-                        Snackbar.make(findViewById(R.id.frame_layout), context.getString(R.string.ytdl_updating_started), Snackbar.LENGTH_LONG).apply {
-                            anchorView = navigationBarView
-                            show()
-                        }
-                    }
+                    // no announcement on any launch, first run included: a background update is
+                    // silent when it works and is recorded in the updating card when it does not
 
                     val updateRes = withContext(Dispatchers.IO) {
                         UpdateUtil(this@MainActivity).updateYTDL()

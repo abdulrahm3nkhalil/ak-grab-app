@@ -32,7 +32,10 @@ class WelcomeIntroFragment : Fragment(R.layout.fragment_welcome_intro) {
         restoreButton = view.findViewById(R.id.restore_backup)
         restoreProgress = view.findViewById(R.id.restore_progress)
 
-        getStarted.setOnClickListener { (requireActivity() as WelcomeActivity).goTo(1) }
+        (requireActivity() as WelcomeActivity).let { welcome ->
+            view.findViewById<AkDots>(R.id.welcome_dots).setPages(WelcomeActivity.PAGES, welcome.page)
+        }
+        getStarted.setOnClickListener { (requireActivity() as WelcomeActivity).next() }
         restoreButton.setOnClickListener { restoreLauncher.launch(BackupSettingsUtil.RESTORE_MIME_TYPES) }
     }
 
