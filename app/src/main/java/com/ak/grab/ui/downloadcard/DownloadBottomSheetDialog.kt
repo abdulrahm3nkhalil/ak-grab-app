@@ -225,8 +225,15 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                 // is what left a 66px strip to scroll the formats in.
                 val rootH = sheet.rootView.height.takeIf { it > 0 }
                     ?: resources.displayMetrics.heightPixels
+                // The wall the sheet runs into is the dialog's own window, not the screen: the
+                // window is 1235px tall and starts at y=685 (measured off the frames), so a sheet
+                // taller than that hangs past the bottom of the screen and the button is clipped -
+                // whatever the sheet's own height says. The cap is the window's height.
+                val windowH = (sheet.parent as? View)?.height ?: 0
                 if (sheet.height > sheetMaxHeight) sheetMaxHeight = sheet.height
-                val cap = sheetMaxHeight.takeIf { it > 0 } ?: (rootH * 0.94f).toInt()
+                val cap = windowH.takeIf { it > 0 }
+                    ?: sheetMaxHeight.takeIf { it > 0 }
+                    ?: (rootH * 0.94f).toInt()
                 val content = contentView
                 val scroll = content?.findViewById<View>(R.id.sheet_scroll)
                 if (content != null && scroll != null && cap > 0) {
@@ -243,7 +250,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                 val button = content?.findViewById<View>(R.id.bottomsheet_download_button)
                 android.util.Log.i(
                     "AKSheet",
-                    "cap=$cap maxSheet=$sheetMaxHeight root=$rootH sheet=${sheet.height} " +
+                    "cap=$cap window=$windowH maxSheet=$sheetMaxHeight root=$rootH sheet=${sheet.height} " +
                         "content=${content?.height} scroll=${scroll?.height} " +
                         "button=${button?.top}-${button?.bottom}"
                 )
