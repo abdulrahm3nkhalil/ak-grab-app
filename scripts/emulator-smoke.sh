@@ -602,6 +602,27 @@ if [ -s "$OUT/logcat-download.txt" ]; then
   done
 fi
 
+echo "== the file name screen"
+# The screen is reached from the More options row of the same name. The panel is opened, More
+# options tapped, and the File name row tapped by its own title, which is what the render labels it.
+if open_panel_for "$QUEUE_URL" "big_buck_bunny" "filename"; then
+  if tap_text "More options"; then
+    sleep 6
+    if tap_text "File name"; then
+      sleep 3
+      shot 14-file-name
+      dump ui-file-name
+      note "the file name screen is open"
+    else
+      note "could not tap the File name row, so 14-file-name is not a picture of that screen"
+    fi
+  else
+    note "could not open More options, so the file name screen was not reached"
+  fi
+fi
+adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+sleep 1
+
 echo "== the notification card: one download, photographed while it runs and after it lands"
 # One download does both frames, and it runs here, after the HLS case, so it competes with nothing:
 # the earlier version started its own download before the HLS case and the HLS file then never
@@ -634,7 +655,9 @@ fi
 adb shell cmd uimode night yes >/dev/null 2>&1 || true
 sleep 4
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
-sleep 3
+# no wait: the 30MB file is down in seconds on CI, so the shot has to be taken the moment the shade
+# is open or it catches the 100% post-processing card instead of a real mid-download number
+sleep 1
 # both states, because they are drawn from different views: the collapsed row comes from
 # setCustomContentView and the expanded card from setCustomBigContentView, and SystemUI only expands
 # the topmost notification, which on a busy shade is not ours
@@ -643,7 +666,7 @@ dump ui-notif-downloading
 # and again a few seconds in, which is the state with a real percentage in it: the first shot can
 # catch the preparing card, and on 6f0a5de the twenty second one caught the finished card because
 # the file was already down
-sleep 8
+sleep 2
 shot 12c-notif-downloading-progress
 dump ui-notif-downloading-progress
 # tap our own row to expand it, then photograph the expanded card

@@ -169,3 +169,28 @@ was already right.
 The dots were not. On the frame they measured 8.8dp wide and 1.1dp tall, three dots of 1.14dp; the
 render has 11.0dp by 1.5dp. They were being drawn at the percentage's 14sp, so the preparing state
 now sets its own text size (17.5sp) while the number keeps 14sp.
+
+## The card is narrower than the render, and that is the style's doing (chosen, not specified)
+
+The render's card is 380dp wide inside a 412dp canvas. Ours measures 311.2dp inside the shade's
+376.4dp row. Measured on the frame, the gaps are 50.7dp on the left and 14.5dp on the right, and the
+asymmetry is the answer: our layout adds no horizontal margin at all (its only horizontal values are
+paddings inside the card), so the 50.7dp is the decorated template reserving the icon column - the
+same column the app's icon occupies in the header row - and the 14.5dp is that template's end
+padding.
+
+The style is not optional. Android 12 and up draws its own standard template for an app that targets
+S+ unless the notification declares a style that carries a custom view, and the only such style is
+DecoratedCustomViewStyle, which draws the app name, the time and the icon column itself. Without it
+the custom view is ignored outright: that is exactly what the frames on e5b5ed8 and 49a31b6 showed,
+a standard template with no card in it.
+
+So the card cannot reach the render's x positions while it stays a custom view, and moving its edges
+with negative margins would only put our fill under the icon column and print the app's name twice.
+Everything inside the card is matched instead: 73.9dp against the render's 74dp tall, ring and badge
+46.5dp against 46dp, the arc and the number drawn from one progress value. The design's "AK GRAB"
+line still appears, as the shade's header rather than inside the card.
+
+The alternative - the standard template with the ring as the large icon - gives the full row width
+and loses the percentage, the arc-number agreement and the render's layout. It was offered and
+declined; this note exists so it is not reopened as a layout bug.
