@@ -156,6 +156,42 @@ done
 # The centre of the EditText that lives inside the layout with the given id, read from a fresh
 # dump every time it is asked for. The keyboard moves the sheet, so coordinates from before it
 # appeared are stale by the time they are used.
+# Is the EditText inside this row focused? The title field never took a tap on 05e5a61 - the dump
+# showed focused="false" with the hint still in place - so focus is asked for and proved before
+# anything is typed, and TAB moves focus into the field when the tap does not.
+edit_focused() {
+  local id="$1"
+  python3 - "$OUT/ui.xml" "$id" <<'ZP4M'
+import re, sys
+xml, wanted = sys.argv[1], sys.argv[2]
+try:
+    data = open(xml, encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(1)
+box = None
+for node in re.finditer(r'<node[^>]*>', data):
+    tag = node.group(0)
+    if 'resource-id="com.ak.grab:id/%s"' % wanted in tag:
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+        if b:
+            box = tuple(int(x) for x in b.groups())
+        break
+if box is None:
+    sys.exit(1)
+for node in re.finditer(r'<node[^>]*>', data):
+    tag = node.group(0)
+    if 'android.widget.EditText' not in tag:
+        continue
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+    if not b:
+        continue
+    x0, y0, x1, y1 = (int(x) for x in b.groups())
+    if x0 >= box[0] - 4 and y0 >= box[1] - 4 and x1 <= box[2] + 4 and y1 <= box[3] + 4:
+        sys.exit(0 if 'focused="true"' in tag else 1)
+sys.exit(1)
+ZP4M
+}
+
 field_center() {
   local id="$1"
   dump ui
@@ -300,15 +336,24 @@ if [ -n "$TITLE_BOUNDS" ]; then
   # even where the keyboard covers it on screen. On 02f2931 the first attempt never landed, so the
   # tap and the typing are tried again before this case is allowed to say anything about the app.
   for TYPED in 1 2 3; do
+    # focus first, and prove it in the view tree before a single key is sent
+    TITLE_BOUNDS=$(field_center title_textinput)
+    [ -n "$TITLE_BOUNDS" ] && adb shell input tap $TITLE_BOUNDS >/dev/null 2>&1
+    sleep 1
+    if ! edit_focused title_textinput; then
+      for TAB in 1 2 3 4; do
+        adb shell input keyevent 61 >/dev/null 2>&1
+        sleep 1
+        dump ui
+        edit_focused title_textinput && break
+      done
+    fi
+    adb shell input keyevent 123 >/dev/null 2>&1
+    for i in $(seq 1 40); do adb shell input keyevent 67 >/dev/null 2>&1; done
     adb shell input text "akgrab-title-test" >/dev/null 2>&1
     sleep 2
     dump ui-title-typed
     grep -q "akgrab-title-test" "$OUT/ui-title-typed.xml" 2>/dev/null && break
-    TITLE_BOUNDS=$(field_center title_textinput)
-    [ -n "$TITLE_BOUNDS" ] && adb shell input tap $TITLE_BOUNDS >/dev/null 2>&1
-    sleep 1
-    adb shell input keyevent 123 >/dev/null 2>&1
-    for i in $(seq 1 40); do adb shell input keyevent 67 >/dev/null 2>&1; done
   done
   if grep -q "akgrab-title-test" "$OUT/ui-title-typed.xml" 2>/dev/null; then
     note "title: the typed text is in the field, read back before the download"
@@ -339,8 +384,12 @@ if [ -n "$TITLE_BOUNDS" ]; then
   echo "$FILES" >> "$NOTES"
   if echo "$ROWS$FILES" | grep -qi "akgrab.title.test"; then
     note "title: PASS, the typed name reached the device"
-  else
+  elif grep -q "akgrab-title-test" "$OUT/ui-title-typed.xml" 2>/dev/null; then
     fail "title: no MediaStore row carries the typed name"
+  else
+    # the name never reached the field, so the file cannot be expected to carry it: this case
+    # already failed once, and a second failure here would blame the app for the emulator
+    note "title: the file verdict is not asked, because the typed name never reached the field"
   fi
 else
   fail "title: the title field is not in the dump, so nothing was tested"
