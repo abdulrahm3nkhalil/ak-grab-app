@@ -238,3 +238,23 @@ That was false. The line now says what is true at the progress it is at:
 The card's title also stops printing a link. An item that has not been resolved carries its URL as a
 title, and a URL is not a name: the last path segment without its extension is shown instead, the
 same rule the file name screen's preview uses.
+
+## The custom card stays, and its width is the accepted cost (decided)
+
+The card and the standard template were put side by side on the same device, in night mode, on the
+same file, and the user chose the card. So:
+
+- the custom card stays, with the ring, the live percentage and the line that says what is true now;
+- its 311.2dp width inside the shade's 376.4dp row is the accepted cost of that choice, measured and
+  recorded above rather than treated as a bug to keep chasing;
+- the reason is that the ring and the number beside it are the notification's whole point: they are
+  drawn from one progress value, so they cannot disagree, and that is the thing this notification is
+  for.
+
+The alternative that was rejected, and why: the standard template with the ring as its large icon. It
+gets the full row width, but it has no percentage of ours, no arc drawn from the same number, and its
+text is laid out by the system rather than by the design. It was rejected because it trades the one
+thing the notification exists to say for a wider card.
+
+The debug-only setting that produced the comparison (`ak_notif_card`) has been removed; it was never
+in a release build, and it is gone from the tree now that the decision is made.
