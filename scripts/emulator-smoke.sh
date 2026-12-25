@@ -631,8 +631,36 @@ else
 fi
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
 sleep 3
+# both states, because they are drawn from different views: the collapsed row comes from
+# setCustomContentView and the expanded card from setCustomBigContentView, and SystemUI only expands
+# the topmost notification, which on a busy shade is not ours
 shot 12-notif-downloading
 dump ui-notif-downloading
+# tap our own row to expand it, then photograph the expanded card
+NOTIF_TAP=$(python3 - "$OUT/ui-notif-downloading.xml" <<'ZP9X'
+import re, sys
+try:
+    data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(0)
+for m in re.finditer(r'<node[^>]*>', data):
+    tag = m.group(0)
+    if 'package="com.ak.grab"' in tag or 'text="Downloading"' in tag or 'text="AK"' in tag:
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+        if b:
+            print((int(b.group(1)) + int(b.group(3))) // 2, (int(b.group(2)) + int(b.group(4))) // 2)
+            break
+ZP9X
+)
+if [ -n "$NOTIF_TAP" ]; then
+  adb shell input tap $NOTIF_TAP >/dev/null 2>&1 || true
+  sleep 2
+  note "tapped the app's notification row at $NOTIF_TAP to expand it"
+else
+  note "could not find the app's notification row in the dump, so the expanded card was not photographed"
+fi
+shot 12b-notif-downloading-expanded
+dump ui-notif-downloading-expanded
 adb shell cmd statusbar collapse >/dev/null 2>&1 || true
 # and the same card once the download is done
 for i in $(seq 1 40); do
