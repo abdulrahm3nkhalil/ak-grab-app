@@ -629,6 +629,9 @@ elif [ "$DL_STATE" != "1" ]; then
 else
   note "the app has a running download's notification in the shade (seen on poll $i)"
 fi
+# the frame has to catch the card with a real percentage in it, not the preparing state it is in
+# during the first seconds: the 30MB file runs for minutes, so twenty seconds in is safely mid-way
+sleep 20
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
 sleep 3
 # both states, because they are drawn from different views: the collapsed row comes from
