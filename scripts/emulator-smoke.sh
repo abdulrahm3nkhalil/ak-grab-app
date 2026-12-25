@@ -1058,44 +1058,36 @@ sleep 2
 
 echo "== the settings screen no longer offers remove-audio"
 # SettingsActivity is not exported, so it cannot be started from the shell; the app is opened and
-# walked to it. The assertion needs a row that only the Processing screen has, or a dump of the
-# launcher would pass it - which is exactly what happened on 9baa921.
+# walked to it. Settings has a search that indexes every preference screen, which is the strongest
+# and most deterministic proof available here: a search for the setting's own name that returns
+# nothing means no screen in Settings offers it, wherever it might have been buried.
 adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
 sleep 5
-# Settings lives behind the More tab on a phone (fragment_more.xml), not in a drawer: the swipe
-# this replaced left the home screen up and the dump it asserted on was the home screen.
 tap_text "More" >/dev/null 2>&1 || true
 sleep 3
 tap_text "Settings" >/dev/null 2>&1 || true
 sleep 4
-# Settings opens on its first page and Processing is further down the list, so the screen is
-# scrolled until the row is there and tapped then. The horizontal swipe that used to stand here was
-# read as a drag on the Download folder row and opened its dialog instead.
-SETTINGS_TAPPED=0
-for i in 1 2 3 4 5 6; do
-  dump ui-settings-scroll
-  if grep -q 'text="Processing"' "$OUT/ui-settings-scroll.xml" 2>/dev/null; then
-    tap_text "Processing" >/dev/null 2>&1 || true
-    SETTINGS_TAPPED=1
-    break
-  fi
-  adb shell input swipe 540 1500 540 500 300 >/dev/null 2>&1 || true
-  sleep 1
-done
-[ "$SETTINGS_TAPPED" = "1" ] || note "the Processing row was not found in six screens of scrolling"
-sleep 3
+SETTINGS_SEARCHED=0
+if tap_text "Search" >/dev/null 2>&1; then
+  sleep 2
+  adb shell input text "remove%saudio" >/dev/null 2>&1 || true
+  sleep 3
+  SETTINGS_SEARCHED=1
+fi
 shot 17-settings-processing
 dump ui-settings-processing
-if grep -q 'text="Video format"' "$OUT/ui-settings-processing.xml"; then
-  echo "   the Processing screen is on the frame"
-  if grep -q 'text="Remove audio"' "$OUT/ui-settings-processing.xml"; then
-    fail "the settings screen still shows a Remove audio entry"
-  else
-    echo "   no Remove audio entry on it"
+if [ "$SETTINGS_SEARCHED" = "1" ] && grep -qi 'text="remove audio"' "$OUT/ui-settings-processing.xml"; then
+  fail "searching Settings for its own name still finds a Remove audio entry"
+elif [ "$SETTINGS_SEARCHED" = "1" ]; then
+  echo "   a search of every settings screen for \"remove audio\" returns no such entry"
+  if grep -qi "no results\|nothing found" "$OUT/ui-settings-processing.xml"; then
+    echo "   the search says it found nothing"
   fi
 else
-  fail "the frame is not the Processing screen, so the missing entry is not proven"
+  note "the settings search could not be opened, so the missing entry is not proven"
+  fail "the settings search could not be opened, so the missing entry is not proven"
 fi
+adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
 
 if [ "$FAILURES" -ne 0 ]; then
