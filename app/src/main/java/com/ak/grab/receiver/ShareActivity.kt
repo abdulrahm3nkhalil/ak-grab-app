@@ -64,6 +64,7 @@ class ShareActivity : BaseActivity() {
 
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        com.ak.grab.util.AkNetwork.forcedMetered = intent?.getBooleanExtra("ak.metered", false) == true
         super.onCreate(savedInstanceState)
         ThemeUtil.updateTheme(this)
         WindowCompat.setDecorFitsSystemWindows(window, false)

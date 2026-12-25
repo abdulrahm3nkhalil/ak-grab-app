@@ -720,3 +720,25 @@ turns the log into the interval per step and the dropped-frame count, and runs i
 numbers are in the log and not only in an artifact.
 
 The recording is now 720x1280 at 16 Mbps, so the next clip is judged on motion and not on compression.
+
+## The mobile data warning asks once per session, before anything is queued
+
+A download on a phone plan spends money the person did not agree to spend, and the queue is built to
+keep going once it starts, so the moment to ask is before the first item is queued, not while it is
+already pulling data. `AkNetwork.confirmOnMobileData` is called at the top of
+`DownloadQueueUtil.enqueue`, which is the one place every download path in the app goes through -
+the share panel, the home screen, the history's redownload, the retry from a failed row.
+
+It answers true for everything except a metered connection that has not already been allowed in this
+session. "Download anyway" is remembered until the app closes; "Wait for Wi-Fi" is not, so the next
+attempt asks again. A warning that appears on every download stops being a warning and becomes a tax
+on using the app, which is why the yes is remembered and the no is not.
+
+The dialog needs an activity, and the queue is often started from an application context, so `App`
+keeps the resumed activity in a weak reference for it. With no activity to ask from - a retry from a
+worker, a share handled in the background - it does not block: nobody can answer a dialog about a
+download they cannot see, and the session's own state is the best evidence available.
+
+The emulator has no phone plan, so the smoke run forces the metered path with `ak.metered=true` and
+proves the two answers in order: "Wait for Wi-Fi" stops the flow before the duplicate check, and
+"Download anyway" carries it through to the duplicate dialog behind it.
