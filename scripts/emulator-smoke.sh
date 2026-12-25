@@ -560,7 +560,13 @@ if [ -z "$MERGED" ]; then
   # the engine's own words, kept for the failure rather than for the success: this case failed on
   # 5481d17 and 9b65efb with the press landing and nothing else to read
   adb logcat -d 2>/dev/null | grep -E "AKGRAB_ENGINE|AKGRAB_WORK" | tail -60 > "$OUT/hls-failure-engine.txt" || true
-  fail "no file appeared in $MEDIA_DIR within four minutes of pressing DOWNLOAD on the HLS link (see emulator-out/hls-failure-engine.txt)"
+  # the screen at the moment of failure, because a dialog and an ignored press read the same in a
+  # log with no worker lines in it
+  shot 11b-hls-failed
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb shell cat /sdcard/ui.xml > "$OUT/ui-hls-failed.xml" 2>/dev/null || true
+  adb shell "df -h /sdcard" > "$OUT/hls-df-failed.txt" 2>&1 || true
+  fail "no file appeared in $MEDIA_DIR within four minutes of pressing DOWNLOAD on the HLS link (see emulator-out/hls-failure-engine.txt, ui-hls-failed.xml and 11b-hls-failed.png)"
   adb shell "ls -lR /sdcard/Movies /sdcard/Music /sdcard/Download" > "$OUT/media-tree.txt" 2>&1 || true
 else
   note "the file that landed: $MERGED"
@@ -604,6 +610,57 @@ if [ -s "$OUT/logcat-download.txt" ]; then
     echo "NOTE: worker: $line"
   done
 fi
+
+echo "== the HLS download, timed three times on the same emulator"
+# The case above gives up after four minutes. Before that window is changed, the download is timed:
+# three attempts in a row from fresh panels, each with the free space before it and the engine's own
+# lines after it, so a slow runner, a full disk and a broken download can be told apart instead of
+# guessed at. A successful attempt on 9baa921 took 35.4s from the press to the file (press
+# 09:13:20.877, file 09:13:56.232), and the failure on 6e2febe logged no engine line at all.
+HLS_TIMING="$OUT/hls-timing.txt"
+: > "$HLS_TIMING"
+for ATTEMPT in 1 2 3; do
+  adb shell "df -h /sdcard" > "$OUT/hls-df-$ATTEMPT.txt" 2>&1 || true
+  adb shell "rm -f '$MEDIA_DIR'/*" >/dev/null 2>&1 || true
+  if open_panel_for "$HLS_URL" "bipbop" "hlstime$ATTEMPT"; then
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb shell cat /sdcard/ui.xml > "$OUT/ui-hlstime-$ATTEMPT.xml" 2>/dev/null
+    LINK_ON_PANEL=0
+    grep -q "bipbop" "$OUT/ui-hlstime-$ATTEMPT.xml" 2>/dev/null && LINK_ON_PANEL=1
+    T0=$(date +%s)
+    if press_download; then
+      FOUND=""
+      for _ in $(seq 1 60); do
+        sleep 5
+        FOUND=$(adb shell "ls -1 '$MEDIA_DIR'" 2>/dev/null | tr -d '\r' | grep -vE '\.part$|\.ytdl$|\.temp$' | head -1)
+        [ -n "$FOUND" ] && break
+      done
+      T1=$(date +%s)
+      if [ -n "$FOUND" ]; then
+        SIZE=$(adb shell "stat -c %s '$MEDIA_DIR/$FOUND'" 2>/dev/null | tr -d '\r')
+        echo "attempt $ATTEMPT: $((T1-T0))s, link_on_panel=$LINK_ON_PANEL, file=$FOUND, size=$SIZE" | tee -a "$HLS_TIMING"
+      else
+        echo "attempt $ATTEMPT: NO FILE after $((T1-T0))s, link_on_panel=$LINK_ON_PANEL" | tee -a "$HLS_TIMING"
+        # what is actually on the screen at that moment: a dialog (no space, already exists) and a
+        # panel that never took the press look identical in a log with no engine lines in it
+        shot "11b-hls-failed-$ATTEMPT"
+        adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+        adb shell cat /sdcard/ui.xml > "$OUT/ui-hls-failed-$ATTEMPT.xml" 2>/dev/null || true
+        adb shell "ls -l '$MEDIA_DIR'" > "$OUT/hls-dir-$ATTEMPT.txt" 2>&1 || true
+        adb logcat -d 2>/dev/null | grep -E "AKGRAB|yt-dlp|ERROR|Exception" | tail -120 > "$OUT/hls-fail-$ATTEMPT.txt" || true
+      fi
+    else
+      echo "attempt $ATTEMPT: could not press DOWNLOAD" | tee -a "$HLS_TIMING"
+    fi
+  else
+    echo "attempt $ATTEMPT: the panel did not open for the HLS link" | tee -a "$HLS_TIMING"
+  fi
+  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+  adb shell "rm -f '$MEDIA_DIR'/*" >/dev/null 2>&1 || true
+  sleep 3
+done
+echo "--- hls timing ---"
+cat "$HLS_TIMING"
 
 echo "== the file name screen"
 # The screen is reached from the More options row of the same name. The panel is opened, More
