@@ -626,6 +626,22 @@ fi
 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
 sleep 1
 
+echo "== the share panel, in the theme the render is drawn in"
+# The panel frame the parent has predates tonight's fixes, so it is taken here: night mode, full
+# screen, the same link the card frames use.
+adb shell cmd uimode night yes >/dev/null 2>&1 || true
+sleep 4
+if open_panel_for "$QUEUE_URL" "big_buck_bunny" "night"; then
+  sleep 2
+  shot 15-share-panel-night
+  dump ui-share-panel-night
+  note "the share panel is photographed in night mode"
+else
+  note "the share panel did not open for its night-mode frame"
+fi
+adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+sleep 2
+
 echo "== the notification card: one download, photographed while it runs and after it lands"
 # One download does both frames, and it runs here, after the HLS case, so it competes with nothing:
 # the earlier version started its own download before the HLS case and the HLS file then never
