@@ -103,10 +103,12 @@ class UpdateUtil(var context: Context) {
     }
 
     fun getGithubReleases(): List<GithubRelease> {
-        // AK Grab: this must never point at upstream, or the app would offer to
-        // install YTDLnis over AK Grab. Our releases land on the old ak-grab repo,
-        // because tinyurl.com/AKGrab points at its releases.
-        val url = "https://api.github.com/repos/abdulrahm3nkhalil/ak-grab/releases"
+        // AK Grab: this must never point at upstream, or the app would offer to install YTDLnis
+        // over AK Grab. It points at the repo 4.0 is released from, not at the old ak-grab repo
+        // where 3.0.71 lives: that repo's releases are what the 3.0.71 updaters read, and a 4.0
+        // published there would be offered to them and then fail to install over the old signature.
+        // Pointing 4.0 at ak-grab-app means each generation updates inside itself.
+        val url = "https://api.github.com/repos/abdulrahm3nkhalil/ak-grab-app/releases"
         val conn: HttpURLConnection
         var json = listOf<GithubRelease>()
         try {

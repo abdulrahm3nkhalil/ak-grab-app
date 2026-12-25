@@ -618,3 +618,23 @@ Now the card is built once and posted everywhere. On Android 16 the same card go
 platform builder with `setRequestPromotedOngoing(true)` and `setShortCriticalText("42%")`, which is
 what puts the percentage in the status bar; below 36 the compat builder posts the same card. One
 card, two builders, and the promoted path no longer replaces the design.
+
+## The update check names the repo 4.0 is released from, and the identity links name him
+
+`UpdateUtil.getGithubReleases()` reads `api.github.com/repos/abdulrahm3nkhalil/ak-grab-app/releases`.
+It never pointed at upstream - there is a comment there from the port saying so - but it pointed at
+**ak-grab**, the repo where 3.0.71 lives, and that is the repo the 708 installed users' updaters read.
+Two outcomes, both wrong: publish 4.0 there and those users are offered it and fail the signature
+check; leave the line alone and 4.0 users compare themselves against 3.0.71 for ever and are never
+offered a 4.0.x update. Each generation now updates inside itself.
+
+The Settings "source code" and "license" links and the lyrics lookup's `User-Agent` named the
+upstream project; all three now name `ak-grab-app` and AK Grab.
+
+## Open decision at release time: which binaries ship, and who supplies them
+
+The engine itself (yt-dlp) comes from yt-dlp's own releases, and the helper packages - ffmpeg,
+aria2c, python, node, deno - are downloaded from **`deniscerri/ytdlnis-packages`**, the upstream
+author's repo (`core/packages/*.kt`, `PackageBase.url`). That is the one path where a third party
+supplies code that runs on his users' phones. Nothing changes tonight; it is a decision to make when
+the release is cut, together with which packages the APK carries.
