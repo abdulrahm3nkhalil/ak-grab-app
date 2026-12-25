@@ -150,20 +150,9 @@ class NotificationUtil(var context: Context) {
         // wide inside a 376dp row where the render has 380dp in 412. From API 31 a RemoteViews can
         // set an explicit width on a view, so the root is asked for the row's own width and the
         // frame is measured to see whether the decorator lets it through or clips it.
-        if (Build.VERSION.SDK_INT >= 31) {
-            // Step 1 (width alone, 89e4036) changed nothing on the frame: the card measured the same
-            // 311.2dp inside the 376.4dp row, so the decorated container is what decides the width.
-            // Step 2 asks for the render's own 380dp and then pulls the card left by the icon column
-            // the decorator reserves (50.7dp measured), so its left edge lands on the row's left and
-            // its right edge runs to the row's right. The frame decides whether the container clips.
-            val density = context.resources.displayMetrics.density
-            views.setViewLayoutWidth(
-                R.id.notif_card_root,
-                380f,
-                android.util.TypedValue.COMPLEX_UNIT_DIP
-            )
-            views.setFloat(R.id.notif_card_root, "setTranslationX", -50.7f * density)
-        }
+        // The card's width is the decorated container's to decide: forcing the root's layout width
+        // and translating it were both measured on frames and changed nothing (311.2dp before and
+        // after, inside a 376.4dp row). docs/BUILD-NOTES.md carries the numbers.
         views.setImageViewBitmap(R.id.notif_ring, ring)
         // no label row: the decorated style draws the app's name above the card, and a second
         // copy inside it would read as two names for one app

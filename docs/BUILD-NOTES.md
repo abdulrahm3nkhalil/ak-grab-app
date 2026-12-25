@@ -208,3 +208,18 @@ It never prints the engine's own words at that point. Those are stage banners an
 ("Adding metadata to "/storage/emulated/0/...""), which tell a user nothing and, on the card's width,
 arrive truncated. It never holds the last real numbers on screen after they stopped being true
 either: a percentage that has not moved in ten seconds is a lie the user cannot see through.
+
+## The card's width cannot be forced (measured, three attempts)
+
+The decorated style indents the content view, so the card measures 311.2dp inside the shade's
+376.4dp row where the render has 380dp inside 412. Two ways to beat it were tried and measured:
+
+1. `RemoteViews.setViewLayoutWidth` on the card's root, asking for the row's own width (API 31+):
+   the card still measured 311.2dp, x from 68.2dp to 379.0dp - unchanged to a tenth of a dp.
+2. Asking for the render's own 380dp and translating the root left by the 50.7dp icon column:
+   identical frame, identical 311.2dp, identical edges.
+
+So the container the decorated style provides decides the content's width and neither an explicit
+width nor a translation moves it. Both attempts are reverted rather than left in as dead code. The
+alternative that would give the full width - the standard template with the ring as the large icon -
+loses the percentage, the arc-number agreement and the render's layout, and was declined.

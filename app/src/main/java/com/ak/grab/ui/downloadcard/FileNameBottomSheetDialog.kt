@@ -123,7 +123,14 @@ class FileNameBottomSheetDialog(
 
     /** The name without its extension: the words the file will actually carry. */
     private fun composedBase(): String {
-        val title = item.title.ifBlank { item.url }
+        val raw = item.title.ifBlank { item.url }
+        // an item that has not been resolved yet carries its link as its title; a link is not a name,
+        // so the last path segment without its extension is used instead
+        val title = if (raw.startsWith("http://") || raw.startsWith("https://")) {
+            raw.substringAfterLast('/').substringBeforeLast('.').ifBlank { "download" }
+        } else {
+            raw
+        }
         return if (item.author.isBlank()) title else "${item.author} - $title"
     }
 
@@ -132,7 +139,13 @@ class FileNameBottomSheetDialog(
         return container.lowercase().ifBlank { "mp4" }
     }
 
-    private fun composedName(): String = "${composedBase()}.${extension()}"
+    private fun composedName(): String {
+        val ext = extension()
+        // the title can already carry the extension ("..._30MB.mp4"), and appending it again is how
+        // the first frame of this screen showed "....mp4.mp4"
+        val base = composedBase().removeSuffix(".$ext").removeSuffix(".${ext.uppercase()}")
+        return "$base.$ext"
+    }
 
     private fun containerSummary(): String = extension().uppercase()
 
