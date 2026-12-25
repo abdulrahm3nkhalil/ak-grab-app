@@ -12,7 +12,7 @@ import re
 import statistics
 import sys
 
-FRAME = re.compile(r"AKMOTION (\w+) step=(-?\d+) t=(\d+)")
+FRAME = re.compile(r"AKMOTION:? (\w+) step=(-?\d+) t=(\d+)")
 FRAME_MS = 1000.0 / 60.0
 DROPPED_MS = 25.0          # one whole frame missed at 60Hz
 BADLY_DROPPED_MS = 50.0    # three frames missed

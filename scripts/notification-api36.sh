@@ -95,12 +95,16 @@ adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
 sleep 2
 adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "$URL" \
   -n "$PKG/.receiver.ShareActivity" >/dev/null 2>&1 || true
-for i in $(seq 1 10); do
+# The API 36 emulator is slower to draw the panel than API 34: on cb07ec1 the ten-round loop ran out
+# before DOWNLOAD was on screen, and the run failed on a harness timeout rather than on a card. The
+# poll is longer, and the panel is scrolled on every round so the button comes into view either way.
+for i in $(seq 1 20); do
   sleep 4
   dump ui-panel
   grep -qi "bipbop" "$OUT/ui-panel.xml" 2>/dev/null && grep -q 'text="DOWNLOAD"' "$OUT/ui-panel.xml" 2>/dev/null && break
   adb shell input swipe 540 1190 540 920 300 >/dev/null 2>&1 || true
 done
+grep -q 'text="DOWNLOAD"' "$OUT/ui-panel.xml" 2>/dev/null || note "DOWNLOAD still not on the panel after 80s (ui-panel.xml)"
 tap_text "DOWNLOAD" || fail "could not press DOWNLOAD, so no card was made"
 # Wait for the app's own notification rather than for a fixed number of seconds: the first API 36
 # run photographed the shade 25s after the press and found no card at all, which says nothing about

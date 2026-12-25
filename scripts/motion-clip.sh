@@ -95,11 +95,19 @@ for i in $(seq 1 12); do
   sleep 2
 done
 sleep 2
-# 1.5s apart: the travel is 220ms, and the recording has to hold each landing long enough to read
+# The tab items do not span the width: on cb07ec1 the dump put Home at x 286..455, Library at
+# 455..624 and More at 624..793 on a 1080px screen, so the percentage taps this used to do (17% = 183,
+# 83% = 896) landed beside the bar and changed nothing. The AKMOTION log proved it: the only travel it
+# recorded had from == to, a move to the tab that was already selected. The labels are tapped where
+# the dump says they are, and any sheet covering the bar is dismissed first.
+adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+sleep 1
+adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+sleep 2
 gfx_reset
-for POS in 17 50 83 50 17; do
-  adb shell input tap $(( W * POS / 100 )) $(( H - 60 )) >/dev/null 2>&1 || true
-  sleep 1.5
+for TAB in "Library" "More" "Home" "Library" "Home"; do
+  tap_text "$TAB" >/dev/null 2>&1 || true
+  sleep 2
 done
 gfx_read underline
 

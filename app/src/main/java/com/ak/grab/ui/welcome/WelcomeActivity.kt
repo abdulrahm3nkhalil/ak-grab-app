@@ -31,7 +31,13 @@ class WelcomeActivity : AppCompatActivity() {
     private val preferences: SharedPreferences by lazy { PreferenceManager.getDefaultSharedPreferences(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        com.ak.grab.util.AkTrace.enabled = intent?.getBooleanExtra("ak.trace", false) == true
+        // The switch arrives on the intent MainActivity forwards, not on this activity's own: on a
+        // first launch MainActivity hands the launch intent over and finishes, so reading only
+        // this one left the typed mark unmeasured while the underline reported fine.
+        com.ak.grab.util.AkTrace.enabled = intent?.getBooleanExtra("ak.trace", false) == true ||
+            androidx.core.content.IntentCompat.getParcelableExtra(intent, EXTRA_NEXT_INTENT, Intent::class.java)
+                ?.getBooleanExtra("ak.trace", false) == true
+        com.ak.grab.util.AkNetwork.forcedMetered = intent?.getBooleanExtra("ak.metered", false) == true
         ThemeUtil.updateTheme(this)
         window.navigationBarColor = SurfaceColors.SURFACE_2.getColor(this)
         super.onCreate(savedInstanceState)
