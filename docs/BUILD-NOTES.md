@@ -547,3 +547,17 @@ the truth, which is a different failure from "posted but not promoted".
 
 The job's upload step also found no files, so the next run prints its working directory and the
 output folder before and after the shots, and the artifact path is absolute.
+
+## The nav glyphs, second pass: thinner strokes, separable parts (his note)
+
+At 24dp the first block glyphs were too heavy and too solid: the book read as a block, and Home's
+tray was as thick as its arrow's shaft so the two merged into one shape. All three are redrawn on the
+same 12x12 grid in the same 24dp box, with one-cell strokes wherever the glyph allows:
+
+- **Home**: a two-cell shaft, a wider arrowhead, and a tray whose sides are one cell and open at the
+  top, so the arrow separates from the tray it lands in.
+- **Library**: the pages are outlined rather than filled, with a two-cell spine between them, so the
+  book reads as two pages and a spine instead of a solid rectangle.
+- **More**: the three lines drop from two cells to one, with a cell of air between them.
+
+Nothing else moved: same 24dp box, same tint, same labels, same height, same underline.
