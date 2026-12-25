@@ -19,7 +19,6 @@ import com.ak.grab.util.ThemeUtil
 import com.ak.grab.work.background.UpdateCheckWorker
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.elevation.SurfaceColors
-import com.google.android.material.progressindicator.LinearProgressIndicator
 
 /**
  * First-run flow: intro (with backup restore), guide, permissions and update preferences.
@@ -30,7 +29,7 @@ class WelcomeActivity : AppCompatActivity() {
     private lateinit var bottomBar: View
     private lateinit var backButton: MaterialButton
     private lateinit var nextButton: MaterialButton
-    private lateinit var progress: LinearProgressIndicator
+    private lateinit var progress: AkDots
 
     private val preferences: SharedPreferences by lazy { PreferenceManager.getDefaultSharedPreferences(this) }
 
@@ -105,8 +104,7 @@ class WelcomeActivity : AppCompatActivity() {
         // the first page has its own buttons, so only the progress bar stays visible there
         backButton.visibility = if (page > 0) View.VISIBLE else View.INVISIBLE
         nextButton.visibility = if (page > 0) View.VISIBLE else View.INVISIBLE
-        progress.max = LAST_PAGE + 1
-        progress.setProgressCompat(page + 1, true)
+        progress.setPages(LAST_PAGE + 1, page)
         nextButton.setText(if (page == LAST_PAGE) R.string.welcome_finish else R.string.welcome_next)
         // pages that need something first (permissions) turn this off again in onResume
         nextButton.isEnabled = true

@@ -29,14 +29,12 @@
             android:layout_height="wrap_content"
             android:text="@string/back" />
 
-        <com.google.android.material.progressindicator.LinearProgressIndicator
+        <com.ak.grab.ui.welcome.AkDots
             android:id="@+id/welcome_progress"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="16dp"
-            android:layout_weight="1"
-            android:max="4"
-            app:trackCornerRadius="4dp" />
+            android:layout_weight="1" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/welcome_next"
