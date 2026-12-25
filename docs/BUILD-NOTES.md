@@ -64,3 +64,14 @@ What is NOT right is the bar it sits in: the navigation strip is 80.0dp tall in 
 in the render, so the label, the indicator and the bar's top edge all sit 15.4dp lower than the
 render has them. That is the bar's height to fix, not the indicator's offset - the offset is
 already the render's.
+
+## The notification renders' "AK 42%" status-bar chip is not built (chosen, not specified)
+
+All three notification renders show a small "AK 42%" at the top right of the status bar. Android
+does not let an app draw its own text in the status bar: an app's only presence there is the small
+icon it supplies with its notification, and drawing text there would need a system overlay
+(`SYSTEM_ALERT_WINDOW`), which this app does not ask for and should not.
+
+So the chip is left out on purpose. What the user actually reads is the notification itself: its
+small icon in the status bar, and the arc plus the percentage in the shade. That is the honest
+equivalent of the render's chip, and it is where the number lives.
