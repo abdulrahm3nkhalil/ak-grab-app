@@ -243,6 +243,15 @@ assert_card() {
   return 0
 }
 
+echo "== auto cleanup: a stale staged file does not survive the launch"
+# A publish that refuses a file leaves the staged copy behind, and until this pass nothing ever
+# removed it. The file is made before the app is launched, with a 2020 timestamp, because the sweep
+# works by age: a day-old staged file cannot belong to a download that is still running.
+adb shell run-as "$PKG" mkdir -p files/staging/video >/dev/null 2>&1 || true
+adb shell "run-as $PKG sh -c 'echo stale > files/staging/video/stale-sweep-test.bin'" >/dev/null 2>&1 || true
+adb shell "run-as $PKG touch -t 202001010000 files/staging/video/stale-sweep-test.bin" >/dev/null 2>&1 || true
+adb shell run-as "$PKG" ls files/staging/video > "$OUT/cleanup-before.txt" 2>&1 || true
+
 echo "== launching the app"
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 \
   || fail "could not launch"
@@ -250,6 +259,22 @@ sleep 15
 PID=$(adb shell pidof "$PKG" | tr -d '\r')
 [ -n "$PID" ] || fail "app is not running after launch (crashed or exited)"
 shot 01-launch
+adb shell run-as "$PKG" ls files/staging/video > "$OUT/cleanup-after.txt" 2>&1 || true
+adb logcat -d -s AKCLEAN > "$OUT/akclean.log" 2>/dev/null || true
+if grep -q "stale-sweep-test.bin" "$OUT/cleanup-before.txt" 2>/dev/null; then
+  if grep -q "stale-sweep-test.bin" "$OUT/cleanup-after.txt" 2>/dev/null; then
+    fail "a stale staged file survived the launch (emulator-out/cleanup-after.txt)"
+  else
+    echo "   the stale staged file was there before the launch and gone after it"
+  fi
+else
+  note "the stale staged file could not be planted, so the sweep was not tested"
+fi
+if grep -qE "AKCLEAN *: removed=" "$OUT/akclean.log" 2>/dev/null; then
+  echo "   $(grep -E 'AKCLEAN *: removed=' "$OUT/akclean.log" | tail -1 | sed 's/.*AKCLEAN *: //')"
+else
+  fail "the sweep never logged (emulator-out/akclean.log)"
+fi
 
 echo "== working through onboarding"
 # The three pages, in the design's order, recorded as they go by: both welcome renders draw three

@@ -485,3 +485,21 @@ Two changes, so it cannot happen twice: the script is standard library only (zli
 same way `assert_indicator.py` reads a frame), and `assert_card` in the smoke script separates exit
 code 2 - the frame is missing or unreadable, so nothing was measured, a note - from exit code 1 - the
 card really is the wrong size, a failure.
+
+## Auto cleanup: a day-old staged file is swept on launch (feature)
+
+A download is written into the app's own staging folder and published into MediaStore from there,
+and the staged copy is deleted on success. When a publish refuses the file - a gif asked for the
+video folder, an image refused under Movies - the staged copy stays behind, and nothing ever removed
+it. Those are the app's largest hidden cost: a few failed downloads can be gigabytes in a folder
+nobody can see without root.
+
+`AkCleanup.sweep` runs at the start of `App.onCreate`, before the engine is initialised, and deletes
+files in `staging/video`, `staging/audio` and `staging/other` that have not been touched for a day.
+Age is the rule because it needs no bookkeeping: a staged file untouched for a day cannot belong to a
+download that is still running. A download that genuinely ran for more than a day would be swept and
+re-fetched, which is a cheaper failure than a phone with no space left.
+
+It logs `AKCLEAN removed=<files> bytes=<bytes>` every launch, including the zero, so a run can tell
+"nothing to sweep" from "never ran". The smoke run plants a 2020-dated file in `staging/video` before
+the app is first launched, and fails if it is still there afterwards or if the sweep logged nothing.

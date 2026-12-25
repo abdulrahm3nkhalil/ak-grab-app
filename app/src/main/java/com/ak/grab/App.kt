@@ -16,6 +16,7 @@ import com.ak.grab.core.models.ExecuteException
 import com.ak.grab.database.DBManager
 import com.ak.grab.database.repository.ObserveSourcesRepository
 import com.ak.grab.services.BgUtilsPoTokenGeneratorService
+import com.ak.grab.util.AkCleanup
 import com.ak.grab.util.ApkInstallUtil
 import com.ak.grab.util.BgUtilsPoTokenGeneratorUtil
 import com.ak.grab.util.Extensions.hasReachedEnd
@@ -52,6 +53,9 @@ class App : Application() {
         applicationScope.launch((Dispatchers.IO)) {
             try {
                 createNotificationChannels()
+                // before anything else can be written: a stale staged file from a failed publish is
+                // storage the person cannot see, and a day-old one cannot belong to a live download
+                AkCleanup.sweep(this@App)
                 initLibraries()
                 // The engine version is logged from MainActivity now, not here: a share opens a
                 // panel, not the app, and it should not start the engine to answer a question
