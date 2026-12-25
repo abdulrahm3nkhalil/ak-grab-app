@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Library: an open book, pages outlined, a two-cell spine between them.
-     A 12x12 grid, one square per cell, drawn in the same blocks as the AK mark. Strokes are
-     one cell wherever the glyph allows it, so at 24dp the parts stay separable instead of filling
-     in: an arrow whose shaft is thinner than its head, a tray with open sides, a book whose pages
-     are outlined around a two-cell spine, and three lines with a cell of air between them. -->
+<!-- Library: an open book on a 12x12 grid, one square per cell. The pages are outlined rather than
+     filled and separated by a two-cell spine, and one line under both joins them into a book instead
+     of two boxes. One-cell strokes keep the parts separable at 24dp; the box, the tint, the label
+     and the underline are the nav's, not this glyph's. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp"
     android:viewportWidth="12" android:viewportHeight="12">
-    <path android:pathData="M2,2h1v1h-1z M3,2h1v1h-1z M4,2h1v1h-1z M7,2h1v1h-1z M8,2h1v1h-1z M9,2h1v1h-1z M1,3h1v1h-1z M4,3h1v1h-1z M7,3h1v1h-1z M10,3h1v1h-1z M1,4h1v1h-1z M4,4h1v1h-1z M7,4h1v1h-1z M10,4h1v1h-1z M1,5h1v1h-1z M4,5h1v1h-1z M7,5h1v1h-1z M10,5h1v1h-1z M1,6h1v1h-1z M4,6h1v1h-1z M7,6h1v1h-1z M10,6h1v1h-1z M1,7h1v1h-1z M4,7h1v1h-1z M7,7h1v1h-1z M10,7h1v1h-1z M1,8h1v1h-1z M4,8h1v1h-1z M7,8h1v1h-1z M10,8h1v1h-1z M2,9h1v1h-1z M3,9h1v1h-1z M4,9h1v1h-1z M7,9h1v1h-1z M8,9h1v1h-1z M9,9h1v1h-1z" android:fillColor="#FFFFFFFF" />
+    <path android:pathData="M2,2h1v1h-1z M3,2h1v1h-1z M4,2h1v1h-1z M7,2h1v1h-1z M8,2h1v1h-1z M9,2h1v1h-1z M1,3h1v1h-1z M4,3h1v1h-1z M7,3h1v1h-1z M10,3h1v1h-1z M1,4h1v1h-1z M4,4h1v1h-1z M7,4h1v1h-1z M10,4h1v1h-1z M1,5h1v1h-1z M4,5h1v1h-1z M7,5h1v1h-1z M10,5h1v1h-1z M1,6h1v1h-1z M4,6h1v1h-1z M7,6h1v1h-1z M10,6h1v1h-1z M1,7h1v1h-1z M4,7h1v1h-1z M7,7h1v1h-1z M10,7h1v1h-1z M1,8h1v1h-1z M4,8h1v1h-1z M7,8h1v1h-1z M10,8h1v1h-1z M2,9h1v1h-1z M3,9h1v1h-1z M4,9h1v1h-1z M5,9h1v1h-1z M6,9h1v1h-1z M7,9h1v1h-1z M8,9h1v1h-1z M9,9h1v1h-1z" android:fillColor="#FFFFFFFF" />
 </vector>

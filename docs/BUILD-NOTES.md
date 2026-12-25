@@ -556,8 +556,9 @@ same 12x12 grid in the same 24dp box, with one-cell strokes wherever the glyph a
 
 - **Home**: a two-cell shaft, a wider arrowhead, and a tray whose sides are one cell and open at the
   top, so the arrow separates from the tray it lands in.
-- **Library**: the pages are outlined rather than filled, with a two-cell spine between them, so the
-  book reads as two pages and a spine instead of a solid rectangle.
+- **Library**: the pages are outlined rather than filled, with a two-cell spine between them, and one
+  line under both joins them into a book instead of two boxes. Outlined pages on their own still read
+  as two rectangles at real size - that was checked by rendering the glyph at 24dp before shipping.
 - **More**: the three lines drop from two cells to one, with a cell of air between them.
 
 Nothing else moved: same 24dp box, same tint, same labels, same height, same underline.
