@@ -498,8 +498,23 @@ fi
 
 echo "== the notification card, while the 30MB download is still running"
 # The card is drawn by the shade, not by the app, so it can only be photographed from the shade.
-# The 30MB file above is still going: the arc and the percentage have to be a real mid-download
-# number, not a finished 100.
+# On e5b5ed8 both shade frames were empty of the app: nothing was granted POST_NOTIFICATIONS, so the
+# app never posted a notification and the frame proved nothing. The permission is granted here and
+# the notification is polled for in dumpsys before the shutter opens; if it never appears the run
+# says so instead of shipping an empty shade.
+adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
+adb shell dumpsys package "$PKG" 2>/dev/null | grep -i "POST_NOTIFICATIONS" > "$OUT/notif-permission.txt" || true
+NOTIF_SEEN=0
+for i in $(seq 1 20); do
+  sleep 1
+  adb shell dumpsys notification --noredact 2>/dev/null | grep -q "pkg=$PKG" && { NOTIF_SEEN=1; break; }
+done
+adb shell dumpsys notification --noredact 2>/dev/null > "$OUT/notif-downloading-dumpsys.txt" || true
+if [ "$NOTIF_SEEN" = "1" ]; then
+  note "the app has a notification in the shade (seen on poll $i)"
+else
+  fail "no notification from $PKG in dumpsys notification after 20s: the shade frame cannot prove the card"
+fi
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
 sleep 3
 shot 12-notif-downloading
@@ -614,6 +629,12 @@ if [ -s "$OUT/logcat-download.txt" ]; then
 fi
 
 echo "== the notification card, after a download has finished"
+adb shell dumpsys notification --noredact 2>/dev/null > "$OUT/notif-done-dumpsys.txt" || true
+if grep -q "pkg=$PKG" "$OUT/notif-done-dumpsys.txt" 2>/dev/null; then
+  note "the app still has a notification in the shade after the download"
+else
+  note "no notification from $PKG is left in the shade at the end of the run, so 13-notif-done shows the shade and not the card"
+fi
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
 sleep 3
 shot 13-notif-done
