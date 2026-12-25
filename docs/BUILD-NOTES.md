@@ -503,3 +503,16 @@ re-fetched, which is a cheaper failure than a phone with no space left.
 It logs `AKCLEAN removed=<files> bytes=<bytes>` every launch, including the zero, so a run can tell
 "nothing to sweep" from "never ran". The smoke run plants a 2020-dated file in `staging/video` before
 the app is first launched, and fails if it is still there afterwards or if the sweep logged nothing.
+
+## The nav bar is drawn in blocks, like the logo (decided by him)
+
+His words: "make them look more pixel". The three nav glyphs were smooth vector outlines sitting
+next to a mark drawn on a 14x10 grid, which read as two languages on one screen. Home, Library and
+More are now drawn on a 12x12 grid, one square per cell, the same way `ak_mark` is drawn - an arrow
+into a tray, an open book with a spine, and the three lines two cells thick.
+
+Only the glyphs change. Each drawable still fills the same 24dp box the vectors used, so the nav's
+height, its underline, its selected and unselected colours and the tab labels are untouched; the
+nav's own tint still colours the glyphs, which is why the paths are a single flat fill.
+
+He was offered a version with Home left as it was, and chose all three.
