@@ -132,7 +132,7 @@ class MoreOptionsBottomSheetDialog(
         Row(R.drawable.ic_access_folder, R.string.mo_folder, { folderSummary() }) {
             // the same thing the configure sheet asks for, in the same shape: the folder as a path
             val field = android.widget.EditText(requireContext()).apply {
-                setText(item.downloadPath)
+                setText(FileUtil.getDestination(requireContext(), item.type.name))
                 setSingleLine()
                 setPadding(48, 32, 48, 32)
             }
@@ -141,7 +141,9 @@ class MoreOptionsBottomSheetDialog(
                 .setView(field)
                 .setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.ok) { _, _ ->
-                    item.downloadPath = field.text.toString().trim()
+                    // the destination is what the row shows and what the app publishes to, so the
+                    // row edits that, not the item's staging path
+                    FileUtil.setDestination(requireContext(), item.type.name, field.text.toString().trim())
                     refresh()
                 }
                 .show()
