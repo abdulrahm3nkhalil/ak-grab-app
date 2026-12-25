@@ -100,10 +100,18 @@ press_download() {
   # one file per call: every case used to overwrite ui-download.xml, so the artifact only ever held
   # the last press and a case that found nothing could not be told apart from one that found it
   PRESS_COUNT=$(( ${PRESS_COUNT:-0} + 1 ))
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  adb shell cat /sdcard/ui.xml > "$OUT/ui-download-$PRESS_COUNT.xml" 2>/dev/null
-  local dl
-  dl=$(python3 - "$OUT/ui-download-$PRESS_COUNT.xml" <<'ZP3Q'
+  # The bounds come from a dump, and the sheet is still animating when the first one lands: on the
+  # 6e2febe run the dump said the button was 42,1904-1038,1920 - sixteen pixels pinned to the screen
+  # edge - so the tap at y=1912 went into the navigation bar and the download never started. Nothing
+  # in the app was wrong; the press missed. The bounds are read until the button is its full height
+  # (a settled one is about 128px) and two dumps agree, and if it never settles the sheet is nudged
+  # up once and read again.
+  local dl="" tries=0 h=0 prev="" cur=""
+  while [ "$tries" -lt 8 ]; do
+    tries=$((tries + 1))
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb shell cat /sdcard/ui.xml > "$OUT/ui-download-$PRESS_COUNT.xml" 2>/dev/null
+    read -r dl h <<< "$(python3 - "$OUT/ui-download-$PRESS_COUNT.xml" <<'ZP3Q'
 import re, sys
 try:
     data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
@@ -114,14 +122,41 @@ for m in re.finditer(r'<node[^>]*>', data):
     if 'text="DOWNLOAD"' in tag:
         b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
         if b:
-            print((int(b.group(1)) + int(b.group(3))) // 2, (int(b.group(2)) + int(b.group(4))) // 2)
+            x1, y1, x2, y2 = map(int, b.groups())
+            print(f"{(x1 + x2) // 2} {(y1 + y2) // 2}", y2 - y1)
             break
 ZP3Q
-)
-  if [ -z "$dl" ]; then
-    return 1
-  fi
+)"
+    if [ -z "$dl" ]; then
+      return 1
+    fi
+    if [ "$h" -ge 100 ] && [ "$dl" = "$prev" ]; then
+      break
+    fi
+    prev="$dl"
+    if [ "$tries" = "5" ]; then
+      # still clipped after four reads: pull the sheet up and read again
+      local size w hh
+      size=$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | tail -1)
+      w=${size%x*}; hh=${size#*x}
+      adb shell input swipe $(( w / 2 )) $(( hh * 62 / 100 )) $(( w / 2 )) $(( hh * 45 / 100 )) 300 >/dev/null 2>&1 || true
+      prev=""
+    fi
+    sleep 1
+  done
+  echo "   pressing DOWNLOAD at $dl (button height ${h}px)"
   adb shell input tap $dl >/dev/null 2>&1
+  # what the press did, recorded rather than assumed: a panel still showing DOWNLOAD two seconds
+  # later is a press that started nothing, which is the state the HLS case used to report as a
+  # download that never landed
+  sleep 2
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb shell cat /sdcard/ui.xml > "$OUT/ui-download-$PRESS_COUNT-after.xml" 2>/dev/null || true
+  if grep -q 'text="DOWNLOAD"' "$OUT/ui-download-$PRESS_COUNT-after.xml" 2>/dev/null; then
+    echo "   the panel is still showing DOWNLOAD after the press"
+  else
+    echo "   the panel closed on the press"
+  fi
   return 0
 }
 
