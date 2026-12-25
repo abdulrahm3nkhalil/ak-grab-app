@@ -226,18 +226,22 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                     sheet.requestLayout()
                 }
                 // The cap on the behavior clamps the sheet's container, but the layout inside it was
-                // already measured against the screen and keeps that height, so the button pinned
-                // to its bottom is drawn past the container's edge and clipped by the window. The
-                // content's own height is capped too, which is what makes the scrolling area give
-                // way instead of the button.
+                // measured against the screen and keeps that height, so the button pinned to its
+                // bottom is drawn past the container and clipped by the window. The room comes out
+                // of the scrolling area, which is the one part of the sheet that can give: it is
+                // shortened by exactly the overflow, so the button keeps its place at the bottom and
+                // the formats scroll under it, which is what the render draws.
                 val content = contentView
-                if (content != null && cap > 0) {
-                    val lp = content.layoutParams
+                val scroll = content?.findViewById<View>(R.id.sheet_scroll)
+                if (content != null && scroll != null && cap > 0) {
+                    val overflow = content.height - cap
+                    val lp = scroll.layoutParams
                     if (lp != null) {
-                        val wanted = if (content.height > cap) cap else ViewGroup.LayoutParams.WRAP_CONTENT
-                        if (lp.height != wanted) {
+                        val wanted = if (overflow > 0) (scroll.height - overflow).coerceAtLeast(0)
+                        else ViewGroup.LayoutParams.WRAP_CONTENT
+                        if (wanted > 0 && lp.height != wanted) {
                             lp.height = wanted
-                            content.layoutParams = lp
+                            scroll.layoutParams = lp
                         }
                     }
                 }

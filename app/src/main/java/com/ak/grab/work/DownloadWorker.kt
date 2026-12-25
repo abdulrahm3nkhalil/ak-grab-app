@@ -534,7 +534,8 @@ class DownloadWorker(
                                         downloadItem.title,
                                         downloadItem.type,
                                         if (finalPaths.isEmpty()) null else finalPaths,
-                                        resources
+                                        resources,
+                                        downloadItem.container
                                     )
                                 }
 

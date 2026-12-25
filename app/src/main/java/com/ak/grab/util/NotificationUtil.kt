@@ -414,7 +414,8 @@ class NotificationUtil(var context: Context) {
         title: String?,
         downloadType: DownloadType,
         filepath: List<String>?,
-        res: Resources
+        res: Resources,
+        container: String = ""
     ) {
         val notificationBuilder = getBuilder(DOWNLOAD_FINISHED_CHANNEL_ID)
 
@@ -441,7 +442,7 @@ class NotificationUtil(var context: Context) {
             DownloadType.video -> "video"
             else -> "other"
         }
-        val destination = FileUtil.displayDestination(context, destinationType)
+        val destination = FileUtil.displayDestination(context, destinationType, container)
         contentText.append("\n").append(res.getString(R.string.download_saved_to, destination))
         val finishedViews = downloadCard(
             title = title,

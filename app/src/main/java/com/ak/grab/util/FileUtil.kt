@@ -567,9 +567,13 @@ object FileUtil {
         return if (allowed.any { it.equals(top, ignoreCase = true) }) v else fallback
     }
 
-    /** How a destination is shown to a person: the phone's own folder name, not a raw path. */
-    fun displayDestination(context: Context, type: String) : String {
-        val relative = getDestination(context, type)
+    /**
+     * How a destination is shown to a person: the phone's own folder name, not a raw path. The
+     * container decides which folder it really is - a gif goes to Pictures - so the line a person
+     * reads and the folder the file is in cannot disagree.
+     */
+    fun displayDestination(context: Context, type: String, container: String = "") : String {
+        val relative = effectiveDestination(context, type, container)
         val top = relative.substringBefore('/')
         val rest = relative.substringAfter('/', "")
         val shown = when (top.lowercase()) {
@@ -582,7 +586,9 @@ object FileUtil {
             Environment.DIRECTORY_DOCUMENTS.lowercase() -> "Documents"
             else -> top
         }
-        return if (rest.isEmpty()) shown else "$shown/$rest"
+        val line = if (rest.isEmpty()) shown else "$shown/$rest"
+        android.util.Log.i("AKNOTIF", "dest=$line container=$container type=$type")
+        return line
     }
 
     fun getDefaultApksPath() : String {

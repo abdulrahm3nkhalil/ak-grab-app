@@ -979,15 +979,18 @@ if set_pref video_format gif; then
         # The file's folder and the notification's line have to be the same folder: a gif lands in
         # Pictures because MediaStore will not take an image under Movies, and a card that still
         # says Movies would send the person to a folder the file is not in.
-        if echo "$GPATH" | grep -q "/Pictures/"; then EXPECT="Pictures / AK Grab"; else EXPECT="Movies / AK Grab"; fi
-        adb shell dumpsys notification --noredact > "$OUT/gif-notification.txt" 2>/dev/null || true
-        if grep -q "$EXPECT" "$OUT/gif-notification.txt"; then
+        # The card's text lives in a RemoteViews, so dumpsys cannot see it: the app logs the line it
+        # drew, and that is what is checked here against the folder the file is really in.
+        if echo "$GPATH" | grep -q "/Pictures/"; then EXPECT="Pictures/AK Grab"; else EXPECT="Movies/AK Grab"; fi
+        adb logcat -d 2>/dev/null | grep "AKNOTIF dest=" | tail -8 > "$OUT/gif-notification.txt" || true
+        cat "$OUT/gif-notification.txt"
+        if grep -q "dest=$EXPECT" "$OUT/gif-notification.txt"; then
           echo "   the notification names $EXPECT, which is where the file is"
         else
           fail "the gif landed in $GPATH but no notification line names $EXPECT (see emulator-out/gif-notification.txt)"
         fi
-        if [ "$EXPECT" = "Pictures / AK Grab" ] && grep -q "Movies / AK Grab" "$OUT/gif-notification.txt"; then
-          fail "a gif notification still names Movies / AK Grab while the file is in Pictures / AK Grab"
+        if [ "$EXPECT" = "Pictures/AK Grab" ] && grep -q "dest=Movies/AK Grab" "$OUT/gif-notification.txt"; then
+          fail "a gif notification still names Movies/AK Grab while the file is in Pictures/AK Grab"
         fi
         case "$GSTREAMS" in
           *audio*) fail "the gif download carries an audio stream ($G: '$GSTREAMS')" ;;
