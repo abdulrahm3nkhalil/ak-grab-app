@@ -11,7 +11,7 @@
     android:orientation="vertical"
     android:paddingHorizontal="16dp"
     android:paddingTop="12dp"
-    android:paddingBottom="16dp">
+    android:paddingBottom="24dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -67,7 +67,7 @@
     <com.google.android.material.button.MaterialButton
         android:id="@+id/mo_start_download"
         android:layout_width="match_parent"
-        android:layout_height="60dp"
+        android:layout_height="51dp"
         android:layout_marginTop="16dp"
         android:backgroundTint="@color/ak_yellow"
         android:fontFamily="@font/ak_pixel"
@@ -76,5 +76,5 @@
         android:textAllCaps="true"
         android:textColor="@color/ak_bg"
         android:textSize="16sp"
-        app:cornerRadius="16dp" />
+        app:cornerRadius="14dp" />
 </LinearLayout>

@@ -714,10 +714,24 @@ echo "== the file name screen"
 if open_panel_for "$QUEUE_URL" "big_buck_bunny" "filename"; then
   if tap_text "More options"; then
     sleep 6
+    # The More options screen itself, against the render's numbers, before it is walked past.
+    shot 19-more-options
+    dump ui-more-options
+    if python3 scripts/assert_more_options.py "$OUT/ui-more-options.xml" "$W" "$H" 2.625; then
+      echo "   the six rows sit on the render's 65dp pitch and the button is on the screen"
+    else
+      fail "the More options screen does not match the render (emulator-out/ui-more-options.xml, 19-more-options.png)"
+    fi
+    # the card itself, against the render's 378.5dp: the rows are 64dp and the dividers hairlines,
+    # so the height is 386dp where the render's 65dp pitch gives 388.8
+    python3 scripts/assert_card_frame.py "$OUT/19-more-options.png" 2.625 378.5 386 6 \
+      || fail "the More options card is not the render's size (emulator-out/19-more-options.png)"
     if tap_text "File name"; then
       sleep 3
       shot 14-file-name
       dump ui-file-name
+      python3 scripts/assert_card_frame.py "$OUT/14-file-name.png" 2.625 370.0 271.5 4 \
+        || fail "the file name screen's card is not the render's size (emulator-out/14-file-name.png)"
       note "the file name screen is open"
     else
       note "could not tap the File name row, so 14-file-name is not a picture of that screen"

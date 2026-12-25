@@ -46,6 +46,14 @@ class MoreOptionsBottomSheetDialog(
         @DrawableRes val icon: Int,
         @StringRes val title: Int,
         val summary: () -> String,
+        /**
+         * Whether this one download carries its own value here, rather than following the app.
+         * The render draws exactly one chevron in the accent colour - Cut and crop, the row with a
+         * section set on it - and every other chevron dim, so that is the rule: the accent marks a
+         * row this download has changed. Folder is app-wide and stays dim even though it always
+         * shows a path.
+         */
+        val overridden: () -> Boolean,
         val onClick: () -> Unit
     )
 
@@ -89,7 +97,7 @@ class MoreOptionsBottomSheetDialog(
     }
 
     private fun rows(): List<Row> = listOf(
-        Row(R.drawable.ic_subtitles, R.string.mo_subtitles, { subtitlesSummary() }) {
+        Row(R.drawable.ic_subtitles, R.string.mo_subtitles, { subtitlesSummary() }, { subtitlesSet() }) {
             UiUtil.showSubtitleLanguagesDialog(
                 requireActivity(),
                 item.availableSubtitles,
@@ -99,12 +107,12 @@ class MoreOptionsBottomSheetDialog(
                 refresh()
             }
         },
-        Row(R.drawable.ic_money, R.string.mo_sponsorblock, { if (item.useSponsorBlock) getString(R.string.mo_on) else getString(R.string.mo_off) }) {
+        Row(R.drawable.ic_money, R.string.mo_sponsorblock, { if (item.useSponsorBlock) getString(R.string.mo_on) else getString(R.string.mo_off) }, { item.useSponsorBlock }) {
             // the app-wide preference is the default; this is the one download's own choice
             item.useSponsorBlock = !item.useSponsorBlock
             refresh()
         },
-        Row(R.drawable.ic_cut, R.string.mo_cut, { cutSummary() }) {
+        Row(R.drawable.ic_cut, R.string.mo_cut, { cutSummary() }, { item.downloadSections.isNotBlank() }) {
             CutVideoBottomSheetDialog(item, null, null, object : VideoCutListener {
                 override fun onChangeCut(list: List<String>) {
                     item.downloadSections = list.joinToString(",")
@@ -117,7 +125,7 @@ class MoreOptionsBottomSheetDialog(
                 }
             }).show(parentFragmentManager, "cutSheet")
         },
-        Row(R.drawable.ic_edit, R.string.mo_filename, { filenameSummary() }) {
+        Row(R.drawable.ic_edit, R.string.mo_filename, { filenameSummary() }, { filenameSet() }) {
             // the render gives this row a screen of its own: the name, the author and the container
             // it is built from, with what the file will actually be called above them
             FileNameBottomSheetDialog(item, object : FileNameBottomSheetDialog.Listener {
@@ -127,7 +135,7 @@ class MoreOptionsBottomSheetDialog(
                 }
             }).show(parentFragmentManager, "fileNameSheet")
         },
-        Row(R.drawable.ic_access_folder, R.string.mo_folder, { folderSummary() }) {
+        Row(R.drawable.ic_access_folder, R.string.mo_folder, { folderSummary() }, { false }) {
             // the same thing the configure sheet asks for, in the same shape: the folder as a path
             val field = android.widget.EditText(requireContext()).apply {
                 setText(FileUtil.getDestination(requireContext(), item.type.name))
@@ -146,7 +154,7 @@ class MoreOptionsBottomSheetDialog(
                 }
                 .show()
         },
-        Row(R.drawable.ic_terminal, R.string.mo_commands, { commandsSummary() }) {
+        Row(R.drawable.ic_terminal, R.string.mo_commands, { commandsSummary() }, { item.extraCommands.isNotBlank() }) {
             AddExtraCommandsDialog(item, object : ExtraCommandsListener {
                 override fun onChangeExtraCommand(c: String) {
                     item.extraCommands = c
@@ -162,9 +170,11 @@ class MoreOptionsBottomSheetDialog(
         rows().forEachIndexed { index, row ->
             if (index > 0) {
                 rowsContainer.addView(View(requireContext()).apply {
+                    // one pixel: the render's divider is a hairline, and a full dp of line colour
+                    // between six rows reads as a gap rather than a rule
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
-                        (1 * resources.displayMetrics.density).toInt()
+                        1
                     )
                     setBackgroundColor(requireContext().getColor(R.color.ak_line))
                 })
@@ -173,6 +183,7 @@ class MoreOptionsBottomSheetDialog(
             rowView.findViewById<ImageView>(R.id.mo_row_icon).setImageResource(row.icon)
             rowView.findViewById<TextView>(R.id.mo_row_title).setText(row.title)
             rowView.findViewById<TextView>(R.id.mo_row_summary).text = row.summary()
+            tintChevron(rowView, row)
             rowView.setOnClickListener { row.onClick() }
             rowsContainer.addView(rowView)
             inflated += row to rowView
@@ -182,8 +193,18 @@ class MoreOptionsBottomSheetDialog(
     private fun refresh() {
         inflated.forEach { (row, view) ->
             view.findViewById<TextView>(R.id.mo_row_summary).text = row.summary()
+            tintChevron(view, row)
         }
         listener.onItemChanged(item)
+    }
+
+    /** The accent chevron means "this download changed this row", nothing else. */
+    private fun tintChevron(rowView: View, row: Row) {
+        // the tint list, not a colour filter: the row layout already sets app:tint, and a filter
+        // set underneath it does not win
+        val color = if (row.overridden()) R.color.ak_yellow else R.color.ak_dim
+        rowView.findViewById<ImageView>(R.id.mo_row_chevron).imageTintList =
+            android.content.res.ColorStateList.valueOf(requireContext().getColor(color))
     }
 
     private fun subtitlesSummary(): String {
@@ -199,6 +220,22 @@ class MoreOptionsBottomSheetDialog(
     }
 
     private fun cutSummary(): String = item.downloadSections.ifBlank { getString(R.string.mo_no_cut) }
+
+    /** Any subtitle mode switched on is a value this download carries; all off follows the app. */
+    private fun subtitlesSet(): Boolean {
+        val preferences = item.videoPreferences
+        return preferences.embedSubs || preferences.writeSubs ||
+            preferences.writeAutoSubs || preferences.burnSubs
+    }
+
+    /** A file name template this download carries, as opposed to the app's own default. */
+    private fun filenameSet(): Boolean {
+        val template = item.customFileNameTemplate
+        if (template.isBlank()) return false
+        val preferences = androidx.preference.PreferenceManager.getDefaultSharedPreferences(requireContext())
+        val default = preferences.getString("filename_template", DEFAULT_TEMPLATE).orEmpty()
+        return template != default
+    }
 
     private fun filenameSummary(): String {
         val template = item.customFileNameTemplate
