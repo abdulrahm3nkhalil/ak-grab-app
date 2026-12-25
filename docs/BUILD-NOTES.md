@@ -146,3 +146,15 @@ finished group's summary with `setGroupSummary(true)` on the builder it gets bac
 and that flag stays on that builder for every notification built from it afterwards. The running
 cards now set `setGroupSummary(false)` explicitly, so no card inherits a summary flag from an
 earlier build.
+
+## The card paints its own fill, and the app-name header is the shade's
+
+The frame on 6f0a5de was the first one with the card in it, and it showed the card in the shade's
+light theme: near-white row, and the title in `ak_ink` (#E9EDF9) almost invisible against it. The
+renders' card is dark in every state, so the card now carries its own fill - `#1A2033` at a 22dp
+radius, the render's own numbers - instead of borrowing whatever the row is painted with.
+
+One deviation that comes with this, and it is the shade's to decide: `DecoratedCustomViewStyle` is
+what makes Android honour a custom content view at all, and that style draws the app's name and time
+above the content. The render has "AK GRAB" inside the card, so the header now sits above the card
+rather than inside it. Keeping our own copy as well would print the app's name twice in one card.

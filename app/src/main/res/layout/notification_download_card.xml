@@ -10,6 +10,7 @@
     android:layout_width="match_parent"
     android:layout_height="74dp"
     android:orientation="horizontal"
+    android:background="@drawable/bg_ak_notif_card"
     android:gravity="center_vertical"
     android:paddingStart="13.5dp"
     android:paddingEnd="20dp"
