@@ -32,6 +32,7 @@ import com.ak.grab.R
 import com.ak.grab.database.viewmodel.LogViewModel
 import com.ak.grab.util.FileUtil
 import com.ak.grab.util.WorkerEventBus
+import com.ak.grab.util.AkMotion
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.bottomappbar.BottomAppBar
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
@@ -223,7 +224,7 @@ class DownloadLogFragment : Fragment() {
                     val progressBar = requireView().findViewById<LinearProgressIndicator>(R.id.progress)
                     if (event.logItemID == logID) {
                         progressBar.isVisible = event.progress < 100
-                        progressBar.setProgressCompat(event.progress, true)
+                        progressBar.setProgressCompat(AkMotion.steppedProgress(event.progress), false)
                     }
                 }
             }

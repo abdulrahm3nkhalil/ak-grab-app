@@ -59,6 +59,16 @@ object AkMotion {
     /** How often the progress bar is allowed to step. Ten steps, because ten is the real number. */
     const val PROGRESS_STEPS = 10
 
+    /**
+     * A progress value rounded down to the step the bar is allowed to show. A bar that moves on
+     * every engine tick is a glide; the number a person reads moves in whole steps, so the bar does
+     * too, and both agree.
+     */
+    fun steppedProgress(progress: Int): Int {
+        val step = 100 / PROGRESS_STEPS
+        return (progress.coerceIn(0, 100) / step) * step
+    }
+
     /** Hard, quick, no overshoot. Used for everything that moves a thing into place. */
     val HARD: Interpolator = DecelerateInterpolator(1.6f)
 

@@ -84,3 +84,10 @@ Kotlin sources. The ones that were over the 200ms rule were cut to it, not kept 
 The motion pass still owes the proof: one recording of the app running, frames at the key beats of
 each animation, and a table of each animation against its token and its measured duration on the
 device clock.
+
+### Progress moves in steps
+
+`AkMotion.steppedProgress` rounds a progress value down to the ten-step scale the bar is allowed to
+show, and the three places that draw a download's progress set the bar to that step without the
+indicator's own glide. A bar that moves on every engine tick is a glide, and the number beside it
+moves in whole steps: now both do, and they agree.

@@ -29,6 +29,7 @@ import com.ak.grab.ui.adapter.ActiveDownloadAdapter
 import com.ak.grab.util.Extensions.forceFastScrollMode
 import com.ak.grab.util.NotificationUtil
 import com.ak.grab.util.WorkerEventBus
+import com.ak.grab.util.AkMotion
 import com.google.android.material.badge.ExperimentalBadgeUtils
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import kotlinx.coroutines.Dispatchers
@@ -109,7 +110,7 @@ class ActiveDownloadsFragment : Fragment(), ActiveDownloadAdapter.OnItemClickLis
 
                     requireActivity().runOnUiThread {
                         try {
-                            progressBar?.setProgressCompat(event.progress, true)
+                            progressBar?.setProgressCompat(AkMotion.steppedProgress(event.progress), false)
                             outputText?.text = event.output
                         }catch (ignored: Exception) {}
                     }

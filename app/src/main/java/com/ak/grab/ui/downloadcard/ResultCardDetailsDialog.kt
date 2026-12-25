@@ -54,6 +54,7 @@ import com.ak.grab.util.NotificationUtil
 import com.ak.grab.util.UiUtil
 import com.ak.grab.util.VideoPlayerUtil
 import com.ak.grab.util.WorkerEventBus
+import com.ak.grab.util.AkMotion
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
@@ -208,7 +209,7 @@ class ResultCardDetailsDialog : BottomSheetDialogFragment(), GenericDownloadAdap
                     val progressBar = view.findViewWithTag<LinearProgressIndicator>("$id##progress")
                     requireActivity().runOnUiThread {
                         try {
-                            progressBar?.setProgressCompat(progress, true)
+                            progressBar?.setProgressCompat(AkMotion.steppedProgress(progress), false)
                         }catch (ignored: Exception) {}
                     }
                 }
@@ -318,7 +319,7 @@ class ResultCardDetailsDialog : BottomSheetDialogFragment(), GenericDownloadAdap
 
                     requireActivity().runOnUiThread {
                         try {
-                            progressBar?.setProgressCompat(event.progress, true)
+                            progressBar?.setProgressCompat(AkMotion.steppedProgress(event.progress), false)
                             outputText?.text = event.output
                         }catch (ignored: Exception) {}
                     }
