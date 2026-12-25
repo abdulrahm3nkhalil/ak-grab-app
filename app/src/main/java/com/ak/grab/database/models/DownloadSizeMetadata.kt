@@ -7,5 +7,6 @@ data class DownloadSizeMetadata(
     val type: DownloadType,
     val format: Format,
     val allFormats: List<Format>,
-    val videoPreferences: VideoPreferences
+    val videoPreferences: VideoPreferences,
+    val container: String = ""
 )

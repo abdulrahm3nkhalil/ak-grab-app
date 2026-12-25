@@ -45,7 +45,7 @@ interface DownloadDao {
     @Query("SELECT id FROM downloads WHERE status = 'Processing'")
     fun getProcessingDownloadsIds() : Flow<List<Long>>
 
-    @Query("SELECT id, type, format, allFormats, videoPreferences FROM downloads WHERE status = 'Processing'")
+    @Query("SELECT id, type, format, allFormats, videoPreferences, container FROM downloads WHERE status = 'Processing'")
     fun getProcessingSizeMetadata(): Flow<List<DownloadSizeMetadata>>
 
     @Query("SELECT COUNT(*) FROM downloads WHERE status in (:statuses)")
