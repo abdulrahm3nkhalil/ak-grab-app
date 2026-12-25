@@ -235,7 +235,22 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                     ?: resources.displayMetrics.heightPixels
                 // The cap is the height the window actually gives the sheet, measured from the
                 // sheet's parent, and the window is now the whole screen.
-                val windowH = (sheet.parent as? View)?.height ?: 0
+                // The dialog's content root starts below the top of the display and is taller than
+                // what is left, so it ends past the bottom of the screen: measured, it was 1857px
+                // tall starting at y=244, ending 181px below a 1920px display. The sheet is
+                // bottom-aligned inside it, so its button was drawn off the screen whatever its own
+                // height was. The root is trimmed so that it ends where the display ends.
+                val rootParent = sheet.parent as? View
+                if (rootParent != null) {
+                    val loc = IntArray(2)
+                    rootParent.getLocationOnScreen(loc)
+                    val overflow = (loc[1] + rootParent.height) - rootH
+                    if (overflow > 0 && rootParent.layoutParams?.height != rootParent.height - overflow) {
+                        rootParent.layoutParams?.height = rootParent.height - overflow
+                        rootParent.requestLayout()
+                    }
+                }
+                val windowH = rootParent?.height ?: 0
                 if (sheet.height > sheetMaxHeight) sheetMaxHeight = sheet.height
                 val cap = windowH.takeIf { it > 0 }
                     ?: sheetMaxHeight.takeIf { it > 0 }
