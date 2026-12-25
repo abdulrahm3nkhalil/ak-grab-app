@@ -631,13 +631,27 @@ echo "== the share panel, in the theme the render is drawn in"
 # screen, the same link the card frames use.
 adb shell cmd uimode night yes >/dev/null 2>&1 || true
 sleep 4
+# Two frames, each labelled with the link it came from, because the panel only shows what the source
+# has: a plain mp4 has one container and no separate audio, so it cannot be compared with a render
+# drawn from a YouTube link that has four quality tiles and two audio tiles.
 if open_panel_for "$QUEUE_URL" "big_buck_bunny" "night"; then
   sleep 2
   shot 15-share-panel-night
   dump ui-share-panel-night
-  note "the share panel is photographed in night mode"
+  note "the share panel is photographed in night mode on a single-format mp4 ($QUEUE_URL)"
 else
   note "the share panel did not open for its night-mode frame"
+fi
+adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+sleep 2
+MULTI_URL="https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8"
+if open_panel_for "$MULTI_URL" "bipbop" "night-multi"; then
+  sleep 2
+  shot 15b-share-panel-night-multi
+  dump ui-share-panel-night-multi
+  note "the share panel is photographed in night mode on a multi-format HLS master with a separate audio group ($MULTI_URL)"
+else
+  note "the share panel did not open on the multi-format link, so 15b is missing"
 fi
 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
 sleep 2
