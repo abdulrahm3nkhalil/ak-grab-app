@@ -258,3 +258,33 @@ thing the notification exists to say for a wider card.
 
 The debug-only setting that produced the comparison (`ak_notif_card`) has been removed; it was never
 in a release build, and it is gone from the tree now that the decision is made.
+
+## The video group is labelled VIDEO, not VIDEO ONLY (a deliberate deviation from the render)
+
+The render calls the first group "VIDEO ONLY". The user asked for "VIDEO" instead, because the
+tiles under that heading do not produce a silent file: a VIDEO tile asks the engine for
+`<video>+<audio>` (or `<video>+ba`), and the merged result has sound. A heading that says the
+opposite of the behaviour is the defect, not the deviation. AUDIO ONLY keeps its label, because
+there the word is true: that path downloads the audio stream alone.
+
+- One string, `ak_group_video`, in `values/strings.xml`. No other locale carries it, so nothing
+  else needed translating. It is used twice, both by the same key: the section header in
+  `download_bottom_sheet.xml` and the header drawn by `DownloadFace.sectionHeader`.
+- Do not "restore" it to match the mock. If the render is ever re-cut, the render is what changes.
+
+The one path where a VIDEO tile really does land silent, and why the label is still right:
+
+- `VideoPreferences.removeAudio` is user-reachable three ways: Settings -> Processing -> "Remove
+  audio" (`processing_preferences.xml`, key `remove_audio`, read at `DownloadViewModel` when an item
+  is created), the per-download "Remove audio" chip in the adjust sheet (`adjust_video.xml`), and
+  choosing the `gif` container, which sets it on by itself (`DownloadVideoFragment`).
+- With it on, the VIDEO group still offers the same tiles - nothing filters them out - and the
+  request becomes `<video>/bv/b` (`YTDLPUtil`, the `audioF.isBlank()` branch), which downloads no
+  audio at all. The file has no sound.
+- Nothing on screen says so. The chip's own label is the only signal, and it is one sheet away from
+  the tiles. The unused string `no_audio` ("Video with no audio") exists in every locale and is
+  referenced by no code and no layout - it is not wired to anything.
+
+So the honest state is: the label is right for the default, and remove-audio is a warning gap, not a
+naming problem. A warning there is a UI addition the render does not have, so it is left for the
+user to decide rather than added silently.
