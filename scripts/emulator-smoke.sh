@@ -971,8 +971,19 @@ tap_text "More" >/dev/null 2>&1 || true
 sleep 3
 tap_text "Settings" >/dev/null 2>&1 || true
 sleep 4
+# Settings opens on General with its categories behind a drawer, so "Processing" is not on the first
+# screen: the drawer is pulled out and the category tapped there.
+adb shell input swipe 3 900 700 900 220 >/dev/null 2>&1 || true
+sleep 2
 tap_text "Processing" >/dev/null 2>&1 || true
-sleep 4
+sleep 3
+dump ui-settings-check
+if ! grep -q 'text="Video format"' "$OUT/ui-settings-check.xml" 2>/dev/null; then
+  adb shell input swipe 3 900 700 900 220 >/dev/null 2>&1 || true
+  sleep 2
+  tap_text "Processing" >/dev/null 2>&1 || true
+  sleep 3
+fi
 shot 17-settings-processing
 dump ui-settings-processing
 if grep -q 'text="Video format"' "$OUT/ui-settings-processing.xml"; then

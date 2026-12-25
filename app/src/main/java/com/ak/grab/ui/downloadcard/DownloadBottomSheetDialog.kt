@@ -225,9 +225,27 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                     behavior.maxHeight = cap
                     sheet.requestLayout()
                 }
+                // The cap on the behavior clamps the sheet's container, but the layout inside it was
+                // already measured against the screen and keeps that height, so the button pinned
+                // to its bottom is drawn past the container's edge and clipped by the window. The
+                // content's own height is capped too, which is what makes the scrolling area give
+                // way instead of the button.
+                val content = contentView
+                if (content != null && cap > 0) {
+                    val lp = content.layoutParams
+                    if (lp != null) {
+                        val wanted = if (content.height > cap) cap else ViewGroup.LayoutParams.WRAP_CONTENT
+                        if (lp.height != wanted) {
+                            lp.height = wanted
+                            content.layoutParams = lp
+                        }
+                    }
+                }
+                val button = content?.findViewById<View>(R.id.bottomsheet_download_button)
                 android.util.Log.i(
                     "AKSheet",
-                    "cap=$cap maxHeight=${behavior.maxHeight} root=$rootH sheet=${sheet.height} content=${contentView?.height}"
+                    "cap=$cap maxHeight=${behavior.maxHeight} root=$rootH sheet=${sheet.height} " +
+                        "content=${content?.height} button=${button?.top}-${button?.bottom}"
                 )
             }
             sheet.post { applyCap() }
