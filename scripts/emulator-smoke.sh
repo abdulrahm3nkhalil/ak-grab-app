@@ -776,6 +776,9 @@ if open_panel_for "$MULTI_URL" "bipbop" "night-multi"; then
   settle_panel
   shot 15b-share-panel-night-multi
   dump ui-share-panel-night-multi
+  # the sheet's own numbers for THIS panel, not the first one of the run
+  adb logcat -d -s AKSheet 2>/dev/null | tail -20 > "$OUT/aksheet-multi.log" || true
+  grep "button=" "$OUT/aksheet-multi.log" | tail -3
   note "the share panel is photographed in night mode on a multi-format HLS master with a separate audio group ($MULTI_URL)"
 else
   note "the share panel did not open on the multi-format link, so 15b is missing"
@@ -1023,8 +1026,11 @@ if set_pref video_format gif; then
         else
           fail "the gif landed in $GPATH but no notification line names $EXPECT (see emulator-out/gif-notification.txt)"
         fi
-        if [ "$EXPECT" = "Pictures/AK Grab" ] && grep -q "dest=Movies/AK Grab" "$OUT/gif-notification.txt"; then
-          fail "a gif notification still names Movies/AK Grab while the file is in Pictures/AK Grab"
+        # only the newest line is this download's: the window holds the earlier mp4 downloads too,
+        # and their Movies/AK Grab is correct for them
+        LAST=$(tail -1 "$OUT/gif-notification.txt")
+        if [ "$EXPECT" = "Pictures/AK Grab" ] && echo "$LAST" | grep -q "dest=Movies/AK Grab"; then
+          fail "the gif's own notification line still names Movies/AK Grab: $LAST"
         fi
         case "$GSTREAMS" in
           *audio*) fail "the gif download carries an audio stream ($G: '$GSTREAMS')" ;;

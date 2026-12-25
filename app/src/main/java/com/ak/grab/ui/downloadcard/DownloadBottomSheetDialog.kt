@@ -234,13 +234,22 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                 val content = contentView
                 val scroll = content?.findViewById<View>(R.id.sheet_scroll)
                 if (content != null && scroll != null && cap > 0) {
-                    val overflow = content.height - cap
+                    // the room the scroll may have is the cap minus everything that is not the
+                    // scroll - header, tabs, the button and its margins - measured rather than
+                    // assumed, because that chrome is what made the sheet taller than the screen
+                    val chrome = content.height - scroll.height
+                    val room = cap - chrome
                     val lp = scroll.layoutParams
                     if (lp != null) {
-                        val wanted = if (overflow > 0) (scroll.height - overflow).coerceAtLeast(0)
+                        val wanted = if (content.height > cap && room > 0) room
                         else ViewGroup.LayoutParams.WRAP_CONTENT
-                        if (wanted > 0 && lp.height != wanted) {
+                        if (wanted != ViewGroup.LayoutParams.WRAP_CONTENT && lp.height != wanted) {
                             lp.height = wanted
+                            scroll.layoutParams = lp
+                        } else if (wanted == ViewGroup.LayoutParams.WRAP_CONTENT &&
+                            lp.height != ViewGroup.LayoutParams.WRAP_CONTENT
+                        ) {
+                            lp.height = ViewGroup.LayoutParams.WRAP_CONTENT
                             scroll.layoutParams = lp
                         }
                     }
@@ -249,7 +258,8 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                 android.util.Log.i(
                     "AKSheet",
                     "cap=$cap maxHeight=${behavior.maxHeight} root=$rootH sheet=${sheet.height} " +
-                        "content=${content?.height} button=${button?.top}-${button?.bottom}"
+                        "content=${content?.height} scroll=${scroll?.height} " +
+                        "button=${button?.top}-${button?.bottom}"
                 )
             }
             sheet.post { applyCap() }
