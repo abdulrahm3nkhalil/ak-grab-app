@@ -204,6 +204,20 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             // just the header and the tabs: the pager below them measures to nothing and every
             // field disappears. Whatever asks for the collapse, the sheet goes straight back to
             // expanded, with a guard so a callback that keeps collapsing cannot loop.
+            // The button is pinned under the scrolling content, so a sheet taller than the screen
+            // puts the one action the panel exists for below the screen edge: a multi-format link
+            // with five quality tiles and an audio row did exactly that. The sheet is capped just
+            // under the screen and the content scrolls under the button, which is how the render
+            // draws it.
+            bottomSheet.post {
+                val content = (bottomSheet.getChildAt(0) as? View)?.height ?: 0
+                val cap = (bottomSheet.rootView.height * 0.94f).toInt()
+                if (content > cap && cap > 0 && bottomSheet.layoutParams.height != cap) {
+                    bottomSheet.layoutParams.height = cap
+                    bottomSheet.requestLayout()
+                }
+            }
+
             var lastRestoreAt = 0L
             behavior.addBottomSheetCallback(object : BottomSheetBehavior.BottomSheetCallback() {
                 override fun onStateChanged(bottomSheet: View, newState: Int) {
