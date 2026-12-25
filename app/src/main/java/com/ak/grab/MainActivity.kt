@@ -579,6 +579,12 @@ class MainActivity : BaseActivity() {
      */
     private fun updateNavIndicator() {
         val bar = navigationBarView ?: return
+        // The style's 8dp elevation draws a shadow above the bar, and that shadow is the band of the
+        // bar's own colour that made the strip read 80dp tall on the frame while the view measured
+        // 64dp (AKNAV bar=1080x168, dump bottomNavigationView [0,1752][1080,1920]). The render has
+        // no shadow under the bar.
+        bar.elevation = 0f
+        bar.stateListAnimator = null
         val indicator = findViewById<View>(R.id.nav_indicator) ?: return
         val count = bar.menu.size()
         if (count == 0 || bar.width == 0) return
