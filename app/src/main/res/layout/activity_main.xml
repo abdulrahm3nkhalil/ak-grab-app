@@ -46,10 +46,13 @@
         android:animateLayoutChanges="true"
         app:layout_constraintBottom_toTopOf="@id/bottomNavigationView" />
 
+    <!-- 64dp is the render's strip: home-aa5b9ab8 draws it 64.6dp tall, and wrap_content came out
+         at 80.0dp on the device, which pushed the label, the indicator and the bar's top edge
+         15.4dp down the screen. Measured in docs/BUILD-NOTES.md. -->
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottomNavigationView"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="64dp"
         android:background="@color/ak_bg2"
         android:elevation="0dp"
         app:labelVisibilityMode="labeled"
