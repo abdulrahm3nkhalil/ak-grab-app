@@ -708,6 +708,7 @@
     <string name="mo_default_template">Default template</string>
     <string name="mo_no_cut">No cut</string>
     <string name="mo_start_download">Start download</string>
+    <string name="mo_subtitles_all">All languages</string>
     <string name="welcome_next">Next</string>
     <string name="welcome_finish">Finish</string>
     <string name="lyrics">Lyrics</string>

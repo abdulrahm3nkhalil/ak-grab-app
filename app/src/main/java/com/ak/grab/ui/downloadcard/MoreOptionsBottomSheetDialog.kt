@@ -38,6 +38,10 @@ class MoreOptionsBottomSheetDialog(
         fun onStartDownload()
     }
 
+    private companion object {
+        const val DEFAULT_TEMPLATE = "%(uploader).30B - %(title).170B.%(ext)s"
+    }
+
     private class Row(
         @DrawableRes val icon: Int,
         @StringRes val title: Int,
@@ -184,20 +188,35 @@ class MoreOptionsBottomSheetDialog(
 
     private fun subtitlesSummary(): String {
         val preferences = item.videoPreferences
-        return if (!preferences.embedSubs && !preferences.writeSubs && !preferences.writeAutoSubs && !preferences.burnSubs) {
-            getString(R.string.mo_off)
-        } else {
-            preferences.subsLanguages.ifBlank { getString(R.string.mo_off) }
+        if (!preferences.embedSubs && !preferences.writeSubs && !preferences.writeAutoSubs && !preferences.burnSubs) {
+            return getString(R.string.mo_off)
+        }
+        // never the raw regular expression on screen: ".*-orig" means every original language
+        return when (preferences.subsLanguages) {
+            "", ".*-orig" -> getString(R.string.mo_subtitles_all)
+            else -> preferences.subsLanguages
         }
     }
 
     private fun cutSummary(): String = item.downloadSections.ifBlank { getString(R.string.mo_no_cut) }
 
-    private fun filenameSummary(): String =
-        item.customFileNameTemplate.ifBlank { getString(R.string.mo_default_template) }
+    private fun filenameSummary(): String {
+        val template = item.customFileNameTemplate
+        val preferences = androidx.preference.PreferenceManager.getDefaultSharedPreferences(requireContext())
+        val default = preferences.getString("filename_template", DEFAULT_TEMPLATE).orEmpty()
+        return if (template.isBlank() || template == default) {
+            getString(R.string.mo_default_template)
+        } else {
+            template
+        }
+    }
 
-    private fun folderSummary(): String =
-        item.downloadPath.ifBlank { getString(R.string.mo_none) }.let { FileUtil.formatPath(it) }
+    private fun folderSummary(): String {
+        // the item's own path is the staging directory while a download runs; what this screen is
+        // for is where the file ends up, which is the destination the app publishes to
+        val destination = FileUtil.getDestination(requireContext(), item.type.name)
+        return FileUtil.formatPath(destination).ifBlank { getString(R.string.mo_none) }
+    }
 
     private fun commandsSummary(): String = item.extraCommands.ifBlank { getString(R.string.mo_none) }
 }
