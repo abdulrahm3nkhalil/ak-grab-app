@@ -280,6 +280,16 @@ for POS in 17 50 83; do
   shot "04-tab-$POS"
 done
 
+echo "== the empty library: its mark is on the frame, and its loop stops when the tab is left"
+# The Library tab is the middle one, tapped above, and a fresh install has nothing in it. The frame
+# is the test, not a log: the state this replaces was a near-white face, so the assertion reads the
+# mark's own colours out of the pixels. The loop's two edges are then read from its own log.
+python3 scripts/assert_empty_mark.py "$OUT/04-tab-50.png" 2.625 || fail "the empty library frame does not show the AK mark (emulator-out/04-tab-50.png)"
+adb logcat -d -s AKEMPTY > "$OUT/akempty.log" 2>/dev/null || true
+grep -qE 'AKEMPTY *: on$' "$OUT/akempty.log" || fail "the empty library's loop never started on the Library tab (emulator-out/akempty.log)"
+grep -qE 'AKEMPTY *: off$' "$OUT/akempty.log" || fail "the empty library's loop never stopped when the tab was left (emulator-out/akempty.log)"
+echo "   the mark is drawn, and its loop ran on the tab and stopped when it was left"
+
 echo "== the share panel, opened by a real share intent"
 adb shell am start -a android.intent.action.SEND -t text/plain \
   --es android.intent.extra.TEXT "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4" \

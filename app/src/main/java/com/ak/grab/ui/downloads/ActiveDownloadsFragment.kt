@@ -80,6 +80,9 @@ class ActiveDownloadsFragment : Fragment(), ActiveDownloadAdapter.OnItemClickLis
         activeRecyclerView.layoutManager = GridLayoutManager(context, resources.getInteger(R.integer.grid_size))
 
         noResults = view.findViewById(R.id.no_results)
+        // The empty library is the first screen a new install lands on, so it says what to do
+        // there instead of only that there is nothing.
+        view.findViewById<View>(R.id.no_results_hint)?.visibility = View.VISIBLE
 
         downloadViewModel.pausedAllDownloads.observe(viewLifecycleOwner) { value ->
             if (value == DownloadViewModel.PausedAllDownloadsState.PAUSE || value == DownloadViewModel.PausedAllDownloadsState.RESUME) {

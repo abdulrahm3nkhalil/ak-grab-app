@@ -12,14 +12,18 @@
         android:layout_centerInParent="true"
         android:gravity="center"
         android:orientation="vertical"
+        android:paddingHorizontal="32dp"
         tools:ignore="MissingConstraints">
 
-        <ImageView
-            android:layout_width="150sp"
-            android:layout_height="100sp"
+        <!--
+            The mark itself, not a drawing of an empty box. It walks a block of light through its
+            own ink once per loop, and only while this view is on screen (AkEmptyMark stops itself).
+        -->
+        <com.ak.grab.ui.widget.AkEmptyMark
+            android:layout_width="140dp"
+            android:layout_height="100dp"
             android:layout_gravity="center"
-            android:scaleType="centerInside"
-            android:background="@drawable/ic_no_results" />
+            android:layout_marginBottom="20dp" />
 
         <TextView
             android:layout_width="match_parent"
@@ -28,6 +32,17 @@
             android:textAlignment="center"
             android:textSize="20sp"
             android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/no_results_hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="@string/no_results_hint"
+            android:textAlignment="center"
+            android:textColor="@color/ak_dim"
+            android:textSize="14sp"
+            android:visibility="gone" />
 
     </LinearLayout>
 

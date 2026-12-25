@@ -114,6 +114,9 @@ class HistoryFragment : Fragment(), HistoryPaginatedAdapter.OnItemClickListener{
         layoutinflater = LayoutInflater.from(context)
         topAppBar = view.findViewById(R.id.history_toolbar)
         noResults = view.findViewById(R.id.no_results)
+        // The empty library is the first screen a new install lands on, so it says what to do
+        // there instead of only that there is nothing.
+        view.findViewById<View>(R.id.no_results_hint)?.visibility = View.VISIBLE
         selectionChips = view.findViewById(R.id.history_selection_chips)
         uiHandler = Handler(Looper.getMainLooper())
         sortChip = view.findViewById(R.id.sortChip)

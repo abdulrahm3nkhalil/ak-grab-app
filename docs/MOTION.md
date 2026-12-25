@@ -101,3 +101,25 @@ seconds of somebody waiting for a logo. It runs once, ends in the finished mark 
 
 The welcome intro's `ImageView` is replaced by it, at the same size and position, so the mark's
 static frame is unchanged.
+
+### The empty library walks a block of light through its mark
+
+The empty state used to be the upstream sad face: an illustration of nothing to show. It is now the
+app's own mark, `AkEmptyMark`, with one block of light travelling its inked cells once per
+`EMPTY_LOOP` (1400ms). The mark's cells are read by `AkMarkGrid`, the same grid `AkBlockMark` types
+in on the welcome screen, so the two cannot drift into two different shapes.
+
+This is the app's only continuous animation, and the rule that comes with it is enforced in the
+view, not by the screens that use it: the loop starts only when the mark is attached, `VISIBLE` and
+in a `VISIBLE` window, and stops on `onDetachedFromWindow`, on a hidden window and on being hidden.
+It logs `AKEMPTY on` and `AKEMPTY off` at those two edges, because "it looks animated" is not
+something a test can read.
+
+The empty state also says what to do there - "Paste a link, or share one from another app to start."
+- on the Library and the Downloads tabs, where a person can act on it. On the screens that reuse
+the same layout for a search that found nothing (cookies, logs, templates) the hint stays hidden,
+because pasting a link is not the way out of those.
+
+The smoke run photographs the Library tab on a fresh install and reads the pixels: the frame has to
+contain the mark's dim ink and the walker's accent, which the upstream face did not, and the log has
+to show the loop starting on that tab and stopping when the next tab is tapped.

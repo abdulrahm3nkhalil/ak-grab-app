@@ -34,6 +34,7 @@
     <string name="search_history_hint">Search from history</string>
     <string name="search_command_hint">Search from commands</string>
     <string name="no_results">No results</string>
+    <string name="no_results_hint">Paste a link, or share one from another app to start.</string>
     <string name="more">More</string>
     <string name="update_app">Check for updates</string>
     <string name="version">Version</string>

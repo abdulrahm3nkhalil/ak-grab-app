@@ -1,10 +1,8 @@
 package com.ak.grab.ui.widget
 
 import android.content.Context
-import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.Rect
 import android.util.AttributeSet
 import android.view.View
 import androidx.core.content.ContextCompat
@@ -29,9 +27,8 @@ class AkBlockMark @JvmOverloads constructor(
 ) : View(context, attrs, defStyleAttr) {
 
     private companion object {
-        const val COLUMNS = 14
-        const val ROWS = 10
-        const val CELL = 8
+        const val COLUMNS = AkMarkGrid.COLUMNS
+        const val ROWS = AkMarkGrid.ROWS
     }
 
     private val paint = Paint().apply { isAntiAlias = false }
@@ -39,25 +36,8 @@ class AkBlockMark @JvmOverloads constructor(
     private var startedAt = 0L
     private var started = false
 
-    /** Which blocks carry the mark, read once from the drawable. */
-    private val inked: Array<BooleanArray> by lazy {
-        val grid = Array(ROWS) { BooleanArray(COLUMNS) }
-        val bitmap = Bitmap.createBitmap(COLUMNS * CELL, ROWS * CELL, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        ContextCompat.getDrawable(context, R.drawable.ak_mark)?.let { drawable ->
-            drawable.bounds = Rect(0, 0, bitmap.width, bitmap.height)
-            drawable.draw(canvas)
-            for (row in 0 until ROWS) {
-                for (column in 0 until COLUMNS) {
-                    val x = column * CELL + CELL / 2
-                    val y = row * CELL + CELL / 2
-                    grid[row][column] = (bitmap.getPixel(x, y) ushr 24) > 24
-                }
-            }
-        }
-        bitmap.recycle()
-        grid
-    }
+    /** Which blocks carry the mark. Read once, shared with the empty state's mark. */
+    private val inked: Array<BooleanArray> by lazy { AkMarkGrid.inked(context) }
 
     override fun onDraw(canvas: Canvas) {
         if (!started) {
