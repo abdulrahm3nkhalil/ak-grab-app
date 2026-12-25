@@ -333,3 +333,12 @@ that from one place, `FileUtil.effectiveDestination`, so they cannot drift apart
 
 The smoke run presses a gif download, finds where the file landed, and fails unless a notification
 line names that same folder - and fails if it still names Movies while the file is in Pictures.
+
+## The two sound effects are 8-bit chiptune, and nothing else (decided)
+
+His rule, recorded now so it is not lost before the item comes up: both sound effects are **8-bit
+chiptune** - square and triangle waves, the palette of the machine the pixel face is drawn for -
+short and dry, with no reverb, no recorded audio and no modern synth patch. They have to sound like
+the app looks.
+
+Not built yet on purpose: the panel's button and the motion pass come first.
