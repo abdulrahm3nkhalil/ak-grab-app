@@ -504,16 +504,31 @@ echo "== the notification card, while the 30MB download is still running"
 # says so instead of shipping an empty shade.
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
 adb shell dumpsys package "$PKG" 2>/dev/null | grep -i "POST_NOTIFICATIONS" > "$OUT/notif-permission.txt" || true
+# A fresh download, because the one the queue frame was taken on is over by now: on 49a31b6 the
+# shade was photographed after it finished, so the picture showed the finished card and not the
+# downloading one.
+if open_panel_for "$QUEUE_URL" "big_buck_bunny" "notif"; then
+  press_download && note "pressed DOWNLOAD for the notification frame"
+fi
 NOTIF_SEEN=0
-for i in $(seq 1 20); do
+DL_STATE=0
+for i in $(seq 1 25); do
   sleep 1
-  adb shell dumpsys notification --noredact 2>/dev/null | grep -q "pkg=$PKG" && { NOTIF_SEEN=1; break; }
+  D=$(adb shell dumpsys notification --noredact 2>/dev/null)
+  if echo "$D" | grep -q "pkg=$PKG"; then
+    NOTIF_SEEN=1
+    # "Downloaded: ..." is the finished card; anything else with the app's package is the card in
+    # one of its running states, which is what this frame is for
+    if ! echo "$D" | grep -q "android.title=String (Downloaded"; then DL_STATE=1; break; fi
+  fi
 done
 adb shell dumpsys notification --noredact 2>/dev/null > "$OUT/notif-downloading-dumpsys.txt" || true
-if [ "$NOTIF_SEEN" = "1" ]; then
-  note "the app has a notification in the shade (seen on poll $i)"
+if [ "$NOTIF_SEEN" != "1" ]; then
+  fail "no notification from $PKG in dumpsys notification after 25s: the shade frame cannot prove the card"
+elif [ "$DL_STATE" != "1" ]; then
+  note "only a finished notification was found, so 12-notif-downloading shows the finished card"
 else
-  fail "no notification from $PKG in dumpsys notification after 20s: the shade frame cannot prove the card"
+  note "the app has a running download's notification in the shade (seen on poll $i)"
 fi
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
 sleep 3

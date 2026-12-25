@@ -126,10 +126,8 @@ class NotificationUtil(var context: Context) {
     ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.notification_download_card)
         views.setImageViewBitmap(R.id.notif_ring, ring)
-        views.setTextViewText(
-            R.id.notif_label,
-            resources.getString(R.string.app_name).uppercase(Locale.getDefault())
-        )
+        // no label row: the decorated style draws the app's name above the card, and a second
+        // copy inside it would read as two names for one app
         views.setTextViewText(
             R.id.notif_title,
             title.orEmpty().ifBlank { resources.getString(R.string.app_name) }
@@ -374,6 +372,7 @@ class NotificationUtil(var context: Context) {
         notificationBuilder
             .setContentTitle("${res.getString(R.string.downloaded)} $title")
             .setSmallIcon(akSmallIcon)
+            .setStyle(NotificationCompat.DecoratedCustomViewStyle())
             .setCustomContentView(finishedViews)
             .setCustomBigContentView(finishedViews)
             .setGroup(DOWNLOAD_FINISHED_NOTIFICATION_ID.toString())
@@ -686,6 +685,11 @@ class NotificationUtil(var context: Context) {
                     )
                 }
                 notificationBuilder.setContentTitle(title)
+                    // Android 12 and up draws its own standard template for an app that targets S+
+                    // unless the notification declares a style that carries a custom view, so the
+                    // card is ignored without this. With it, the shade honours the view and draws
+                    // the app-name header above it, which is the render's "AK GRAB" line.
+                    .setStyle(NotificationCompat.DecoratedCustomViewStyle())
                     .setCustomContentView(views)
                     .setCustomBigContentView(views)
                     .setGroup(DOWNLOAD_RUNNING_NOTIFICATION_ID.toString())
@@ -738,6 +742,7 @@ class NotificationUtil(var context: Context) {
                 )
             }
             notificationBuilder.setContentTitle(title)
+                .setStyle(NotificationCompat.DecoratedCustomViewStyle())
                 .setCustomContentView(views)
                 .setCustomBigContentView(views)
                 .setGroup(DOWNLOAD_TERMINAL_RUNNING_NOTIFICATION_ID.toString())
