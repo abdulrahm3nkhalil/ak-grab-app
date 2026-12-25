@@ -762,4 +762,5 @@
     <string name="fn_footer">The template stays available in Settings for anyone who wants their own pattern.</string>
     <string name="notification_saving_to">Saving to %1$s</string>
     <string name="notification_finishing">Finishing up</string>
+    <string name="notification_downloading_to">Downloading to %1$s</string>
 </resources>

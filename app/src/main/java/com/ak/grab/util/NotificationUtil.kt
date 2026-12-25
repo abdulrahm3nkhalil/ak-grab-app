@@ -109,9 +109,9 @@ class NotificationUtil(var context: Context) {
                 )
             }
         } else {
-            // after the last byte the engine's line is a stage banner or a storage path, and neither
-            // is a true thing to tell a user about this download: the card names the stage instead
-            parts += stageLine(line, type)
+            // the engine's line here is a banner or a storage path, neither of which is a true thing
+            // to tell a user about this download; what is true depends on where the download is
+            parts += stageLine(line, type, progress)
         }
         return parts.joinToString(" \u00b7 ")
     }
@@ -122,17 +122,30 @@ class NotificationUtil(var context: Context) {
      * point is a banner or a path, so the card says it is finishing instead. A storage path is
      * never printed, and neither is a string that would only be shown truncated.
      */
-    private fun stageLine(line: String, type: String): String {
+    private fun stageLine(line: String, type: String, progress: Int): String {
         val lower = line.lowercase(Locale.US)
         val naming = listOf("merg", "move", "destination", "fixing", "metadata", "publish", "postprocess")
         val saving = naming.any { lower.contains(it) }
-        if (saving && type.isNotBlank()) {
-            val destination = FileUtil.destinationBreadcrumb(context, type)
-            if (destination.isNotBlank()) {
-                return resources.getString(R.string.notification_saving_to, destination)
-            }
+        val destination = if (type.isNotBlank()) {
+            FileUtil.destinationBreadcrumb(context, type)
+        } else ""
+        // 68% is not "finishing up": while bytes are still moving the true statement is where they
+        // are going, and only after the last byte does the file get saved there
+        if (progress in 1..99 && !saving && destination.isNotBlank()) {
+            return resources.getString(R.string.notification_downloading_to, destination)
+        }
+        if (destination.isNotBlank() && (saving || progress >= 100)) {
+            return resources.getString(R.string.notification_saving_to, destination)
         }
         return resources.getString(R.string.notification_finishing)
+    }
+
+    /** A link is not a title: an item that has not been resolved yet carries its URL. */
+    private fun displayTitle(title: String?): String {
+        val raw = title.orEmpty().ifBlank { resources.getString(R.string.app_name) }
+        if (!raw.startsWith("http://") && !raw.startsWith("https://")) return raw
+        val last = raw.substringAfterLast('/').substringBeforeLast('.')
+        return last.ifBlank { raw }
     }
 
     /**
@@ -156,10 +169,7 @@ class NotificationUtil(var context: Context) {
         views.setImageViewBitmap(R.id.notif_ring, ring)
         // no label row: the decorated style draws the app's name above the card, and a second
         // copy inside it would read as two names for one app
-        views.setTextViewText(
-            R.id.notif_title,
-            title.orEmpty().ifBlank { resources.getString(R.string.app_name) }
-        )
+        views.setTextViewText(R.id.notif_title, displayTitle(title))
         views.setTextViewText(R.id.notif_detail, detail)
         if (right == null) {
             views.setViewVisibility(R.id.notif_right, View.GONE)

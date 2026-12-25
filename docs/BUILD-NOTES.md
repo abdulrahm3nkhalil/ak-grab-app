@@ -223,3 +223,18 @@ So the container the decorated style provides decides the content's width and ne
 width nor a translation moves it. Both attempts are reverted rather than left in as dead code. The
 alternative that would give the full width - the standard template with the ring as the large icon -
 loses the percentage, the arc-number agreement and the render's layout, and was declined.
+
+## The stage line has three forms, not two
+
+A real mid-download frame (68%, arc at 68%) showed "Finishing up" under the title while bytes were
+still moving: the engine's line at that moment carried no size, so it fell through to the stage line.
+That was false. The line now says what is true at the progress it is at:
+
+- 1-99% with sizes in the engine's line: "12.4 MB of 29.6 MB - 3.1 MB/s";
+- 1-99% without sizes: "Downloading to Movies / AK Grab" - where the bytes are going;
+- after the last byte: "Saving to Movies / AK Grab" for the move, mux, fix and publish stages, and
+  "Finishing up" only where no stage can be named.
+
+The card's title also stops printing a link. An item that has not been resolved carries its URL as a
+title, and a URL is not a name: the last path segment without its extension is shown instead, the
+same rule the file name screen's preview uses.
