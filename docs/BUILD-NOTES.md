@@ -360,3 +360,24 @@ render's sheet is 469.2dp and the device lays it out at 470.5dp.
 
 The log line `AKSheet: cap= sheet= content= rows= scroll= chrome= button=` is read immediately
 before the shutter by the smoke run, so the frame and the numbers describe the same moment.
+
+## The panel's button is still cut off, and the state is recorded (open, comes back at the end)
+
+The eighth attempt bounded the scroll by the room below the sheet's own top edge, measured with
+`sheet.getLocationOnScreen`. On the multi-format HLS link it logged
+
+    AKSheet: cap=1857 sheet=1416 content=1416 rows=1234 scroll=1234 chrome=182 button=1234-1363
+
+and the frame taken at that same moment, `15b-share-panel-night-multi.png`, shows the button's rows
+at 1904-1919: 16px, 6.1dp of a 48.8dp button, on a 1920px screen. The sheet's top edge is at
+725.3dp of a 731.4dp screen, so the sheet is still taller than the screen and the cap never applies:
+1416px of sheet cannot fit in the 195px that is left below its own top edge, and bounding a child by
+a number smaller than itself does not move its parent.
+
+That is where it stops for now, by his instruction: the button comes back at the end of the build
+rather than taking a ninth run. What the next attempt has to do is structural, not arithmetic - the
+button has to sit outside the scrolling content by construction, so no measurement can put it below
+the screen edge - and the sheet's own height has to stop being `wrap_content` above the screen.
+
+Everything else in the panel is done and proven: the rows arrive, the format list scrolls, the
+button presses, and a press on the multi-format link downloads the file.
