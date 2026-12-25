@@ -355,6 +355,15 @@ for POS in 17 50 83; do
   shot "04-tab-$POS"
 done
 
+echo "== the nav's unselected ink, measured on the frame"
+# The glass shipped with #B9C2DE in its drawables and drew #CAC4D0: the platform was tinting the
+# glyphs and the labels still used the old dim colour. The frame is the test now.
+if python3 scripts/assert_nav_ink.py "$OUT/04-tab-50.png" 2.625; then
+  note "the nav bar carries the glass ink on the frame"
+else
+  fail "the nav bar does not draw the glass ink (emulator-out/04-tab-50.png)"
+fi
+
 echo "== the empty library: its mark is on the frame, and its loop stops when the tab is left"
 # The Library tab is the middle one, tapped above, and a fresh install has nothing in it. The frame
 # is the test, not a log: the state this replaces was a near-white face, so the assertion reads the

@@ -742,3 +742,24 @@ download they cannot see, and the session's own state is the best evidence avail
 The emulator has no phone plan, so the smoke run forces the metered path with `ak.metered=true` and
 proves the two answers in order: "Wait for Wi-Fi" stops the flow before the duplicate check, and
 "Download anyway" carries it through to the duplicate dialog behind it.
+
+## The glass ink was written into the drawables and the bar drew something else
+
+The second pass put the unselected ink at #B9C2DE in the glyph drawables, and the frame from the next
+run measured the bar at #8791B4 for the labels and #CAC4D0 for the glyphs. Neither is the ink that was
+asked for. Two separate reasons, and both are the same mistake in different clothes: the value was
+changed somewhere that is not what the device draws.
+
+The labels take their colour from `@color/nav_item_tint`, whose unselected entry pointed at `ak_dim`
+(#8791B4) - a colour every secondary label in the app uses, so the nav could not have moved it alone
+anyway. There is now an `ak_ink` colour of its own for the bar.
+
+The glyphs were being tinted by the platform. `app:itemIconTint="@null"` in the layout did not stop it:
+the unselected glyphs came out #CAC4D0, which is Material's default `onSurfaceVariant` and appears
+nowhere in this project's resources. A tint flattens the body, the highlight and the shadow into one
+colour, which is exactly what the glass is not. `applyNavGlyphStyle` now clears the tint list at
+runtime when the glass is on, and logs the resolved value next to the label ink.
+
+`scripts/assert_nav_ink.py` reads the bar's strip off the frame and fails when the ink colour is not
+there or the old one still is. Run against the frame that shipped, it reports 0 px of #B9C2DE and 1078
+px of #8791B4. That is the defect in numbers, and it is now part of the smoke run.

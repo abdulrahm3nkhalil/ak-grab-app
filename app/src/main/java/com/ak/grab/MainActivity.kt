@@ -616,8 +616,18 @@ class MainActivity : BaseActivity() {
      * the tint, which is the whole change.
      */
     private fun applyNavGlyphStyle() {
-        if (com.ak.grab.ui.widget.AkNavStyle.GLASS) return
         val bar = navigationBarView ?: return
+        if (com.ak.grab.ui.widget.AkNavStyle.GLASS) {
+            // `app:itemIconTint="@null"` in the layout was not enough: the frame measured the
+            // unselected glyphs at #CAC4D0, Material's default onSurfaceVariant, so the platform was
+            // still tinting them and the body, its highlight and its shadow came out as one colour.
+            // Clearing the tint list at runtime is the version that actually takes effect, and the
+            // resolved value is logged so the frame can be read against it.
+            bar.itemIconTintList = null
+            android.util.Log.d("AKNAV", "glyphStyle=glass iconTint=${bar.itemIconTintList} " +
+                "labelInk=#${Integer.toHexString(androidx.core.content.ContextCompat.getColor(this, R.color.ak_ink))}")
+            return
+        }
         bar.itemIconTintList = androidx.core.content.ContextCompat.getColorStateList(this, R.color.nav_item_tint)
         val plain = intArrayOf(R.drawable.ic_nav_home_pixel, R.drawable.ic_nav_library_pixel, R.drawable.ic_nav_more_pixel)
         for (index in 0 until minOf(bar.menu.size(), plain.size)) {
