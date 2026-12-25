@@ -80,6 +80,9 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
     private lateinit var historyViewModel: HistoryViewModel
     private lateinit var resultViewModel: ResultViewModel
     private lateinit var downloadCardViewModel: DownloadCardViewModel
+    /** The tallest the sheet has been laid out at, which is the height the design gives it. */
+    private var sheetMaxHeight = 0
+
     private lateinit var behavior: BottomSheetBehavior<View>
     private lateinit var commandTemplateViewModel : CommandTemplateViewModel
     private lateinit var sharedPreferences : SharedPreferences
@@ -216,45 +219,31 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             val sheet = sheetParent ?: return@setOnShowListener
             val contentView = view
             val applyCap = {
-                // The maximum the sheet may occupy. Not the height it happens to have: capping to
-                // that squeezed the panel to 681px and left a 66px strip to scroll the formats in,
-                // which is a worse panel than the one with the button below the fold.
+                // The sheet's own height is the render's: 1235px on this device against 469.2dp in
+                // the design. The cap follows the tallest the sheet has ever been, so a first
+                // layout taken during the open animation (681px) cannot shrink the panel - which
+                // is what left a 66px strip to scroll the formats in.
                 val rootH = sheet.rootView.height.takeIf { it > 0 }
                     ?: resources.displayMetrics.heightPixels
-                val cap = (rootH * 0.94f).toInt()
-                if (cap > 0 && behavior.maxHeight != cap) {
-                    behavior.maxHeight = cap
-                }
+                if (sheet.height > sheetMaxHeight) sheetMaxHeight = sheet.height
+                val cap = sheetMaxHeight.takeIf { it > 0 } ?: (rootH * 0.94f).toInt()
                 val content = contentView
                 val scroll = content?.findViewById<View>(R.id.sheet_scroll)
                 if (content != null && scroll != null && cap > 0) {
-                    // The sheet is measured once and does not grow when the format rows arrive, so
-                    // a content taller than it hangs below and the button is drawn off the screen.
-                    // Asking the sheet and its parent to lay out again is what lets it take the
-                    // room its content needs, up to the cap; only a content taller than the cap has
-                    // to give, and what gives is the scroll area.
+                    // the room the scroll may have is the cap minus everything that is not the
+                    // scroll, measured rather than assumed: header, tabs, the button and its margins
                     val chrome = content.height - scroll.height
                     val room = (cap - chrome).coerceAtLeast(0)
                     val lp = scroll.layoutParams
-                    if (lp != null && room > 0 && content.height > cap) {
-                        if (lp.height != room) {
-                            lp.height = room
-                            scroll.layoutParams = lp
-                        }
-                    }
-                    // only ask for a new layout while the sheet is shorter than it should be: an
-                    // unconditional requestLayout here is a layout loop, because this runs from the
-                    // content's own layout listener
-                    val desired = minOf(content.height, cap)
-                    if (sheet.height in 1 until desired) {
-                        sheet.requestLayout()
-                        (sheet.parent as? View)?.requestLayout()
+                    if (lp != null && room > 0 && content.height > cap && lp.height != room) {
+                        lp.height = room
+                        scroll.layoutParams = lp
                     }
                 }
                 val button = content?.findViewById<View>(R.id.bottomsheet_download_button)
                 android.util.Log.i(
                     "AKSheet",
-                    "cap=$cap maxHeight=${behavior.maxHeight} root=$rootH sheet=${sheet.height} " +
+                    "cap=$cap maxSheet=$sheetMaxHeight root=$rootH sheet=${sheet.height} " +
                         "content=${content?.height} scroll=${scroll?.height} " +
                         "button=${button?.top}-${button?.bottom}"
                 )
