@@ -652,9 +652,6 @@
     <string name="welcome_restore_backup">Rikthe të dhënat nga kopja rezervë</string>
     <string name="welcome_restore_failed">Nuk mund të rikthehen të dhënat nga kjo kopje</string>
     <string name="welcome_restoring">Duke rikthyer të dhënat…</string>
-    <string name="welcome_guide_title">Lexo udhëzuesin</string>
-    <string name="welcome_guide_summary">Udhëzuesi përfshin gjithçka rreth aplikacionit: shkarkimin, modelet e komandave dhe zgjidhjen e problemeve të zakonshme. Mund ta hapni atë në çdo kohë përmes faqes së internetit.</string>
-    <string name="welcome_open_guide">Hap udhëzuesin</string>
     <string name="welcome_permissions_title">Lejet</string>
     <string name="welcome_permissions_summary">YTDLnis funksionon më së miri me këto. Mund t\'i ndryshoni më vonë te cilësimet.</string>
     <string name="welcome_perm_storage">Aksesi i hapësirës së ruajtjes</string>

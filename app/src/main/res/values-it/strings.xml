@@ -655,9 +655,6 @@
     <string name="welcome_restore_backup">Ripristina da backup</string>
     <string name="welcome_restore_failed">Impossibile ripristinare questo backup</string>
     <string name="welcome_restoring">Ripristino backup…</string>
-    <string name="welcome_guide_title">Leggi la guida</string>
-    <string name="welcome_guide_summary">La guida spiega tutto sull\'app, i download, i modelli di comando e come risolvere i problemi più comuni. Puoi aprirla in qualsiasi momento dal sito web.</string>
-    <string name="welcome_open_guide">Apri guida</string>
     <string name="welcome_permissions_title">Autorizzazioni</string>
     <string name="welcome_perm_storage">Accesso all\'archiviazione</string>
     <string name="welcome_perm_storage_summary">Necessario per salvare i download nel dispositivo.</string>

@@ -644,9 +644,6 @@
     <string name="welcome_restore_backup">Pulihkan dari cadangan</string>
     <string name="welcome_restore_failed">Cadangan ini tidak bisa dipulihkan</string>
     <string name="welcome_restoring">Memulihkan cadangan…</string>
-    <string name="welcome_guide_title">Baca panduannya</string>
-    <string name="welcome_guide_summary">Panduan ini mencakup segala hal tentang aplikasi, pengunduhan, templat perintah, dan perbaikan masalah umum. Kamu bisa membukanya kapan saja dari situs web.</string>
-    <string name="welcome_open_guide">Buka panduan</string>
     <string name="welcome_permissions_title">Perizinan</string>
     <string name="welcome_perm_storage">Akses penyimpanan</string>
     <string name="welcome_perm_storage_summary">Diperlukan untuk menyimpan unduhan kamu ke perangkat.</string>

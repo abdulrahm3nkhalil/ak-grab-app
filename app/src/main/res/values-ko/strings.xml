@@ -664,8 +664,6 @@
     <string name="welcome_perm_storage">저장공간 접근</string>
     <string name="welcome_permissions_title">권한</string>
     <string name="welcome_permissions_summary">이런 권한이 있으면 YTDLnis가 잘 동작합니다. 나중에 설정에서 변경할 수 있습니다.</string>
-    <string name="welcome_open_guide">도움말 열기</string>
-    <string name="welcome_guide_title">도움말 읽기</string>
     <string name="welcome_restoring">백업 복원 중…</string>
     <string name="welcome_restore_failed">이 백업을 복원할 수 없습니다</string>
     <string name="welcome_restore_backup">백업에서 복원</string>
@@ -674,7 +672,6 @@
     <string name="welcome_subtitle">yt-dlp로 비디오와 오디오를 다운로드하세요. 먼저 몇 가지 설정을 해 봅시다.</string>
     <string name="clear">지우기</string>
     <string name="write_ytdlp_terminal">터미널에 yt-dlp 자동으로 쓰기</string>
-    <string name="welcome_guide_summary">이 도움말은 앱의 전반적인 사용법, 다운로드, 명령 템플릿, 일반적인 문제 해결 방법을 다룹니다. 웹사이트에서 언제든지 열 수 있습니다.</string>
     <string name="lyrics_source">lrclib.net에서 가사 제공</string>
     <string name="merge_cuts">자른 조각을 한 파일로 병합</string>
     <plurals name="updates_available_summary">

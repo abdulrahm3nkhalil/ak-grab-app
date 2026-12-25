@@ -667,9 +667,6 @@
     <string name="welcome_restore_backup">Obnovit ze zálohy</string>
     <string name="welcome_restore_failed">Tuto zálohu se nepodařilo obnovit</string>
     <string name="welcome_restoring">Obnovování zálohy…</string>
-    <string name="welcome_guide_title">Přečtěte si příručku</string>
-    <string name="welcome_guide_summary">Příručka pokrývá vše o aplikaci, stahování, šablonách příkazů a řešení běžných problémů. Můžete ji otevřít kdykoli na webové stránce.</string>
-    <string name="welcome_open_guide">Otevřít příručku</string>
     <string name="welcome_permissions_title">Oprávnění</string>
     <string name="welcome_permissions_summary">YTDLnis funguje nejlépe s těmito oprávněními. Později je můžete změnit v nastavení.</string>
     <string name="welcome_perm_storage">Přístup k úložišti</string>

@@ -666,9 +666,6 @@
     <string name="welcome_restore_backup">Відновити з резервної копії</string>
     <string name="welcome_restore_failed">Не вдалося відновити цю резервну копію</string>
     <string name="welcome_restoring">Відновлення резервної копії…</string>
-    <string name="welcome_guide_title">Прочитайте посібник</string>
-    <string name="welcome_guide_summary">Посібник містить усе про застосунок: завантаження, шаблони команд і способи розв’язання поширених проблем. Ви можете відкрити його будь-коли на вебсайті.</string>
-    <string name="welcome_open_guide">Відкрити посібник</string>
     <string name="welcome_permissions_title">Довзволи</string>
     <string name="welcome_permissions_summary">YTDLnis найкраще працює з цими параметрами. Ви можете змінити їх пізніше в налаштуваннях.</string>
     <string name="welcome_perm_storage">Доступ до сховища</string>

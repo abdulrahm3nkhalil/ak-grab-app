@@ -652,9 +652,6 @@
     <string name="welcome_restore_backup">Επαναφορά από αντίγραφο ασφαλείας</string>
     <string name="welcome_restore_failed">Δεν ήταν δυνατή η επαναφορά αυτού του αντιγράφου ασφαλείας</string>
     <string name="welcome_restoring">Επαναφορά αντιγράφων ασφαλείας…</string>
-    <string name="welcome_guide_title">Διαβάστε τον οδηγό</string>
-    <string name="welcome_guide_summary">Ο οδηγός καλύπτει τα πάντα σχετικά με την εφαρμογή, τη λήψη, τα πρότυπα εντολών και την επίλυση συνηθισμένων προβλημάτων. Μπορείτε να τον ανοίξετε οποιαδήποτε στιγμή από τον ιστότοπο.</string>
-    <string name="welcome_open_guide">Άνοιγμα οδηγού</string>
     <string name="welcome_permissions_title">Δικαιώματα</string>
     <string name="welcome_permissions_summary">Το YTDLnis λειτουργεί καλύτερα με αυτά. Μπορείτε να τα αλλάξετε αργότερα στις ρυθμίσεις.</string>
     <string name="welcome_perm_storage">Πρόσβαση στον αποθηκευτικό χώρο</string>
