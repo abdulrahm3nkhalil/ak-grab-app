@@ -324,7 +324,8 @@ class DownloadWorker(
                                 notificationUtil.updateDownloadNotification(
                                     downloadItem.id.toInt(),
                                     line, progress.toInt(), 0, title,
-                                    NotificationUtil.Companion.DOWNLOAD_SERVICE_CHANNEL_ID
+                                    NotificationUtil.Companion.DOWNLOAD_SERVICE_CHANNEL_ID,
+                                    downloadItem.type.name
                                 )
                                 CoroutineScope(Dispatchers.IO).launch {
                                     if (logDownloads) {

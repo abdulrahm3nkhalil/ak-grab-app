@@ -760,4 +760,6 @@
     <string name="fn_subtitle">What the file will be called. Change any of it for this download only.</string>
     <string name="fn_saved_as">Will be saved as</string>
     <string name="fn_footer">The template stays available in Settings for anyone who wants their own pattern.</string>
+    <string name="notification_saving_to">Saving to %1$s</string>
+    <string name="notification_finishing">Finishing up</string>
 </resources>

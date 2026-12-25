@@ -86,7 +86,7 @@ class NotificationUtil(var context: Context) {
      * number and cannot drift apart. When the line carries no sizes yet (the engine is still
      * working out the format) the engine's own words are shown instead of a made-up number.
      */
-    private fun progressDetail(line: String, progress: Int, queue: Int): String {
+    private fun progressDetail(line: String, progress: Int, queue: Int, type: String = ""): String {
         val parts = mutableListOf<String>()
         if (queue > 1) parts += "${queue - 1} ${resources.getString(R.string.items_left)}"
         val size = progressSizeRegex.find(line)
@@ -109,9 +109,30 @@ class NotificationUtil(var context: Context) {
                 )
             }
         } else {
-            parts += line.replace(bracketRegex, "").trim()
+            // after the last byte the engine's line is a stage banner or a storage path, and neither
+            // is a true thing to tell a user about this download: the card names the stage instead
+            parts += stageLine(line, type)
         }
         return parts.joinToString(" \u00b7 ")
+    }
+
+    /**
+     * What the card says once the bytes have stopped moving. "Saving to Movies / AK Grab" is true
+     * while the file is being moved, muxed or published; anything else the engine says at that
+     * point is a banner or a path, so the card says it is finishing instead. A storage path is
+     * never printed, and neither is a string that would only be shown truncated.
+     */
+    private fun stageLine(line: String, type: String): String {
+        val lower = line.lowercase(Locale.US)
+        val naming = listOf("merg", "move", "destination", "fixing", "metadata", "publish", "postprocess")
+        val saving = naming.any { lower.contains(it) }
+        if (saving && type.isNotBlank()) {
+            val destination = FileUtil.destinationBreadcrumb(context, type)
+            if (destination.isNotBlank()) {
+                return resources.getString(R.string.notification_saving_to, destination)
+            }
+        }
+        return resources.getString(R.string.notification_finishing)
     }
 
     /**
@@ -601,7 +622,8 @@ class NotificationUtil(var context: Context) {
         progressRaw: Int,
         queue: Int,
         title: String?,
-        channel : String
+        channel : String,
+        type: String = ""
     ) {
         var progress = 0
         if (progressRaw >= 0) {
@@ -688,7 +710,7 @@ class NotificationUtil(var context: Context) {
                 } else {
                     downloadCard(
                         title = title,
-                        detail = progressDetail(desc, progress, queue),
+                        detail = progressDetail(desc, progress, queue, type),
                         right = resources.getString(R.string.notification_percent, progress),
                         ring = NotificationCardArt.progress(context, progress)
                     )
@@ -722,7 +744,8 @@ class NotificationUtil(var context: Context) {
         desc: String,
         progress: Int,
         title: String?,
-        channel : String
+        channel : String,
+        type: String = ""
     ) {
 
         val notificationBuilder = getBuilder(channel)
@@ -749,7 +772,7 @@ class NotificationUtil(var context: Context) {
             } else {
                 downloadCard(
                     title = title,
-                    detail = progressDetail(desc, progress, 0),
+                    detail = progressDetail(desc, progress, 0, type),
                     right = resources.getString(R.string.notification_percent, progress),
                     ring = NotificationCardArt.progress(context, progress)
                 )

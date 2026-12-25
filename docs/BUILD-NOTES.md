@@ -194,3 +194,17 @@ line still appears, as the shade's header rather than inside the card.
 The alternative - the standard template with the ring as the large icon - gives the full row width
 and loses the percentage, the arc-number agreement and the render's layout. It was offered and
 declined; this note exists so it is not reopened as a layout bug.
+
+## Every line on the card says something true right now
+
+The downloading card's detail line has two honest forms and no third. While bytes move it prints
+"12.4 MB of 29.6 MB - 3.1 MB/s", read off the engine's own progress line with the downloaded size
+computed from the reported percentage, so the line and the arc are the same number. Once the bytes
+stop, it prints "Saving to Movies / AK Grab" - the real destination, in the breadcrumb form the rest
+of the app uses - for the stages that move, mux, fix or publish the file, and "Finishing up" for a
+stage that cannot be named honestly.
+
+It never prints the engine's own words at that point. Those are stage banners and storage paths
+("Adding metadata to "/storage/emulated/0/...""), which tell a user nothing and, on the card's width,
+arrive truncated. It never holds the last real numbers on screen after they stopped being true
+either: a percentage that has not moved in ten seconds is a lie the user cannot see through.
