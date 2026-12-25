@@ -60,6 +60,15 @@ class MoreOptionsBottomSheetDialog(
     private lateinit var rowsContainer: LinearLayout
     private lateinit var inflated: MutableList<Pair<Row, View>>
 
+    /**
+     * Rows touched in this sheet. Subtitles and SponsorBlock start out holding the app's own values,
+     * so "the item has a value" cannot tell a change from an inheritance - and on the first frame of
+     * 528e333 both of them were accent while nobody had touched anything. A row goes accent when the
+     * person changes it here, or when the item already carries a value of its own (a section, a
+     * file-name template, extra commands).
+     */
+    private val changed = mutableSetOf<Int>()
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -97,7 +106,7 @@ class MoreOptionsBottomSheetDialog(
     }
 
     private fun rows(): List<Row> = listOf(
-        Row(R.drawable.ic_subtitles, R.string.mo_subtitles, { subtitlesSummary() }, { subtitlesSet() }) {
+        Row(R.drawable.ic_subtitles, R.string.mo_subtitles, { subtitlesSummary() }, { false }) {
             UiUtil.showSubtitleLanguagesDialog(
                 requireActivity(),
                 item.availableSubtitles,
@@ -107,7 +116,7 @@ class MoreOptionsBottomSheetDialog(
                 refresh()
             }
         },
-        Row(R.drawable.ic_money, R.string.mo_sponsorblock, { if (item.useSponsorBlock) getString(R.string.mo_on) else getString(R.string.mo_off) }, { item.useSponsorBlock }) {
+        Row(R.drawable.ic_money, R.string.mo_sponsorblock, { if (item.useSponsorBlock) getString(R.string.mo_on) else getString(R.string.mo_off) }, { false }) {
             // the app-wide preference is the default; this is the one download's own choice
             item.useSponsorBlock = !item.useSponsorBlock
             refresh()
@@ -183,26 +192,30 @@ class MoreOptionsBottomSheetDialog(
             rowView.findViewById<ImageView>(R.id.mo_row_icon).setImageResource(row.icon)
             rowView.findViewById<TextView>(R.id.mo_row_title).setText(row.title)
             rowView.findViewById<TextView>(R.id.mo_row_summary).text = row.summary()
-            tintChevron(rowView, row)
-            rowView.setOnClickListener { row.onClick() }
+            tintChevron(rowView, row, index)
+            rowView.setOnClickListener {
+                if (row.title != R.string.mo_folder) changed.add(index)
+                row.onClick()
+            }
             rowsContainer.addView(rowView)
             inflated += row to rowView
         }
     }
 
     private fun refresh() {
-        inflated.forEach { (row, view) ->
+        inflated.forEachIndexed { index, (row, view) ->
             view.findViewById<TextView>(R.id.mo_row_summary).text = row.summary()
-            tintChevron(view, row)
+            tintChevron(view, row, index)
         }
         listener.onItemChanged(item)
     }
 
     /** The accent chevron means "this download changed this row", nothing else. */
-    private fun tintChevron(rowView: View, row: Row) {
+    private fun tintChevron(rowView: View, row: Row, index: Int) {
         // the tint list, not a colour filter: the row layout already sets app:tint, and a filter
         // set underneath it does not win
-        val color = if (row.overridden()) R.color.ak_yellow else R.color.ak_dim
+        val accent = index in changed || row.overridden()
+        val color = if (accent) R.color.ak_yellow else R.color.ak_dim
         rowView.findViewById<ImageView>(R.id.mo_row_chevron).imageTintList =
             android.content.res.ColorStateList.valueOf(requireContext().getColor(color))
     }
@@ -220,13 +233,6 @@ class MoreOptionsBottomSheetDialog(
     }
 
     private fun cutSummary(): String = item.downloadSections.ifBlank { getString(R.string.mo_no_cut) }
-
-    /** Any subtitle mode switched on is a value this download carries; all off follows the app. */
-    private fun subtitlesSet(): Boolean {
-        val preferences = item.videoPreferences
-        return preferences.embedSubs || preferences.writeSubs ||
-            preferences.writeAutoSubs || preferences.burnSubs
-    }
 
     /** A file name template this download carries, as opposed to the app's own default. */
     private fun filenameSet(): Boolean {
