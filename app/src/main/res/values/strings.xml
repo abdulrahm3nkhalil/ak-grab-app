@@ -754,4 +754,10 @@
     <string name="notification_speed">%1$s/s</string>
     <string name="notification_percent">%1$d%%</string>
     <string name="notification_dots">···</string>
+
+    <!-- The file name screen -->
+    <string name="fn_name">Name</string>
+    <string name="fn_subtitle">What the file will be called. Change any of it for this download only.</string>
+    <string name="fn_saved_as">Will be saved as</string>
+    <string name="fn_footer">The template stays available in Settings for anyone who wants their own pattern.</string>
 </resources>

@@ -118,16 +118,14 @@ class MoreOptionsBottomSheetDialog(
             }).show(parentFragmentManager, "cutSheet")
         },
         Row(R.drawable.ic_edit, R.string.mo_filename, { filenameSummary() }) {
-            UiUtil.showFilenameTemplateDialog(
-                requireActivity(),
-                item.customFileNameTemplate,
-                getString(R.string.mo_filename),
-                null,
-                item
-            ) { template ->
-                item.customFileNameTemplate = template
-                refresh()
-            }
+            // the render gives this row a screen of its own: the name, the author and the container
+            // it is built from, with what the file will actually be called above them
+            FileNameBottomSheetDialog(item, object : FileNameBottomSheetDialog.Listener {
+                override fun onItemChanged(item: DownloadItem) {
+                    listener.onItemChanged(item)
+                    refresh()
+                }
+            }).show(parentFragmentManager, "fileNameSheet")
         },
         Row(R.drawable.ic_access_folder, R.string.mo_folder, { folderSummary() }) {
             // the same thing the configure sheet asks for, in the same shape: the folder as a path

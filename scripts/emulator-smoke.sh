@@ -629,9 +629,10 @@ elif [ "$DL_STATE" != "1" ]; then
 else
   note "the app has a running download's notification in the shade (seen on poll $i)"
 fi
-# the frame has to catch the card with a real percentage in it, not the preparing state it is in
-# during the first seconds: the 30MB file runs for minutes, so twenty seconds in is safely mid-way
-sleep 20
+# The renders are dark, and the shade follows the system theme, so the frames are taken in night
+# mode: on a light shade the card sits in a white row that the render never has.
+adb shell cmd uimode night yes >/dev/null 2>&1 || true
+sleep 4
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
 sleep 3
 # both states, because they are drawn from different views: the collapsed row comes from
@@ -639,6 +640,12 @@ sleep 3
 # the topmost notification, which on a busy shade is not ours
 shot 12-notif-downloading
 dump ui-notif-downloading
+# and again a few seconds in, which is the state with a real percentage in it: the first shot can
+# catch the preparing card, and on 6f0a5de the twenty second one caught the finished card because
+# the file was already down
+sleep 8
+shot 12c-notif-downloading-progress
+dump ui-notif-downloading-progress
 # tap our own row to expand it, then photograph the expanded card
 NOTIF_TAP=$(python3 - "$OUT/ui-notif-downloading.xml" <<'ZP9X'
 import re, sys
