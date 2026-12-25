@@ -1086,7 +1086,9 @@ if tap_text "Search" >/dev/null 2>&1; then
 fi
 shot 17-settings-processing
 dump ui-settings-processing
-if [ "$SETTINGS_SEARCHED" = "1" ] && grep -qi 'text="remove audio"' "$OUT/ui-settings-processing.xml"; then
+# case-sensitive on purpose: the search field echoes the query in lower case, and the setting's own
+# title is "Remove audio" - a case-insensitive match finds the field and calls it a result
+if [ "$SETTINGS_SEARCHED" = "1" ] && grep -q 'text="Remove audio"' "$OUT/ui-settings-processing.xml"; then
   fail "searching Settings for its own name still finds a Remove audio entry"
 elif [ "$SETTINGS_SEARCHED" = "1" ]; then
   echo "   a search of every settings screen for \"remove audio\" returns no such entry"

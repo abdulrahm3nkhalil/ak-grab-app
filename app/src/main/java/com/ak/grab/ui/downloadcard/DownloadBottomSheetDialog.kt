@@ -227,7 +227,15 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                 if (contentView != null && scroll != null && inner != null && inner.height > 0) {
                     val screenH = sheet.rootView.height.takeIf { it > 0 }
                         ?: resources.displayMetrics.heightPixels
-                    val cap = (screenH * 0.94f).toInt()
+                    // The room the panel has is what is left below where its top edge actually
+                    // sits. The sheet's top is at y=685 on every frame whatever its height - the
+                    // behavior pins it there - so a panel taller than 1920-685 = 1235px hangs off
+                    // the bottom of the display with its button. 94% of the screen was the wrong
+                    // number: it is 1804, and it is not where the sheet starts.
+                    val loc = IntArray(2)
+                    sheet.getLocationOnScreen(loc)
+                    val cap = if (loc[1] in 1 until screenH) screenH - loc[1]
+                    else (screenH * 0.94f).toInt()
                     // everything that is not the scrolling list: the handle, the mark and the
                     // title, the three sections' headers, and the button with its margins
                     val chrome = contentView.height - scroll.height
