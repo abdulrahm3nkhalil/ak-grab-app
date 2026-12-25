@@ -220,7 +220,11 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                 // zero, and a cap of zero is silently skipped
                 val rootH = sheet.rootView.height.takeIf { it > 0 }
                     ?: resources.displayMetrics.heightPixels
-                val cap = (rootH * 0.94f).toInt()
+                // The room the sheet actually has is the height the behavior gives it, not a
+                // fraction of the window: on the multi-format panel the sheet was 1235px tall while
+                // 94% of the window is 1804, so a cap of 1804 never bit and the 1416px content
+                // simply hung below the sheet with the button clipped off the bottom of the screen.
+                val cap = sheet.height.takeIf { it > 0 } ?: (rootH * 0.94f).toInt()
                 if (cap > 0 && behavior.maxHeight != cap) {
                     behavior.maxHeight = cap
                     sheet.requestLayout()
