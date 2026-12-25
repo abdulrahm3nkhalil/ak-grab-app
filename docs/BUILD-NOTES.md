@@ -689,3 +689,16 @@ downloads list, the library list and the More screen - now carry a 72dp bottom p
 `clipToPadding="false"`, so the list scrolls its last row clear of the bar instead of under it. 72dp
 is the nav's 64dp plus 8dp of air; the number is tied to the nav's height in `activity_main.xml` and
 is commented there. Proven at 200% text, where the rows are tallest.
+
+## One recording of the motion, in the order it is worth watching (his ask)
+
+`scripts/motion-clip.sh` records the emulator's screen and drives the app through four beats in this
+order: the AK mark typing itself in on the welcome intro, the tab underline travelling between tabs,
+a download whose progress bar steps with its number, and the empty library's loop running and then
+stopping when the tab is left.
+
+It installs fresh on purpose - the intro only exists on a first launch, and a run that inherits an
+installed app has nothing to record there. It is a `motion-clip` job of its own, `continue-on-error`,
+so a recording that goes wrong cannot hold up the assertions. The recording is started before the
+launch and stopped after the last beat; the cutting happens outside the runner, because the beats do
+not land on a fixed clock.
