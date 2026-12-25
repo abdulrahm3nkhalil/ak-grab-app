@@ -645,7 +645,9 @@ except OSError:
     sys.exit(0)
 for m in re.finditer(r'<node[^>]*>', data):
     tag = m.group(0)
-    if 'package="com.ak.grab"' in tag or 'text="Downloading"' in tag or 'text="AK"' in tag:
+    # the shade draws its rows under com.android.systemui, so the app's package is not on the
+    # node; the row is found by the app's own name, which is what the header shows
+    if 'text="AK Grab"' in tag or 'package="com.ak.grab"' in tag or 'text="Downloading"' in tag:
         b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
         if b:
             print((int(b.group(1)) + int(b.group(3))) // 2, (int(b.group(2)) + int(b.group(4))) // 2)
