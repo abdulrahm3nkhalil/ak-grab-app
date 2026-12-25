@@ -672,6 +672,22 @@ dump ui-notif-downloading
 sleep 2
 shot 12c-notif-downloading-progress
 dump ui-notif-downloading-progress
+# the same download, the same card, three shift modes: the setting is read on every notification
+# update, so two seconds after it changes the next update draws the new shape. Doing it this way
+# also removes the three-download version's failure mode, where repeated links started nothing.
+for SHIFT in 1 2 3; do
+  case "$SHIFT" in
+    1) SHIFT_NAME="translate" ;;
+    2) SHIFT_NAME="margin" ;;
+    3) SHIFT_NAME="centred" ;;
+  esac
+  adb shell settings put global ak_notif_shift $SHIFT >/dev/null 2>&1 || true
+  sleep 2
+  shot "12e-notif-shift-$SHIFT_NAME"
+  dump "ui-notif-shift-$SHIFT_NAME"
+done
+adb shell settings put global ak_notif_shift 0 >/dev/null 2>&1 || true
+sleep 1
 # tap our own row to expand it, then photograph the expanded card
 NOTIF_TAP=$(python3 - "$OUT/ui-notif-downloading.xml" <<'ZP9X'
 import re, sys
@@ -705,43 +721,6 @@ for i in $(seq 1 40); do
   sleep 3
   if adb shell dumpsys notification --noredact 2>/dev/null | grep -q "android.title=String (Downloaded"; then break; fi
 done
-echo "== how far the card's left edge can be moved inside the decorated row"
-# Three attempts, each photographed on its own download: a huge translation (does a drawing transform
-# reach the view at all?), a negative start margin (a layout property, which a clipping parent treats
-# differently), and the fallback - the fill inset so the card's gaps are equal. The switch is a debug
-# setting; release builds ignore it.
-SHIFT_URLS=(
-  "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/1080/Big_Buck_Bunny_1080_10s_30MB.mp4"
-  "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720/Big_Buck_Bunny_720_10s_10MB.mp4"
-  "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4"
-)
-for SHIFT in 1 2 3; do
-  case "$SHIFT" in
-    1) SHIFT_NAME="translate" ;;
-    2) SHIFT_NAME="margin" ;;
-    3) SHIFT_NAME="centred" ;;
-  esac
-  SHIFT_URL="${SHIFT_URLS[$((SHIFT-1))]}"
-  adb shell settings put global ak_notif_shift $SHIFT >/dev/null 2>&1 || true
-  # a different link per mode: the same URL three times in a row produced no notification at all on
-  # 9b65efb, and three empty shade frames cannot tell a shift from a download that never started
-  if open_panel_for "$SHIFT_URL" "big_buck_bunny" "shift-$SHIFT_NAME"; then
-    press_download && note "pressed DOWNLOAD with shift mode $SHIFT ($SHIFT_NAME) on $SHIFT_URL"
-  fi
-  for i in $(seq 1 20); do
-    sleep 1
-    adb shell dumpsys notification --noredact 2>/dev/null | grep -q "pkg=$PKG" && break
-  done
-  adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
-  sleep 1
-  shot "12e-notif-shift-$SHIFT_NAME"
-  dump "ui-notif-shift-$SHIFT_NAME"
-  adb shell cmd statusbar collapse >/dev/null 2>&1 || true
-  sleep 2
-done
-adb shell settings put global ak_notif_shift 0 >/dev/null 2>&1 || true
-note "the shift switch is back to none"
-
 echo "== the notification card, after a download has finished"
 adb shell dumpsys notification --noredact 2>/dev/null > "$OUT/notif-done-dumpsys.txt" || true
 if grep -q "pkg=$PKG" "$OUT/notif-done-dumpsys.txt" 2>/dev/null; then
