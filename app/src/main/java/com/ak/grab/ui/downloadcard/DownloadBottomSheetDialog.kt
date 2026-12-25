@@ -250,6 +250,20 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                         rootParent.requestLayout()
                     }
                 }
+                // The sheet is the view that wraps the panel, and it is the one that has to follow
+                // its content: if its height was pinned to a number - by the behavior, by an earlier
+                // layout, by a taller link - the panel stops growing when the format rows arrive and
+                // the button is drawn past its bottom. It is told to wrap again whenever its height
+                // and its content's disagree.
+                val sheetLp = sheet.layoutParams
+                if (sheetLp != null && contentView != null &&
+                    sheet.height > 0 && contentView.height != sheet.height &&
+                    sheetLp.height != ViewGroup.LayoutParams.WRAP_CONTENT
+                ) {
+                    sheetLp.height = ViewGroup.LayoutParams.WRAP_CONTENT
+                    sheet.layoutParams = sheetLp
+                    sheet.requestLayout()
+                }
                 val windowH = rootParent?.height ?: 0
                 if (sheet.height > sheetMaxHeight) sheetMaxHeight = sheet.height
                 val cap = windowH.takeIf { it > 0 }
@@ -272,6 +286,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                 android.util.Log.i(
                     "AKSheet",
                     "cap=$cap window=$windowH maxSheet=$sheetMaxHeight root=$rootH sheet=${sheet.height} " +
+                        "sheetLp=${sheet.layoutParams?.height} " +
                         "content=${content?.height} scroll=${scroll?.height} " +
                         "button=${button?.top}-${button?.bottom}"
                 )
