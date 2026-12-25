@@ -1046,7 +1046,16 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                 runCatching { updateFaceSummary() }
             }
         }
-        ConfigureDownloadBottomSheetDialog(item, listener).show(parentFragmentManager, "configureSheet")
+        MoreOptionsBottomSheetDialog(item, object : MoreOptionsBottomSheetDialog.Listener {
+            override fun onItemChanged(changed: DownloadItem) {
+                listener.onDownloadItemUpdate(changed)
+            }
+
+            override fun onStartDownload() {
+                // the one start path, not a copy of it
+                startDownload()
+            }
+        }).show(parentFragmentManager, "moreOptionsSheet")
     }
 
     /** Marks the group that a tap on Download will download from. */
