@@ -1181,6 +1181,28 @@ fi
 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
 
+echo "== the duplicate warning: the same link again asks before it downloads twice"
+# The dialog and its strings already exist; what was never proven is that a person actually meets
+# them. The same link is opened after it has been downloaded once, DOWNLOAD is pressed, and the
+# dialog's own title has to be on the screen.
+if open_panel_for "$QUEUE_URL" "big_buck_bunny" "duplicate"; then
+  if tap_text "DOWNLOAD"; then
+    sleep 7
+    shot 21-duplicate
+    dump ui-duplicate
+    if grep -q "Download already exists" "$OUT/ui-duplicate.xml" 2>/dev/null; then
+      echo "   the same link again asks \"Download already exists\" before it downloads twice"
+    else
+      fail "the same link downloaded again with no duplicate warning (emulator-out/ui-duplicate.xml, 21-duplicate.png)"
+    fi
+    adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+  else
+    note "could not press DOWNLOAD on the duplicate case"
+  fi
+else
+  note "the panel did not open for the duplicate case"
+fi
+
 echo "== 200% text: the same screens, at twice the type size"
 # The accessibility item is not "does it scale" but "does it still fit", so the app is restarted at
 # font_scale 2.0 and the two screens a person actually reads - the library and the panel - are

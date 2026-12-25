@@ -516,3 +516,17 @@ height, its underline, its selected and unselected colours and the tab labels ar
 nav's own tint still colours the glyphs, which is why the paths are a single flat fill.
 
 He was offered a version with Home left as it was, and chose all three.
+
+## The duplicate warning, the size and the quality were already there - now they are checked
+
+Three items on the feature list turned out to be built already, so the work is proof rather than
+code, and each now has a check that will notice if it goes away:
+
+- **duplicate warning**: `DownloadsAlreadyExistDialog` with its own strings ("Download already
+  exists", "Do you still want to download?"). The smoke run now opens the same link a second time
+  after it has been downloaded, presses DOWNLOAD, and fails unless the dialog's title is on screen.
+- **size and quality preview**: `UiUtil.populateFormatCard` already prints the container, the
+  quality note, the codec, the bitrate and the file size, marks an approximate size with `~` and
+  tints it, and sums the chosen audio tracks' sizes into a video row. Nothing to build.
+- **settings search**: proven earlier - a search of every settings screen for "Remove audio"
+  returns no such entry.
