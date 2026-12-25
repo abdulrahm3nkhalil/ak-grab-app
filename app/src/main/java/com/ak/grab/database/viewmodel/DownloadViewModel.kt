@@ -355,7 +355,10 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
             playlistURL = resultItem.playlistURL,
             playlistIndex = resultItem.playlistIndex,
             incognito = sharedPreferences.getBoolean("incognito", false),
-            availableSubtitles = resultItem.availableSubtitles
+            availableSubtitles = resultItem.availableSubtitles,
+            // a new item inherits the app-wide SponsorBlock setting, so a download behaves exactly
+            // as it did before the More options screen existed unless that screen changes it
+            useSponsorBlock = sharedPreferences.getBoolean("use_sponsorblock", true)
         )
     }
 
@@ -553,7 +556,8 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
             DownloadRepository.Status.Queued.toString(),
             0,
             null,
-            incognito = sharedPreferences.getBoolean("incognito", false)
+            incognito = sharedPreferences.getBoolean("incognito", false),
+            useSponsorBlock = sharedPreferences.getBoolean("use_sponsorblock", true)
         )
 
     }

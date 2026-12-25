@@ -1126,7 +1126,9 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
             }
 
 
-            if (sharedPreferences.getBoolean("use_sponsorblock", true)){
+            // the item's own choice, which starts as the app-wide setting and can be changed on the
+            // More options screen for one download
+            if (downloadItem.useSponsorBlock){
                 if (sponsorBlockFilters.isNotEmpty()) {
                     val filters = java.lang.String.join(",", sponsorBlockFilters.filter { it.isNotBlank() })
                     if (filters.isNotBlank()) {
@@ -1406,7 +1408,7 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
                 val supportedContainers = context.resources.getStringArray(R.array.video_containers)
 
                 if (downloadItem.videoPreferences.addChapters && downloadItem.downloadSections.isBlank()) {
-                    if (sharedPreferences.getBoolean("use_sponsorblock", true)){
+                    if (downloadItem.useSponsorBlock){
                         request.addOption("--sponsorblock-mark", "all")
                     }
                     request.addOption("--embed-chapters")

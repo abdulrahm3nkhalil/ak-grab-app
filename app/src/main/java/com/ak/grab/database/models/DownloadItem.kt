@@ -51,5 +51,9 @@ data class DownloadItem(
     @ColumnInfo(defaultValue = "0")
     var queueOrder: Int = 0,
     @ColumnInfo(defaultValue = "0")
-    var mergeCuts: Boolean = false
+    var mergeCuts: Boolean = false,
+    // per download, chosen on the More options screen: SponsorBlock is an app-wide preference in
+    // the settings, but a single download can want it on or off regardless
+    @ColumnInfo(defaultValue = "0")
+    var useSponsorBlock: Boolean = false
 ) : Parcelable
