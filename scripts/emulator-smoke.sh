@@ -762,6 +762,9 @@ sleep 4
 if open_panel_for "$QUEUE_URL" "big_buck_bunny" "night"; then
   sleep 2
   settle_panel
+  sleep 3
+  settle_panel
+  adb logcat -d -s AKSheet 2>/dev/null | tail -3 > "$OUT/aksheet-before-night-shot.log" || true
   shot 15-share-panel-night
   dump ui-share-panel-night
   note "the share panel is photographed in night mode on a single-format mp4 ($QUEUE_URL)"
@@ -774,6 +777,13 @@ MULTI_URL="https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_1
 if open_panel_for "$MULTI_URL" "bipbop" "night-multi"; then
   sleep 2
   settle_panel
+  # the rows arrive after the sheet has settled once, and the sheet grows when they do: the frame
+  # and the sheet's own log have to describe the same moment, so the log is read right before the
+  # shutter and the panel is given time to take its final height
+  sleep 3
+  settle_panel
+  adb logcat -d -s AKSheet 2>/dev/null | tail -3 > "$OUT/aksheet-before-multi-shot.log" || true
+  cat "$OUT/aksheet-before-multi-shot.log"
   shot 15b-share-panel-night-multi
   dump ui-share-panel-night-multi
   # the sheet's own numbers for THIS panel, not the first one of the run
