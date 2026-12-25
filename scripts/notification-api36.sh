@@ -69,6 +69,15 @@ ls -la "$OUT" | head -3
 echo "== installing"
 adb install -r "$APK" > "$OUT/install.txt" 2>&1 || fail "install failed (see install.txt)"
 
+# The app has to be allowed to post at all. The API 34 smoke run grants nothing on purpose, to
+# prove the app works with every permission denied - but this job exists to photograph the card, and
+# on API 36 a denied POST_NOTIFICATIONS puts the app's channel at importance NONE: the API 36 run
+# photographed a shade with no AK Grab row in it while dumpsys still listed the notification.
+echo "== allowing notifications, because this job exists to photograph one"
+adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
+adb shell dumpsys notification --noredact 2>/dev/null | grep -i "importance=" | head -3 > "$OUT/importance-before.txt" || true
+cat "$OUT/importance-before.txt"
+
 echo "== launching and clearing onboarding"
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || fail "could not launch"
 sleep 15

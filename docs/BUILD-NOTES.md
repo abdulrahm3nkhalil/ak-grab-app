@@ -661,3 +661,16 @@ made reflectively, inside `runCatching`: on a platform that has them the chip ap
 does not the card is posted exactly as before. A build that does not compile is a worse outcome than
 a chip that might not appear, and this is the only place in the app where a platform API is called by
 name.
+
+## The API 36 shade had no AK Grab row because the app was never allowed to post
+
+The API 36 frame was the answer: the shade opened, the platform's own "Android System" row was there,
+and the app's row was not - while `dumpsys notification` still listed it and the run's own poll found
+it within five seconds. The dump also said why: `AppSettings: com.ak.grab importance=NONE`. A denied
+`POST_NOTIFICATIONS` puts the app's channel at importance NONE, and a notification nobody may see is
+not a notification.
+
+That is correct behaviour for the app and a mistake in this job: the API 34 smoke run grants nothing
+on purpose, to prove the app works with every permission denied, but the API 36 job exists to
+photograph a card. It now grants `POST_NOTIFICATIONS` before launching and records the channel's
+importance, so the next run tests promotion instead of testing the permission.
