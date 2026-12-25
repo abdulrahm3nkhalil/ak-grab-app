@@ -472,3 +472,16 @@ second run should not go red on the same known thing.
 
 The font scale is put back to 1.0 and the app force-stopped afterwards, so nothing later in the run
 inherits the doubled type.
+
+## A measurement that cannot run must not read as a wrong screen (harness)
+
+On 528e333 the run went red on two screens that were correct. `scripts/assert_card_frame.py`
+imported numpy for its pixel scan, the CI runner does not have numpy, and the traceback became "the
+More options card is not the render's size" and "the file name screen's card is not the render's
+size". The screens were fine: the same run's dump assertion passed with a **64.4dp** row pitch
+against the render's 65.0dp and a **51.0dp** button **24.0dp** off the bottom edge.
+
+Two changes, so it cannot happen twice: the script is standard library only (zlib and struct, the
+same way `assert_indicator.py` reads a frame), and `assert_card` in the smoke script separates exit
+code 2 - the frame is missing or unreadable, so nothing was measured, a note - from exit code 1 - the
+card really is the wrong size, a failure.
