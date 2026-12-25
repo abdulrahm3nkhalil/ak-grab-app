@@ -113,7 +113,17 @@ class ActiveDownloadsFragment : Fragment(), ActiveDownloadAdapter.OnItemClickLis
 
                     requireActivity().runOnUiThread {
                         try {
-                            progressBar?.setProgressCompat(AkMotion.steppedProgress(event.progress), false)
+                            val stepped = AkMotion.steppedProgress(event.progress)
+                            if (progressBar != null && progressBar.progress != stepped) {
+                                // The bar's own step, stamped: the gap between two lines is how long
+                                // the number sat still, which is what "the bar feels slow" means.
+                                com.ak.grab.util.AkTrace.frame(
+                                    "progress",
+                                    stepped,
+                                    "raw=${event.progress}"
+                                )
+                            }
+                            progressBar?.setProgressCompat(stepped, false)
                             outputText?.text = event.output
                         }catch (ignored: Exception) {}
                     }

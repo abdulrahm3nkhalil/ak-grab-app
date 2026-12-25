@@ -241,6 +241,10 @@ jobs:
             chmod +x scripts/motion-clip.sh
             scripts/motion-clip.sh "${{ steps.apk.outputs.path }}"
 
+      - name: Motion timings
+        if: always()
+        run: python3 scripts/motion-timing.py emulator-out-motion-clip/motion-timing.txt || true
+
       - name: Upload the clip
         if: always()
         uses: actions/upload-artifact@v4

@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""Turn the app's own AKMOTION frame log into the numbers "it feels heavy" is answered with.
+
+Reads one line per animation frame - `AKMOTION <beat> step=<i> t=<uptimeMillis> ...` - and reports,
+per beat: how many frames the app was given, the gap between consecutive frames, how many of those
+gaps are long enough to be a dropped frame, and how long each step actually took. 60Hz means a frame
+every ~16.7ms; a gap of 25ms or more is one frame the app never got to draw.
+
+Usage: motion-timing.py <motion-timing.txt>
+"""
+import re
+import statistics
+import sys
+
+FRAME = re.compile(r"AKMOTION (\w+) step=(-?\d+) t=(\d+)")
+FRAME_MS = 1000.0 / 60.0
+DROPPED_MS = 25.0          # one whole frame missed at 60Hz
+BADLY_DROPPED_MS = 50.0    # three frames missed
+
+
+def main(path):
+    beats = {}
+    for line in open(path, encoding="utf-8", errors="ignore"):
+        m = FRAME.search(line)
+        if m:
+            beat, step, t = m.group(1), int(m.group(2)), int(m.group(3))
+            beats.setdefault(beat, []).append((t, step))
+
+    if not beats:
+        print("TIMING: no AKMOTION lines - the app was not launched with ak.trace=true")
+        return 1
+
+    for beat, frames in beats.items():
+        frames.sort()
+        stamps = [t for t, _ in frames]
+        gaps = [b - a for a, b in zip(stamps, stamps[1:])]
+        dropped = [g for g in gaps if g >= DROPPED_MS]
+        badly = [g for g in gaps if g >= BADLY_DROPPED_MS]
+        span = stamps[-1] - stamps[0] if len(stamps) > 1 else 0
+        print(f"TIMING {beat}: frames={len(frames)} span={span}ms")
+        if gaps:
+            print(
+                "TIMING %s: frame gap median=%.1fms mean=%.1fms max=%dms  dropped>=25ms=%d (%.1f%%)  >=50ms=%d"
+                % (
+                    beat,
+                    statistics.median(gaps),
+                    statistics.mean(gaps),
+                    max(gaps),
+                    len(dropped),
+                    100.0 * len(dropped) / len(gaps),
+                    len(badly),
+                )
+            )
+        # when each step index was first reached: the step's real duration
+        first_seen = {}
+        order = []
+        for t, step in frames:
+            if step not in first_seen:
+                first_seen[step] = t
+                order.append(step)
+        if len(order) > 1:
+            parts = []
+            for a, b in zip(order, order[1:]):
+                parts.append(f"{a}->{b} {first_seen[b] - first_seen[a]}ms")
+            print(f"TIMING {beat}: steps " + " | ".join(parts))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else "emulator-out-motion-clip/motion-timing.txt"))

@@ -16,6 +16,16 @@ adb() { command timeout 60 adb "$@"; }
 
 dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > "$OUT/$1.xml" 2>/dev/null; }
 
+# The frame timings, measured on the device rather than argued about from a recording. The app logs
+# one line per animation frame to AKMOTION (only when launched with ak.trace=true), and gfxinfo is
+# the platform's own count of the frames it drew and threw away - the app cannot see the ones it was
+# never given, so the two together are what "it feels heavy" gets answered with.
+gfx_reset() { adb shell dumpsys gfxinfo "$PKG" reset >/dev/null 2>&1; }
+gfx_read() {
+  adb shell dumpsys gfxinfo "$PKG" > "$OUT/gfx-$1.txt" 2>&1
+  grep -E "Total frames rendered|Janky frames|50th percentile|90th percentile|95th percentile|99th percentile|Number Missed Vsync|Number Slow UI thread|Number Slow issue draw commands" "$OUT/gfx-$1.txt" | sed 's/^ *//' | sed "s/^/GFX $1 /" || true
+}
+
 tap_text() {
   local pattern="$1" bounds
   dump ui
@@ -52,11 +62,15 @@ adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
 
 echo "== recording"
 adb shell rm -f /sdcard/motion.mp4 >/dev/null 2>&1 || true
-adb shell screenrecord --size 540x960 --bit-rate 2000000 --time-limit 90 /sdcard/motion.mp4 &
+adb shell screenrecord --size 720x1280 --bit-rate 16000000 --time-limit 120 /sdcard/motion.mp4 &
 REC=$!
 sleep 2
-adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
+adb logcat -c >/dev/null 2>&1 || true
+gfx_reset
+# launched with the trace on, so every animation frame reports its own timestamp
+adb shell am start -n "$PKG/.MainActivity" --ez ak.trace true >/dev/null 2>&1 || true
 sleep 7            # beat 1: the mark types itself in on the intro
+gfx_read mark
 
 echo "   beat 1: the typed mark"
 for i in 1 2 3 4 5 6; do
@@ -82,10 +96,12 @@ for i in $(seq 1 12); do
 done
 sleep 2
 # 1.5s apart: the travel is 220ms, and the recording has to hold each landing long enough to read
+gfx_reset
 for POS in 17 50 83 50 17; do
   adb shell input tap $(( W * POS / 100 )) $(( H - 60 )) >/dev/null 2>&1 || true
   sleep 1.5
 done
+gfx_read underline
 
 echo "   beat 4 first: the empty library's loop, and it stopping when the tab is left"
 adb shell input tap $(( W * 50 / 100 )) $(( H - 60 )) >/dev/null 2>&1 || true
@@ -98,8 +114,18 @@ adb shell am start -a android.intent.action.SEND -t text/plain \
   --es android.intent.extra.TEXT "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/1080/Big_Buck_Bunny_1080_10s_30MB.mp4" \
   -n "$PKG/.receiver.ShareActivity" >/dev/null 2>&1 || true
 sleep 8
+gfx_reset
 tap_text "DOWNLOAD" >/dev/null 2>&1 || true
 sleep 20
+gfx_read progress
+
+echo "== the app's own frame timings"
+adb logcat -d -s AKMOTION:D > "$OUT/motion-timing.txt" 2>&1 || true
+for BEAT in mark underline progress; do
+  N=$(grep -c "^.*AKMOTION.*$BEAT " "$OUT/motion-timing.txt" 2>/dev/null || true)
+  echo "TIMING $BEAT frames=$N"
+done
+grep -o "AKMOTION.*" "$OUT/motion-timing.txt" | head -5 || true
 
 echo "== stopping the recording"
 adb shell pkill -INT screenrecord >/dev/null 2>&1 || true

@@ -31,6 +31,7 @@ class WelcomeActivity : AppCompatActivity() {
     private val preferences: SharedPreferences by lazy { PreferenceManager.getDefaultSharedPreferences(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        com.ak.grab.util.AkTrace.enabled = intent?.getBooleanExtra("ak.trace", false) == true
         ThemeUtil.updateTheme(this)
         window.navigationBarColor = SurfaceColors.SURFACE_2.getColor(this)
         super.onCreate(savedInstanceState)

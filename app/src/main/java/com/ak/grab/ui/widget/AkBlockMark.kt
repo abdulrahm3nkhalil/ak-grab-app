@@ -55,9 +55,11 @@ class AkBlockMark @JvmOverloads constructor(
         // the real mark, block by block.
         revealed.reset()
         var index = 0
+        var revealedBlocks = 0
         for (row in 0 until ROWS) {
             for (column in 0 until COLUMNS) {
                 if (inked[row][column] && elapsed >= index * perBlock) {
+                    revealedBlocks++
                     revealed.addRect(
                         column * blockWidth,
                         row * blockHeight,
@@ -76,6 +78,11 @@ class AkBlockMark @JvmOverloads constructor(
             draw(canvas)
         }
         canvas.restoreToCount(save)
-        if (elapsed < AkMotion.SCREEN) postInvalidateOnAnimation()
+        if (elapsed < AkMotion.SCREEN) {
+            // The typing beat's own frames, so its interval and its dropped frames are measured and
+            // not guessed at from how it looks on a recording.
+            com.ak.grab.util.AkTrace.frame("mark", revealedBlocks, "elapsed=${elapsed}")
+            postInvalidateOnAnimation()
+        }
     }
 }

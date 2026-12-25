@@ -702,3 +702,21 @@ installed app has nothing to record there. It is a `motion-clip` job of its own,
 so a recording that goes wrong cannot hold up the assertions. The recording is started before the
 launch and stopped after the last beat; the cutting happens outside the runner, because the beats do
 not land on a fixed clock.
+
+## "It feels heavy" is answered with frame timings, not with an opinion
+
+He watched the first clip and said the motion felt slightly heavy. A recording is not evidence about
+the app: the first one was captured at 540x960 and 2 Mbps, which is a quarter of the emulator's own
+resolution and a bitrate that smears every moving edge, so a slow-looking recording and a slow
+animation look the same on it. Both had to be separated before anything was "fixed".
+
+The app now reports its own frames. `AkTrace` writes one `AKMOTION` line per animation frame -
+`<beat> step=<i> t=<uptimeMillis>` - for the three beats that were questioned: the tab underline's
+travel, the progress bar's steps and the AK mark being typed in. It is off unless the launch intent
+carries `ak.trace=true`, which only the motion-clip job passes, so a normal launch logs nothing. The
+same job resets and reads `dumpsys gfxinfo` around each beat, because the app can only report the
+frames it was given: the platform is the one that knows how many it threw away. `scripts/motion-timing.py`
+turns the log into the interval per step and the dropped-frame count, and runs in the job so the
+numbers are in the log and not only in an artifact.
+
+The recording is now 720x1280 at 16 Mbps, so the next clip is judged on motion and not on compression.

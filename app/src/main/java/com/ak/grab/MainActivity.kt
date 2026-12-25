@@ -119,6 +119,9 @@ class MainActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // The motion-clip job launches with ak.trace=true so the three animated beats report their
+        // own frame timings; every other launch leaves this off.
+        com.ak.grab.util.AkTrace.enabled = intent?.getBooleanExtra("ak.trace", false) == true
         // first run: the welcome flow asks for permissions and update preferences, then reopens this
         if (WelcomeActivity.isNeeded(PreferenceManager.getDefaultSharedPreferences(this))) {
             startActivity(Intent(this, WelcomeActivity::class.java).putExtra(WelcomeActivity.EXTRA_NEXT_INTENT, intent))
@@ -655,6 +658,13 @@ class MainActivity : BaseActivity() {
                 addUpdateListener { animator ->
                     val stepped = Math.floor(animator.animatedFraction.toDouble() * steps).toFloat() / steps
                     indicator.translationX = from + (to - from) * stepped
+                    // One line per frame: the gap between them is the interval the eye sees, and a
+                    // step index that repeats means a frame arrived without crossing a step.
+                    com.ak.grab.util.AkTrace.frame(
+                        "underline",
+                        (stepped * steps).toInt(),
+                        "frac=%.3f x=%.1f".format(animator.animatedFraction, indicator.translationX)
+                    )
                 }
                 start()
             }
