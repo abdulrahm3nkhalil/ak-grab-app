@@ -675,7 +675,7 @@
     <string name="welcome_restore_failed">Could not restore this backup</string>
     <string name="welcome_restoring">Restoring backup…</string>
     <string name="welcome_permissions_title">A few things first</string>
-    <string name="welcome_permissions_summary">Nothing here is required. Each one is asked for at the moment it is actually needed, and refusing leaves the app working.</string>
+    <string name="welcome_permissions_summary">Notifications is the one thing asked here, so a download can tell you how it is going. The rest are asked for at the moment they are needed, and refusing any of them leaves the app working.</string>
     <string name="welcome_continue">Continue</string>
     <string name="welcome_closing_line">You can change any of this later in Settings.</string>
     <string name="welcome_share_title">Share it to AK Grab</string>
@@ -691,6 +691,7 @@
     <string name="welcome_perm_storage_summary">Needed to save your downloads to the device.</string>
     <string name="welcome_perm_notifications">Notifications</string>
     <string name="welcome_perm_notifications_summary">Progress while a download runs</string>
+    <string name="welcome_perm_notifications_off">Off - downloads still run, but you will not see their progress. Turn it on in the phone settings.</string>
     <string name="welcome_perm_battery">Battery</string>
     <string name="welcome_perm_battery_summary">Stops Android killing a download</string>
     <string name="welcome_perm_alarms">Alarms</string>

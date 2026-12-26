@@ -144,6 +144,13 @@ class WelcomePermissionsFragment : Fragment(R.layout.fragment_welcome_permission
                     requestRuntime("notifications") {
                         notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                     }
+                },
+                summaryText = {
+                    if (hasPermission(Manifest.permission.POST_NOTIFICATIONS)) {
+                        getString(R.string.welcome_perm_notifications_summary)
+                    } else {
+                        getString(R.string.welcome_perm_notifications_off)
+                    }
                 }
             )
         }
@@ -214,6 +221,9 @@ class WelcomePermissionsFragment : Fragment(R.layout.fragment_welcome_permission
         }
         rows.forEach(::addRow)
 
+        // the ask itself happens in onResume: a permission request may only be launched once the
+        // fragment is resumed, and onViewCreated is too early
+
         if (folderRows.isNotEmpty()) {
             list.addView(TextView(context).apply {
                 setText(R.string.welcome_perm_folders_header)
@@ -234,6 +244,11 @@ class WelcomePermissionsFragment : Fragment(R.layout.fragment_welcome_permission
     override fun onResume() {
         super.onResume()
         render()
+        // A fresh install asks for notifications here, without waiting to be tapped: it is the one
+        // permission a download needs before anything else is useful, and it used to be a row with
+        // its button hidden and nothing requesting it - which is why he installed the draft and was
+        // never asked at all.
+        askForNotificationsOnce()
     }
 
     private fun render() {
@@ -244,6 +259,22 @@ class WelcomePermissionsFragment : Fragment(R.layout.fragment_welcome_permission
             row.action.setText(if (granted) R.string.welcome_allowed else R.string.welcome_allow)
             row.requiredBadge.isVisible = row.required && !granted
         }
+    }
+
+    /**
+     * Ask for notifications once, on the page that explains them.
+     *
+     * Once: a refusal is a decision, not a prompt to try again on every launch. The row keeps saying
+     * what is off and where to turn it on, and nothing blocks the rest of the app.
+     */
+    private fun askForNotificationsOnce() {
+        if (Build.VERSION.SDK_INT < 33) return
+        if (!isAdded) return
+        if (hasPermission(Manifest.permission.POST_NOTIFICATIONS)) return
+        val prefs = preferences()
+        if (prefs.getBoolean("notifications_asked", false)) return
+        prefs.edit(commit = true) { putBoolean("notifications_asked", true) }
+        runCatching { notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }
     }
 
     private fun hasPermission(permission: String) =
