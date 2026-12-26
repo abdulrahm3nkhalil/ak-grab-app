@@ -100,13 +100,12 @@ jobs:
           ./gradlew --stop || true
           free -m
 
-      # The APK a person installs, signed with the app's own key rather than the runner's debug key.
-      # Only when the repository has the key: without it this step is skipped and the phone artifact
-      # below falls back to the debug build, which installs but cannot update over a release-signed one.
-      - name: Build the release APK, when this repository has the release key
-        if: ${{ env.AK_KEYSTORE_B64 != '' }}
-        env:
-          AK_KEYSTORE_B64: ${{ secrets.AK_KEYSTORE_B64 }}
+      # The build a person installs. It used to run only when this repository carried the release key
+      # as a secret, and it does not: every "release" artifact this workflow ever produced was the
+      # debug build under another name, and the release variant had never been compiled anywhere.
+      # R8 is the only thing standing between the source and the APK people download, so the build
+      # runs unconditionally now and the signing below makes it installable without the key.
+      - name: Build the release APK
         run: |
           chmod +x ./gradlew
           # The ABIs are the build's own switch (app/build.gradle, -PakAbis). The default here carries
@@ -118,10 +117,39 @@ jobs:
           ./gradlew --stop || true
           free -m
 
+      # An unsigned APK cannot be installed on anything, and this repository has no release key, so
+      # the release APKs are signed with the runner's own debug key. The signature says nothing about
+      # what is being tested - R8's output is the same bytes either way - and the APK that ships is
+      # signed with the app's key outside this workflow, from the same source.
+      - name: Sign the release APK so the emulator can install it
+        run: |
+          set -euo pipefail
+          BT=$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)
+          AS="$ANDROID_HOME/build-tools/$BT/apksigner"
+          KS="$HOME/.android/debug.keystore"
+          if [ ! -f "$KS" ]; then
+            keytool -genkeypair -keystore "$KS" -storepass android -keypass android \
+              -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US" >/dev/null 2>&1
+          fi
+          count=0
+          for apk in app/build/outputs/apk/github/release/*.apk; do
+            [ -f "$apk" ] || continue
+            count=$((count + 1))
+            if "$AS" verify "$apk" >/dev/null 2>&1; then
+              echo "$apk is already signed, leaving it"
+            else
+              "$AS" sign --ks "$KS" --ks-pass pass:android --key-pass pass:android \
+                --ks-key-alias androiddebugkey "$apk"
+              echo "$apk signed with the runner's debug key so the emulator can install it"
+            fi
+          done
+          [ "$count" -gt 0 ] || { echo "::error::the release build produced no APK at all"; exit 1; }
+          ls -l app/build/outputs/apk/github/release/
+
       # Finding 9, proven rather than argued: the release dex must not contain the harness switch
       # names at all. The debug source set has them; the release one has an empty body.
       - name: Assert the release APK carries no test switches
-        if: ${{ env.AK_KEYSTORE_B64 != '' }}
         run: |
           set -euo pipefail
           APK=$(ls app/build/outputs/apk/github/release/*arm64-v8a*.apk | head -1)
@@ -179,7 +207,6 @@ jobs:
       # runs the plain path on it. The debug artifact above is a different binary with a different
       # source set, so it can say nothing about what R8 did to this one.
       - name: Upload the release APK for the release smoke
-        if: ${{ env.AK_KEYSTORE_B64 != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: ak-release-apk
@@ -250,7 +277,7 @@ jobs:
           set -euo pipefail
           APK=$(find rel -name "*x86_64*.apk" 2>/dev/null | head -1 || true)
           if [ -z "$APK" ]; then
-            echo "::error::no x86_64 release APK. Either the release build did not run (this repository has no release key) or release_abis left x86_64 out, and a two-ABI release cannot be installed on an x86_64 emulator."
+            echo "::error::no x86_64 release APK. Either the release build produced nothing or release_abis left x86_64 out, and a two-ABI release cannot be installed on an x86_64 emulator."
             exit 1
           fi
           echo "apk=$APK"
