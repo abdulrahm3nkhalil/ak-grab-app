@@ -134,7 +134,7 @@ class MainActivity : BaseActivity() {
         // a download that was running when the process died comes back here, not in App.onCreate: the
         // engine has to be unpacked and a screen has to exist, or the restarted worker spins without
         // an engine and its "running" state refuses every later download
-        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+        com.ak.grab.App.appScope().launch(kotlinx.coroutines.Dispatchers.IO) {
             runCatching { com.ak.grab.util.AkResume.recover(this@MainActivity) }
         }
         CrashListener(this).registerExceptionHandler()

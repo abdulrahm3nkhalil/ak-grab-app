@@ -53,7 +53,13 @@ data class DownloadItem(
     @ColumnInfo(defaultValue = "0")
     var mergeCuts: Boolean = false,
     // per download, chosen on the More options screen: SponsorBlock is an app-wide preference in
-    // the settings, but a single download can want it on or off regardless
+    // the settings, but a single download can want it on or off regardless. The Kotlin default is
+    // the app-wide default, so an item built anywhere - a history re-download, a saved item queued
+    // from another path - starts on, which is what "a new item inherits the setting" promises. Only
+    // two constructors read the preference; everything else fell through to false and the More
+    // options row then showed OFF as if that had been a choice. The column default stays "0": it is
+    // only ever used by SQL that inserts a row without naming this column, and changing it would be
+    // a schema change for no gain.
     @ColumnInfo(defaultValue = "0")
-    var useSponsorBlock: Boolean = false
+    var useSponsorBlock: Boolean = true
 ) : Parcelable

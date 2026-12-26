@@ -177,6 +177,12 @@ class App : Application() {
         val editor = sp.edit()
         pairs.forEach { (key, fallback, type) ->
             val stored = sp.getString(key, "").orEmpty()
+            // a folder chosen with the system picker is a content:// URI, and it is a real choice the
+            // person made. sanitizeDestination can only produce a MediaStore relative path, so
+            // running this one over it replaced his folder with Movies/AK Grab at first launch and
+            // the notice then said downloads had moved - without saying his choice was dropped.
+            // moveFile and moveToProvider already handle a content:// destination.
+            if (stored.startsWith("content://")) return@forEach
             val mapped = FileUtil.sanitizeDestination(stored, fallback)
             if (stored != mapped) {
                 editor.putString(key, mapped)
@@ -208,6 +214,14 @@ class App : Application() {
     companion object {
         private const val TAG = "App"
         private lateinit var applicationScope: CoroutineScope
+
+        /**
+         * Work that must outlive whatever screen asked for it. AkResume runs here: on a lifecycle
+         * scope, rotating the screen between the requeue write and startDownloadWorker cancelled the
+         * coroutine and left rows at Queued with no worker - the corpse AkResume exists to remove.
+         */
+        fun appScope(): CoroutineScope = applicationScope
+
         lateinit var instance: App
     }
 }
