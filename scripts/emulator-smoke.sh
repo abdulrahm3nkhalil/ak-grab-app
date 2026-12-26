@@ -409,6 +409,9 @@ if grep -qi "YTDLnis" "$OUT/ui.xml"; then
 fi
 
 echo "== tapping the three tabs"
+# the screen-change tap is the quietest sound in the app and the easiest to lose: the buffer is cleared
+# here so what is found afterwards can only come from the tab taps below
+adb logcat -c >/dev/null 2>&1 || true
 SIZE=$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | tail -1)
 W=${SIZE%x*}
 H=${SIZE#*x}
@@ -425,6 +428,14 @@ if python3 scripts/assert_header_mark.py "$OUT/04-tab-83.png" 2.625; then
   note "the More header carries the app's mark and no padlock"
 else
   fail "the More header is not the app's mark (emulator-out/04-tab-83.png)"
+fi
+
+# the tap fired on the tab changes above, or the four-sound change is only three
+adb logcat -d -s AKSOUND > "$OUT/aksound-tabs.log" 2>&1 || true
+if grep -qE "AKSOUND *: tap stream=[1-9]" "$OUT/aksound-tabs.log" 2>/dev/null; then
+  echo "   moving between tabs played the tap: $(grep -E 'AKSOUND.*tap stream' "$OUT/aksound-tabs.log" | tail -1 | sed 's/.*AKSOUND *: //')"
+else
+  fail "moving between tabs played no tap (emulator-out/aksound-tabs.log)"
 fi
 
 echo "== the nav's unselected ink, measured on the frame"
