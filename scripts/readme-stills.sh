@@ -90,6 +90,14 @@ adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
 adb logcat -c >/dev/null 2>&1 || true
 adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1
 sleep 8
+# The app is not on screen for the first few seconds after the launch, and a dump taken then is empty:
+# tap_text finds nothing, the loop below would call that "nothing left to tap", and the sheet would be
+# opened over a half-onboarded app. The first dump waits for the app itself.
+for i in $(seq 1 10); do
+  dump "00-launch-$i"
+  grep -q "package=\"$PKG\"" "$OUT/00-launch-$i.xml" 2>/dev/null && break
+  sleep 3
+done
 for i in $(seq 1 12); do
   dump "onboarding-$i"
   if tap_text "Get started"; then :
@@ -155,6 +163,11 @@ for i in $(seq 1 12); do
   dump "01-sheet-$i"
   if grep -qiE "buck|bunny" "$OUT/01-sheet-$i.xml" 2>/dev/null && grep -q 'text="DOWNLOAD"' "$OUT/01-sheet-$i.xml" 2>/dev/null; then
     SHEET=1; echo "   the sheet is up with the link (pass $i)"; break
+  fi
+  # the button is below the fold on this sheet, so a pass that only looks for it reads a working
+  # sheet as a broken one
+  if grep -q "package=\"$PKG\"" "$OUT/01-sheet-$i.xml" 2>/dev/null; then
+    adb shell input swipe 540 1500 540 1050 300 >/dev/null 2>&1 || true
   fi
 done
 [ "$SHEET" = "1" ] && shot "01-share-sheet" || fail "the share sheet never showed the link"

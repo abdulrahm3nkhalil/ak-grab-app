@@ -156,6 +156,12 @@ for i in $(seq 1 10); do
     shot 04-share-panel
     if tap_text "DOWNLOAD"; then PRESSED=1; echo "   pressed DOWNLOAD (pass $i)"; break; fi
   fi
+  # The sheet shows the link, the format and the source, and DOWNLOAD sits below the fold: a run
+  # that only looked for the button called a working sheet broken (run 52021031188). The sheet is
+  # nudged up on every pass where the app is on screen but the button is not.
+  if grep -q "package=\"$PKG\"" "$OUT/04-panel-$i.xml" 2>/dev/null; then
+    adb shell input swipe 540 1500 540 1050 300 >/dev/null 2>&1 || true
+  fi
 done
 [ "$PRESSED" = "1" ] || fail "the release build never offered DOWNLOAD for a direct media link (emulator-out/04-panel-*.xml)"
 
