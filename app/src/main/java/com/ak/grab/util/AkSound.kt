@@ -68,8 +68,10 @@ object AkSound {
             // the key is quieter than the stamp: it fires on every download, and a press should not be
             // the loudest thing in the app
             val volume = if (stamp) 0.9f else 0.55f
-            pool?.play(id, volume, volume, 1, 0, 1f)
-            Log.i(TAG, name)
+            // the stream id is the proof it played: SoundPool answers 0 when it did not start, and a
+            // run can tell "asked the audio system" from "the audio system started a stream"
+            val stream = pool?.play(id, volume, volume, 1, 0, 1f) ?: 0
+            Log.i(TAG, "$name stream=$stream")
         }.onFailure { Log.i(TAG, "$name failed: ${it.message}") }
     }
 }

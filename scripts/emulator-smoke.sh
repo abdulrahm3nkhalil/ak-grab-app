@@ -291,6 +291,15 @@ adb shell "ls -l '$STAGE'" > "$OUT/cleanup-before.txt" 2>&1 || true
 adb shell "run-as $PKG ls -l '$STAGE'" > "$OUT/cleanup-runas-before.txt" 2>&1 || true
 
 echo "== launching the app"
+# The sweep runs in App.onCreate, before any screen exists. A stale staged file is written by the app
+# itself first, because a file planted by adb shell belongs to the shell user and the app's delete of
+# it is refused - that is the state that made this case look like a broken sweep for several runs.
+adb shell am start -n "$PKG/.MainActivity" --ez ak.plant-stale true >/dev/null 2>&1 || true
+sleep 6
+adb shell "run-as $PKG ls -l '/storage/emulated/0/Android/data/$PKG/files/AK Grab/staging/video'" > "$OUT/plant-before.txt" 2>&1 || true
+adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+sleep 2
+adb logcat -c >/dev/null 2>&1 || true
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 \
   || fail "could not launch"
 sleep 15
@@ -314,6 +323,13 @@ elif grep -q "stale-sweep-test.bin" "$OUT/cleanup-before.txt" 2>/dev/null; then
   fi
 else
   note "the stale staged file could not be planted, so the sweep was not tested"
+fi
+if grep -q "stale-sweep-test.bin" "$OUT/plant-before.txt" 2>/dev/null; then
+  if grep -q "stale-sweep-test.bin" "$OUT/cleanup-runas-after.txt" 2>/dev/null; then
+    fail "the app's own stale staged file survived the launch (emulator-out/cleanup-runas-after.txt)"
+  else
+    echo "   the app's own stale staged file was there before the launch and gone after it"
+  fi
 fi
 if grep -qE "AKCLEAN *: removed=" "$OUT/akclean.log" 2>/dev/null; then
   echo "   $(grep -E 'AKCLEAN *: removed=' "$OUT/akclean.log" | tail -1 | sed 's/.*AKCLEAN *: //')"
@@ -1436,6 +1452,67 @@ if open_panel_for "$RESUME_URL" "bipbop" "resume" && press_download; then
   fi
 else
   note "could not start a download for the resume case"
+fi
+
+echo "== a full disk: the app says no at the door instead of failing mid-write"
+# The disk is not filled: the app is told it has 10MB free through its own launch extra, which is the
+# same code path StatFs feeds. What has to be true is that nothing is queued and the app says why.
+adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+sleep 2
+adb logcat -c >/dev/null 2>&1 || true
+adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "$QUEUE_URL" \
+  --ei ak.free-mb 10 -n "$PKG/.receiver.ShareActivity" >/dev/null 2>&1 || true
+if open_panel_for "$QUEUE_URL" "big_buck_bunny" "no-space" && tap_text "DOWNLOAD"; then
+  sleep 6
+  adb logcat -d -s AKSPACE > "$OUT/akspace.log" 2>&1 || true
+  if grep -qE "AKSPACE *: freeMb=10 action=refused" "$OUT/akspace.log" 2>/dev/null; then
+    echo "   the app saw 10MB free and refused to start: $(grep -E 'AKSPACE' "$OUT/akspace.log" | tail -1 | sed 's/.*AKSPACE *: //')"
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb shell cat /sdcard/ui.xml > "$OUT/ui-no-space.xml" 2>/dev/null
+    shot 24-no-space
+    if grep -qi "Not enough free space" "$OUT/ui-no-space.xml" 2>/dev/null; then
+      echo "   and the screen says why"
+    else
+      note "the refusal is in the log; the toast was gone before the dump"
+    fi
+  else
+    fail "a disk with 10MB free did not refuse the download (emulator-out/akspace.log)"
+  fi
+else
+  note "the panel did not offer DOWNLOAD for the full-disk case"
+fi
+# and back to a real disk, or every download after this would be refused
+adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+sleep 2
+adb shell am start -n "$PKG/.MainActivity" --ez ak.free-reset true >/dev/null 2>&1 || true
+sleep 3
+
+echo "== the two sounds: the audio system starts a stream for each"
+# The sounds are 8-bit and short; a run cannot hear them, but it can prove the audio system accepted
+# them: SoundPool answers 0 when a stream does not start, and the app logs the id it got back.
+adb shell settings put global zen_mode 0 >/dev/null 2>&1 || true
+adb shell cmd audio set-ringer-mode normal >/dev/null 2>&1 || true
+adb logcat -c >/dev/null 2>&1 || true
+if open_panel_for "$QUEUE_URL" "big_buck_bunny" "sound" && press_download; then
+  sleep 3
+  adb logcat -d -s AKSOUND > "$OUT/aksound.log" 2>&1 || true
+  if grep -qE "AKSOUND *: key stream=[1-9]" "$OUT/aksound.log" 2>/dev/null; then
+    echo "   the press played the key: $(grep -E 'AKSOUND.*key stream' "$OUT/aksound.log" | tail -1 | sed 's/.*AKSOUND *: //')"
+  else
+    fail "the press did not play a key sound (emulator-out/aksound.log)"
+  fi
+  for i in $(seq 1 30); do
+    sleep 5
+    adb logcat -d -s AKSOUND > "$OUT/aksound.log" 2>&1 || true
+    grep -qE "AKSOUND *: stamp stream=[1-9]" "$OUT/aksound.log" 2>/dev/null && break
+  done
+  if grep -qE "AKSOUND *: stamp stream=[1-9]" "$OUT/aksound.log" 2>/dev/null; then
+    echo "   the finished download played the stamp: $(grep -E 'AKSOUND.*stamp stream' "$OUT/aksound.log" | tail -1 | sed 's/.*AKSOUND *: //')"
+  else
+    fail "a finished download did not play the stamp (emulator-out/aksound.log)"
+  fi
+else
+  note "the panel did not offer DOWNLOAD for the sound case"
 fi
 
 echo "== the duplicate warning: the same link again asks before it downloads twice"

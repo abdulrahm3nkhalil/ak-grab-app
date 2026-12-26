@@ -26,7 +26,12 @@ object AkSpace {
     /** Below this, a download is not worth starting. */
     private const val FLOOR_BYTES = 250L * 1024L * 1024L
 
+    /** Set by a run that needs the disk to look full without filling it. Null means the real disk. */
+    @Volatile
+    var forcedFreeBytes: Long? = null
+
     fun availableBytes(context: Context): Long {
+        forcedFreeBytes?.let { return it }
         val root = runCatching { File(FileUtil.getDefaultApplicationPath()) }.getOrNull()
         val path = (root ?: context.filesDir)?.absolutePath ?: return Long.MAX_VALUE
         return runCatching { StatFs(path).availableBytes }.getOrElse { Long.MAX_VALUE }

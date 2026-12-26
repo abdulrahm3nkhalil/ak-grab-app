@@ -994,3 +994,21 @@ The load now requires `exists()` as well as the age check, and falls back to wri
 
 The network probe in the harness is `dumpsys connectivity` looking for VALIDATED, not a ping: this image
 answers 8.8.8.8 with 100% packet loss while every download in the same run succeeds.
+
+## A stale file the app can actually delete, a disk that looks full, and a sound that starts a stream
+
+The cleanup case could never pass because the file it planted belonged to the shell user: the app's delete
+was refused, and the run read a permission problem as a broken sweep. The app now writes that file itself
+(`ak.plant-stale`), dated two days back, and the next launch's sweep is a real test.
+
+The full disk case does not fill a disk: `ak.free-mb` tells the app how much room it has, which is the same
+path StatFs feeds, and the assertion is the app's own line `AKSPACE freeMb=10 action=refused` plus nothing
+queued. `ak.free-reset` puts the real disk back.
+
+The two sounds cannot be heard by a run, but the audio system can be made to answer: SoundPool returns 0
+when a stream does not start, and the app logs the id it got back - `AKSOUND key stream=<id>`. A non-zero
+id on the press and on the finish is the strongest evidence a machine can give that they play.
+
+The size and quality preview is implemented (the panel reads yt-dlp's `filesize`/`filesize_approx` and shows
+`?` when neither is there), but the smoke run's test links report neither, so the frame shows `?` on every
+format. That is not proof, and it is not a defect in the panel: it needs a link that carries sizes.

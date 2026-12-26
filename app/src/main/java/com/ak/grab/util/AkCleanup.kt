@@ -31,6 +31,23 @@ object AkCleanup {
 
     private val STAGING_TYPES = listOf("video", "audio", "other")
 
+    /**
+     * Writes a stale staged file as the app, for a run that needs to prove the sweep removes one.
+     *
+     * A file planted by `adb shell` cannot do that job: the shell user owns it, the app's delete is
+     * refused, and the run then reports the app as not sweeping when the truth is that the file was
+     * never the app's. This writes the file with the app's own hands, dated two days back, and the
+     * next launch's sweep is then a real test.
+     */
+    fun plantStale(context: Context, type: String = "video"): File? = runCatching {
+        val dir = File(FileUtil.getStagingPath(type)).apply { mkdirs() }
+        val file = File(dir, "stale-sweep-test.bin")
+        file.writeText("stale")
+        file.setLastModified(System.currentTimeMillis() - 2L * 24L * 60L * 60L * 1000L)
+        Log.i(TAG, "planted path=${file.absolutePath} exists=${file.exists()} size=${file.length()}")
+        file
+    }.getOrNull()
+
     fun sweep(context: Context) {
         var files = 0
         var failed = 0
