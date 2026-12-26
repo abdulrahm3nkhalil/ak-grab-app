@@ -15,8 +15,15 @@ import android.net.Uri
  */
 object AkCredit {
 
-    /** His page. One constant, deliberately: this is the only line that changes. */
-    const val URL: String? = null
+    /**
+     * His page. One constant, deliberately: this is the only line that changes.
+     *
+     * This is the link he sent. It and the older share link in @string/dev_url both resolve to the
+     * same profile - https://www.facebook.com/Abdulrahm3nkhalil/ - checked by following each one and
+     * reading its canonical URL and og:title ("Abdulrahman Khalil") on 26 December 2026. The About
+     * row keeps its own string; both point at one page.
+     */
+    const val URL: String? = "https://www.facebook.com/share/1EM4JFXMtp/"
 
     fun open(activity: Activity) {
         val url = URL ?: return
