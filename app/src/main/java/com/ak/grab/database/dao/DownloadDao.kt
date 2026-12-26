@@ -26,6 +26,10 @@ interface DownloadDao {
     @Query("SELECT * FROM downloads WHERE status='Active'")
     fun getActiveDownloads() : Flow<List<DownloadItem>>
 
+    /** Ids of every row that is not running now: a card left over from a kill belongs to one of them. */
+    @Query("SELECT id FROM downloads WHERE status != 'Active'")
+    fun getDownloadIdsNotActive() : List<Long>
+
     @Query("SELECT * FROM downloads WHERE status='Active' or status = 'Paused' ORDER BY id, CASE WHEN status='Active' THEN 0 ELSE 1 END")
     fun getActiveAndPausedDownloads() : Flow<List<DownloadItem>>
 

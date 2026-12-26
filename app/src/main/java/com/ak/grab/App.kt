@@ -1,5 +1,6 @@
 package com.ak.grab
 
+import android.util.Log
 import android.app.Activity
 import android.app.Application
 import android.content.Intent
@@ -90,6 +91,23 @@ class App : Application() {
                         sharedPreferences.edit()
                             .putBoolean(com.ak.grab.util.PermissionPrompts.pendingBattery(), true)
                             .apply()
+                    }
+                }
+                // A download card is posted ongoing, so it cannot be swiped away, and the only things
+                // that cancel it are the worker, the pause/cancel receivers and a resume that finishes
+                // the download. Kill the app mid-download and the card stays in the shade until the
+                // app is opened and that download is resumed and finished. Nothing swept it at launch.
+                // The notification id is the row id, so every row that is not Active now has a card
+                // that should not exist.
+                // The gap that is left: a row that was deleted outright has no id to look up, and its
+                // card stays. Closing that needs the posted ids recorded somewhere that survives the
+                // process, which is a bigger change than this one.
+                runCatching {
+                    val notificationUtil = NotificationUtil(this@App)
+                    val stale = db.downloadDao.getDownloadIdsNotActive()
+                    stale.forEach { notificationUtil.cancelDownloadNotification(it.toInt()) }
+                    if (stale.isNotEmpty()) {
+                        Log.i("AKCLEAN", "notifications cancelled=$stale.size for rows that are not running")
                     }
                 }
                 val scheduler = ObserveAlarmScheduler(this@App)
