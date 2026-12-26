@@ -440,7 +440,7 @@ class CommandTemplatesFragment : Fragment(), TemplatesAdapter.OnItemClickListene
                     actionState,
                     isCurrentlyActive
                 )
-                    .addSwipeLeftBackgroundColor(Color.RED)
+                    .addSwipeLeftBackgroundColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.ak_yellow))
                     .addSwipeLeftActionIcon(R.drawable.baseline_delete_24)
                     .create()
                     .decorate()

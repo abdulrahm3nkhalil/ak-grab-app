@@ -106,7 +106,8 @@ object ThemeUtil {
             }
             "ak" -> activity.setTheme(R.style.Theme_AK)
             "blue" -> activity.setTheme(R.style.Theme_Blue)
-            "red" -> activity.setTheme(R.style.Theme_Red)
+            // the red accent is gone from the picker; anyone who had it lands on the app theme
+            "red" -> activity.setTheme(R.style.Theme_AK)
             "green" -> activity.setTheme(R.style.Theme_Green)
             "purple" -> activity.setTheme(R.style.Theme_Purple)
             "yellow" -> activity.setTheme(R.style.Theme_Yellow)

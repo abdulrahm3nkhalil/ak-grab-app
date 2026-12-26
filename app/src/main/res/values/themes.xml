@@ -67,38 +67,9 @@
         <item name="colorSurfaceVariant">@color/ak_panel2</item>
         <item name="colorOnSurfaceVariant">@color/ak_dim</item>
         <item name="colorOutline">@color/ak_line</item>
-        <item name="colorError">@color/ak_red</item>
+        <item name="colorError">@color/ak_yellow</item>
     </style>
 
-    <style name="Theme.Red" parent="BaseTheme">
-        <item name="colorPrimary">@color/red_md_theme_light_primary</item>
-        <item name="colorOnPrimary">@color/red_md_theme_light_onPrimary</item>
-        <item name="colorPrimaryContainer">@color/red_md_theme_light_primaryContainer</item>
-        <item name="colorOnPrimaryContainer">@color/red_md_theme_light_onPrimaryContainer</item>
-        <item name="colorSecondary">@color/red_md_theme_light_secondary</item>
-        <item name="colorOnSecondary">@color/red_md_theme_light_onSecondary</item>
-        <item name="colorSecondaryContainer">@color/red_md_theme_light_secondaryContainer</item>
-        <item name="colorOnSecondaryContainer">@color/red_md_theme_light_onSecondaryContainer</item>
-        <item name="colorTertiary">@color/red_md_theme_light_tertiary</item>
-        <item name="colorOnTertiary">@color/red_md_theme_light_onTertiary</item>
-        <item name="colorTertiaryContainer">@color/red_md_theme_light_tertiaryContainer</item>
-        <item name="colorOnTertiaryContainer">@color/red_md_theme_light_onTertiaryContainer</item>
-        <item name="colorError">@color/red_md_theme_light_error</item>
-        <item name="colorErrorContainer">@color/red_md_theme_light_errorContainer</item>
-        <item name="colorOnError">@color/red_md_theme_light_onError</item>
-        <item name="colorOnErrorContainer">@color/red_md_theme_light_onErrorContainer</item>
-        <item name="android:colorBackground">@color/red_md_theme_light_background</item>
-        <item name="colorOnBackground">@color/red_md_theme_light_onBackground</item>
-        <item name="colorSurface">@color/red_md_theme_light_surface</item>
-        <item name="colorOnSurface">@color/red_md_theme_light_onSurface</item>
-        <item name="colorSurfaceVariant">@color/red_md_theme_light_surfaceVariant</item>
-        <item name="colorOnSurfaceVariant">@color/red_md_theme_light_onSurfaceVariant</item>
-        <item name="colorOutline">@color/red_md_theme_light_outline</item>
-        <item name="colorOnSurfaceInverse">@color/red_md_theme_light_inverseOnSurface</item>
-        <item name="colorSurfaceInverse">@color/red_md_theme_light_inverseSurface</item>
-        <item name="colorPrimaryInverse">@color/red_md_theme_light_inversePrimary</item>
-
-    </style>
 
     <style name="Theme.Blue" parent="BaseTheme">
 
@@ -115,7 +86,7 @@
         <item name="colorOnTertiary">@color/blue_md_theme_light_onTertiary</item>
         <item name="colorTertiaryContainer">@color/blue_md_theme_light_tertiaryContainer</item>
         <item name="colorOnTertiaryContainer">@color/blue_md_theme_light_onTertiaryContainer</item>
-        <item name="colorError">@color/blue_md_theme_light_error</item>
+        <item name="colorError">@color/ak_yellow</item>
         <item name="colorErrorContainer">@color/blue_md_theme_light_errorContainer</item>
         <item name="colorOnError">@color/blue_md_theme_light_onError</item>
         <item name="colorOnErrorContainer">@color/blue_md_theme_light_onErrorContainer</item>
@@ -148,7 +119,7 @@
         <item name="colorTertiaryContainer">@color/yellow_md_theme_light_tertiaryContainer</item>
         <item name="colorOnTertiaryContainer">@color/yellow_md_theme_light_onTertiaryContainer
         </item>
-        <item name="colorError">@color/yellow_md_theme_light_error</item>
+        <item name="colorError">@color/ak_yellow</item>
         <item name="colorErrorContainer">@color/yellow_md_theme_light_errorContainer</item>
         <item name="colorOnError">@color/yellow_md_theme_light_onError</item>
         <item name="colorOnErrorContainer">@color/yellow_md_theme_light_onErrorContainer</item>
@@ -180,7 +151,7 @@
         <item name="colorOnTertiary">@color/green_md_theme_light_onTertiary</item>
         <item name="colorTertiaryContainer">@color/green_md_theme_light_tertiaryContainer</item>
         <item name="colorOnTertiaryContainer">@color/green_md_theme_light_onTertiaryContainer</item>
-        <item name="colorError">@color/green_md_theme_light_error</item>
+        <item name="colorError">@color/ak_yellow</item>
         <item name="colorErrorContainer">@color/green_md_theme_light_errorContainer</item>
         <item name="colorOnError">@color/green_md_theme_light_onError</item>
         <item name="colorOnErrorContainer">@color/green_md_theme_light_onErrorContainer</item>
@@ -213,7 +184,7 @@
         <item name="colorTertiaryContainer">@color/purple_md_theme_light_tertiaryContainer</item>
         <item name="colorOnTertiaryContainer">@color/purple_md_theme_light_onTertiaryContainer
         </item>
-        <item name="colorError">@color/purple_md_theme_light_error</item>
+        <item name="colorError">@color/ak_yellow</item>
         <item name="colorErrorContainer">@color/purple_md_theme_light_errorContainer</item>
         <item name="colorOnError">@color/purple_md_theme_light_onError</item>
         <item name="colorOnErrorContainer">@color/purple_md_theme_light_onErrorContainer</item>
@@ -246,7 +217,7 @@
         <item name="colorTertiaryContainer">@color/monochrome_theme_light_tertiaryContainer</item>
         <item name="colorOnTertiaryContainer">@color/monochrome_theme_light_onTertiaryContainer
         </item>
-        <item name="colorError">@color/monochrome_theme_light_error</item>
+        <item name="colorError">@color/ak_yellow</item>
         <item name="colorErrorContainer">@color/monochrome_theme_light_errorContainer</item>
         <item name="colorOnError">@color/monochrome_theme_light_onError</item>
         <item name="colorOnErrorContainer">@color/monochrome_theme_light_onErrorContainer</item>
@@ -276,7 +247,7 @@
         <item name="colorOnTertiary">@color/orange_md_theme_light_onTertiary</item>
         <item name="colorTertiaryContainer">@color/orange_md_theme_light_tertiaryContainer</item>
         <item name="colorOnTertiaryContainer">@color/orange_md_theme_light_onTertiaryContainer</item>
-        <item name="colorError">@color/orange_md_theme_light_error</item>
+        <item name="colorError">@color/ak_yellow</item>
         <item name="colorErrorContainer">@color/orange_md_theme_light_errorContainer</item>
         <item name="colorOnError">@color/orange_md_theme_light_onError</item>
         <item name="colorOnErrorContainer">@color/orange_md_theme_light_onErrorContainer</item>

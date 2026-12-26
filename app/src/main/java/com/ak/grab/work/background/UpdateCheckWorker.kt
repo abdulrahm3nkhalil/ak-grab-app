@@ -24,6 +24,10 @@ class UpdateCheckWorker(
     private val context: Context,
     workerParams: WorkerParameters
 ) : CoroutineWorker(context, workerParams) {
+    companion object {
+        private const val TAG = "AKUPDATE"
+    }
+
     override suspend fun doWork(): Result {
         val updateUtil = UpdateUtil(App.instance)
         val notificationUtil = NotificationUtil(App.instance)
@@ -59,15 +63,30 @@ class UpdateCheckWorker(
         }
 
         if (checkUpdatesYTDL) {
-            val res = updateUtil.updateYTDL()
-            when (res.status) {
-                UpdateUtil.YTDLPUpdateStatus.DONE -> {
-                    withContext(Dispatchers.IO) {
-                        File(FileUtil.getInfoJsonPath(context)).deleteRecursively()
+            // An engine update deletes the ytdlp directory and copies a new binary in, while the
+            // download worker is executing that same binary: a download in flight dies with no
+            // message, and the success path below then deletes the info-json directory too. Nothing
+            // ever checked. The smoke run on 74d343b updated the engine from 2026.08.19 to 2026.12.12
+            // mid-run and its download produced no file - this guard is what stops that being possible.
+            val active = withContext(Dispatchers.IO) {
+                runCatching {
+                    com.ak.grab.database.DBManager.getInstance(context).downloadDao
+                        .getDownloadsCountByStatus(listOf("Active"))
+                }.getOrDefault(0)
+            }
+            if (active > 0) {
+                android.util.Log.i(TAG, "engine update skipped: $active download(s) running")
+            } else {
+                val res = updateUtil.updateYTDL()
+                when (res.status) {
+                    UpdateUtil.YTDLPUpdateStatus.DONE -> {
+                        withContext(Dispatchers.IO) {
+                            File(FileUtil.getInfoJsonPath(context)).deleteRecursively()
+                        }
                     }
-                }
 
-                else -> {}
+                    else -> {}
+                }
             }
         }
 

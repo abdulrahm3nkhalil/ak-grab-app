@@ -58,11 +58,17 @@ shot() {
 # page (10.0.2.2:8765/page.html), and the HLS case's panel never showed the HLS link at all, so a
 # download from either was a download of the wrong page. Each case starts from a force-stop now.
 open_panel_for() {
-  local url="$1" token="$2" label="$3"
+  # $4, when given, is a launch extra the case needs the app to see - ak.free-mb and friends. It has
+  # to ride on the intent that opens the panel: this function force-stops the app first, so an extra
+  # sent by a separate `am start` a moment earlier is wiped before the panel reads anything. That is
+  # exactly why the full-disk case kept answering freeMb=4180 action=allowed with the extra on the
+  # command line.
+  local url="$1" token="$2" label="$3" extra="${4:-}"
   adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
   sleep 2
   adb shell am start -a android.intent.action.SEND -t text/plain \
     --es android.intent.extra.TEXT "$url" \
+    $extra \
     -n "$PKG/.receiver.ShareActivity" >/dev/null 2>&1
   local size w h i
   size=$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | tail -1)
@@ -78,6 +84,7 @@ open_panel_for() {
       echo "   the panel is not on screen (pass $i): firing the share intent again"
       adb shell am start -a android.intent.action.SEND -t text/plain \
         --es android.intent.extra.TEXT "$url" \
+        $extra \
         -n "$PKG/.receiver.ShareActivity" >/dev/null 2>&1 || true
       continue
     fi
@@ -1489,9 +1496,7 @@ echo "== a full disk: the app says no at the door instead of failing mid-write"
 adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
 sleep 2
 adb logcat -c >/dev/null 2>&1 || true
-adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "$QUEUE_URL" \
-  --ei ak.free-mb 10 -n "$PKG/.receiver.ShareActivity" >/dev/null 2>&1 || true
-if open_panel_for "$QUEUE_URL" "big_buck_bunny" "no-space" && tap_text "DOWNLOAD"; then
+if open_panel_for "$QUEUE_URL" "big_buck_bunny" "no-space" "--ei ak.free-mb 10" && tap_text "DOWNLOAD"; then
   sleep 6
   adb logcat -d -s AKSPACE > "$OUT/akspace.log" 2>&1 || true
   if grep -qE "AKSPACE *: freeMb=10 action=refused" "$OUT/akspace.log" 2>/dev/null; then

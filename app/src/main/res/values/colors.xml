@@ -6,9 +6,9 @@
     <color name="light_grey">#A6A6A6</color>
     <color name="icon_bg">#FFFFFF</color>
     <!-- was #db2e2e, upstream's red: the foreground tint for the terminal icon, the FAB and the
-         legacy launcher vectors. The app has one identity and it is yellow. The places where red
-         means something - a failed download, a destructive action - name @color/ak_red directly and
-         are not affected by this line. -->
+         legacy launcher vectors. The app has one identity and it is yellow, and it has no red at all
+         now - not even where something failed or is about to be deleted. Those places carry their
+         meaning in the icon and the words instead. -->
     <color name="icon_fg">#FFD23F</color>
 
 
@@ -65,58 +65,6 @@
     <color name="blue_md_theme_dark_inverseSurface">#E3E2E6</color>
     <color name="blue_md_theme_dark_inversePrimary">#0058CB</color>
 
-    <color name="red_md_theme_light_primary">#9F4034</color>
-    <color name="red_md_theme_light_onPrimary">#FFFFFF</color>
-    <color name="red_md_theme_light_primaryContainer">#FFDAD5</color>
-    <color name="red_md_theme_light_onPrimaryContainer">#410000</color>
-    <color name="red_md_theme_light_secondary">#775652</color>
-    <color name="red_md_theme_light_onSecondary">#FFFFFF</color>
-    <color name="red_md_theme_light_secondaryContainer">#FFDAD5</color>
-    <color name="red_md_theme_light_onSecondaryContainer">#2C1512</color>
-    <color name="red_md_theme_light_tertiary">#705C2E</color>
-    <color name="red_md_theme_light_onTertiary">#FFFFFF</color>
-    <color name="red_md_theme_light_tertiaryContainer">#FCDFA6</color>
-    <color name="red_md_theme_light_onTertiaryContainer">#251A00</color>
-    <color name="red_md_theme_light_error">#BA1A1A</color>
-    <color name="red_md_theme_light_errorContainer">#FFDAD6</color>
-    <color name="red_md_theme_light_onError">#FFFFFF</color>
-    <color name="red_md_theme_light_onErrorContainer">#410002</color>
-    <color name="red_md_theme_light_background">#FFFBFF</color>
-    <color name="red_md_theme_light_onBackground">#201A19</color>
-    <color name="red_md_theme_light_surface">#FFFBFF</color>
-    <color name="red_md_theme_light_onSurface">#201A19</color>
-    <color name="red_md_theme_light_surfaceVariant">#F5DDDA</color>
-    <color name="red_md_theme_light_onSurfaceVariant">#534341</color>
-    <color name="red_md_theme_light_outline">#857370</color>
-    <color name="red_md_theme_light_inverseOnSurface">#FBEEEC</color>
-    <color name="red_md_theme_light_inverseSurface">#362F2E</color>
-    <color name="red_md_theme_light_inversePrimary">#FFB4A9</color>
-    <color name="red_md_theme_dark_primary">#FFB4A9</color>
-    <color name="red_md_theme_dark_onPrimary">#61120C</color>
-    <color name="red_md_theme_dark_primaryContainer">#7F291F</color>
-    <color name="red_md_theme_dark_onPrimaryContainer">#FFDAD5</color>
-    <color name="red_md_theme_dark_secondary">#E7BDB6</color>
-    <color name="red_md_theme_dark_onSecondary">#442925</color>
-    <color name="red_md_theme_dark_secondaryContainer">#5D3F3B</color>
-    <color name="red_md_theme_dark_onSecondaryContainer">#FFDAD5</color>
-    <color name="red_md_theme_dark_tertiary">#DEC38C</color>
-    <color name="red_md_theme_dark_onTertiary">#3E2E04</color>
-    <color name="red_md_theme_dark_tertiaryContainer">#574419</color>
-    <color name="red_md_theme_dark_onTertiaryContainer">#FCDFA6</color>
-    <color name="red_md_theme_dark_error">#FFB4AB</color>
-    <color name="red_md_theme_dark_errorContainer">#93000A</color>
-    <color name="red_md_theme_dark_onError">#690005</color>
-    <color name="red_md_theme_dark_onErrorContainer">#FFDAD6</color>
-    <color name="red_md_theme_dark_background">#201A19</color>
-    <color name="red_md_theme_dark_onBackground">#EDE0DE</color>
-    <color name="red_md_theme_dark_surface">#201A19</color>
-    <color name="red_md_theme_dark_onSurface">#EDE0DE</color>
-    <color name="red_md_theme_dark_surfaceVariant">#534341</color>
-    <color name="red_md_theme_dark_onSurfaceVariant">#D8C2BE</color>
-    <color name="red_md_theme_dark_outline">#A08C89</color>
-    <color name="red_md_theme_dark_inverseOnSurface">#201A19</color>
-    <color name="red_md_theme_dark_inverseSurface">#EDE0DE</color>
-    <color name="red_md_theme_dark_inversePrimary">#9F4034</color>
 
     <color name="yellow_md_theme_light_primary">#cf9b02</color>
     <color name="yellow_md_theme_light_onPrimary">#FFFFFF</color>
@@ -428,6 +376,5 @@
     <color name="ak_yellow">#FFD23F</color>
     <color name="ak_yellow_d">#B98A00</color>
     <color name="ak_green">#43E07A</color>
-    <color name="ak_red">#FF5F56</color>
     <color name="ak_line">#2C3557</color>
 </resources>

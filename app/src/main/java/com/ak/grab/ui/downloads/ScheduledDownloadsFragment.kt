@@ -417,7 +417,7 @@ class ScheduledDownloadsFragment : Fragment(), ScheduledDownloadAdapter.OnItemCl
                     actionState,
                     isCurrentlyActive
                 )
-                    .addSwipeLeftBackgroundColor(Color.RED)
+                    .addSwipeLeftBackgroundColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.ak_yellow))
                     .addSwipeLeftActionIcon(R.drawable.baseline_delete_24)
                     .addSwipeRightBackgroundColor(
                         MaterialColors.getColor(
