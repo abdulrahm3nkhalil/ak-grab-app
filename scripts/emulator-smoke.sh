@@ -430,6 +430,15 @@ for i in $(seq 1 10); do
   # the prompt first: while it is up, every other tap lands on it and nothing else moves
   if answer_notification_dialog; then
     echo "   the notification prompt was answered"
+    # and the page it was covering is recorded here, because the dump taken after the next tap is the
+    # page after it - which is how the permissions page went missing from the list on 3faa5e0
+    dump "02-onboarding-$i-under-prompt"
+    for title in "Welcome to AK Grab" "A few things first" "Share it to AK Grab"; do
+      if grep -qi "text=\"$title\"" "$OUT/02-onboarding-$i-under-prompt.xml" 2>/dev/null; then
+        echo "$title" >> "$OUT/welcome-pages.txt"
+        break
+      fi
+    done
     sleep 1
   fi
   # CONTINUE before the row's own Allow: the page's button is what advances the flow, and the row's

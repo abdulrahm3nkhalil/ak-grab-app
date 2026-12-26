@@ -252,6 +252,21 @@ if [ -s "$OUT/promo.mp4" ]; then
 else
   note "PROMO FAIL: nothing was pulled"
 fi
+# the settings screen, for the stills: taken after the recording stops, so it is not in the clip
+note "== settings, for the stills"
+tap_text "More" >/dev/null 2>&1 || true
+sleep 3
+tap_text "Settings" >/dev/null 2>&1 || true
+sleep 4
+dump settings
+note "   settings carries: $(texts settings | paste -sd'|')"
+shot settings
+if texts settings | grep -qiE "general|appearance|download|about|theme|language"; then
+  note "FRAME OK settings"
+else
+  note "FRAME BAD settings: the screen is not settings (emulator-out-promo/settings.xml)"
+fi
+
 if [ "$panel" = "yes" ] && [ "$queued" = "yes" ] && [ "$landed" = "yes" ]; then
   note "PROMO OK: sheet, queue and library all happened inside the recording"
 else
