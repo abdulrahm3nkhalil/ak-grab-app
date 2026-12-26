@@ -29,6 +29,14 @@ object AkCleanup {
     /** A day: older than this cannot be a download in flight. */
     private const val STALE_MS = 24L * 60L * 60L * 1000L
 
+    /**
+     * A yt-dlp .part file is the half-finished download a resume continues from, and it sits in the
+     * same staging folder as the files this sweep removes. The sweep runs in App.onCreate, before
+     * AkResume, so a one-day rule would delete the part file first and a download paused for a day
+     * would silently restart from nothing. Parts get a week; after that nobody is coming back for it.
+     */
+    private const val STALE_PART_MS = 7L * 24L * 60L * 60L * 1000L
+
     private val STAGING_TYPES = listOf("video", "audio", "other")
 
     /**
@@ -66,7 +74,8 @@ object AkCleanup {
             )
             if (children == null) return@forEach
             children.forEach { child ->
-                if (child.isFile && now - child.lastModified() > STALE_MS) {
+                val limit = if (child.name.endsWith(".part")) STALE_PART_MS else STALE_MS
+                if (child.isFile && now - child.lastModified() > limit) {
                     val size = child.length()
                     if (child.delete()) {
                         files++

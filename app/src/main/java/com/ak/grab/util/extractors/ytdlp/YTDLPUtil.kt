@@ -1200,7 +1200,11 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
                 val infoJsonURL = downloadItem.url
                 val infoJsonFile = getInfoJsonFile(infoJsonURL)
                 //ignore info file if its older than 5 hours. puny measure to prevent expired formats in some cases
-                if (infoJsonFile != null && System.currentTimeMillis() - infoJsonFile.lastModified() <= (1000 * 60 * 60 * 5)) {
+                // exists() as well as age: a file logged as missing a moment ago was still passed to
+                // --load-info-json, and the engine answered FileNotFoundError mid-download. The fetch
+                // path above got both tests; this one only got the age.
+                if (infoJsonFile != null && infoJsonFile.exists() &&
+                    System.currentTimeMillis() - infoJsonFile.lastModified() <= (1000 * 60 * 60 * 5)) {
                     // this is the site the download actually loads from; the fetch site logs too, and
                     // on 0b93935 it never once logged a load, which is how this one was missed
                     Log.d("AKINFO", "download-load url=$infoJsonURL path=${infoJsonFile.absolutePath} " +

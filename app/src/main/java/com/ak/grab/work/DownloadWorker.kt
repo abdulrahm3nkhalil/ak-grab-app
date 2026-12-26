@@ -82,8 +82,8 @@ class DownloadWorker(
     @SuppressLint("RestrictedApi")
     override suspend fun runWork(): Result {
         val workManager = WorkManager.Companion.getInstance(context)
-        if (workManager.isRunning("download") || isStopped) {
-            android.util.Log.i("AKGRAB_WORK", "start refused running=${workManager.isRunning("download")} stopped=$isStopped")
+        if (workManager.isOtherDownloadRunning("download") || isStopped) {
+            android.util.Log.i("AKGRAB_WORK", "start refused running=${workManager.isOtherDownloadRunning("download")} stopped=$isStopped")
             return Result.Failure()
         }
         android.util.Log.i(
