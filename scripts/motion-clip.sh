@@ -128,6 +128,14 @@ adb shell am start -a android.intent.action.SEND -t text/plain \
 sleep 8
 gfx_reset
 tap_text "DOWNLOAD" >/dev/null 2>&1 || true
+sleep 3
+# the emulator's network reports itself metered, so the warning is correct to appear and the press has
+# to answer it, or the download never starts and the progress beat films nothing
+dump ui-motion-mobile-data
+if grep -q "You are on mobile data" "$OUT/ui-motion-mobile-data.xml" 2>/dev/null; then
+  echo "   the mobile data warning appeared, answering Download anyway"
+  tap_text "Download anyway" >/dev/null 2>&1 || true
+fi
 sleep 20
 gfx_read progress
 

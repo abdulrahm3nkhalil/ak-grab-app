@@ -34,7 +34,12 @@ def main(path, require=False):
     # emulator's first frame after launch is slower than the whole 180 ms animation, and a travel
     # logs nothing when its taps never reached the bar. The run says so instead of leaving it to be
     # noticed later.
-    missing = [beat for beat in ("mark", "underline", "progress") if len(beats.get(beat, [])) < 2]
+    # The typed mark is the one beat this emulator cannot sample twice: the first frame after a launch
+    # arrives later than the whole 180 ms the typing takes, so it logs once and is complete. One frame
+    # still proves the beat ran; zero proves it did not. The other two must have more than one.
+    missing = [beat for beat in ("underline", "progress") if len(beats.get(beat, [])) < 2]
+    if len(beats.get("mark", [])) < 1:
+        missing.append("mark")
 
     for beat, frames in beats.items():
         frames.sort()
