@@ -16,8 +16,15 @@ import android.content.Intent
 object AkHooks {
 
     fun apply(context: Context, intent: Intent?, forwarded: Intent? = null) {
-        AkTrace.enabled = intent?.getBooleanExtra("ak.trace", false) == true ||
+        // Sticky, not assigned: a run turns tracing on once and it stays on for that process. The
+        // share sheet and the return to the main screen arrive with intents that carry no extras, and
+        // an assignment here switched the trace off in the middle of the recording - the progress beat
+        // then logged no frames at all and read as a broken bar when the bar was fine.
+        if (intent?.getBooleanExtra("ak.trace", false) == true ||
             forwarded?.getBooleanExtra("ak.trace", false) == true
+        ) {
+            AkTrace.enabled = true
+        }
         AkNetwork.forcedMetered = intent?.getBooleanExtra("ak.metered", false) == true
         if (intent?.hasExtra("ak.plant-stale") == true) {
             // a run that needs a stale staged file the app can actually delete: written by the app,

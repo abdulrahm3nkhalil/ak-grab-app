@@ -144,7 +144,10 @@ sleep 2
 echo "   beat 4: a download, so the bar steps with its number"
 # last on purpose: it is the longest beat, and a machine that restarts late in a recording should cost
 # the download and not the three short beats before it
+# ak.trace rides on this intent too: the share sheet is a second entry point, and without the extra it
+# used to clear the trace that the launch had turned on, so the progress beat logged nothing
 adb shell am start -a android.intent.action.SEND -t text/plain \
+  --ez ak.trace true \
   --es android.intent.extra.TEXT "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/1080/Big_Buck_Bunny_1080_10s_30MB.mp4" \
   -n "$PKG/.receiver.ShareActivity" >/dev/null 2>&1 || true
 sleep 8
