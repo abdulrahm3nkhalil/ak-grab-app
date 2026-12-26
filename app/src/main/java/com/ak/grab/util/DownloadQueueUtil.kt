@@ -40,6 +40,11 @@ class DownloadQueueUtil(private val context: Context) {
         if (!AkNetwork.confirmOnMobileData(context)) {
             return Result(emptyList(), emptyList(), context.getString(R.string.ak_mobile_data_wait))
         }
+        // and not onto a disk that cannot hold it: a download that fills the disk leaves a broken file
+        // and a row that says it failed without saying why
+        if (!AkSpace.hasRoom(context)) {
+            return Result(emptyList(), emptyList(), context.getString(R.string.ak_no_space))
+        }
         val alarmScheduler = AlarmScheduler(context)
         val queuedItems = mutableListOf<DownloadItem>()
 

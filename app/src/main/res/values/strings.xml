@@ -749,6 +749,7 @@
     <string name="ak_group_audio">AUDIO ONLY</string>
     <string name="ak_group_command">COMMAND</string>
     <string name="ak_group_auto_best">AUTO &#183; BEST</string>
+    <string name="ak_no_space">Not enough free space to start a download</string>
     <string name="ak_mobile_data_title">You are on mobile data</string>
     <string name="ak_mobile_data_body">This download will use your mobile data plan.</string>
     <string name="ak_mobile_data_anyway">Download anyway</string>
