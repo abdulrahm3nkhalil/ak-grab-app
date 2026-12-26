@@ -205,13 +205,14 @@ class NotificationUtil(var context: Context) {
         // and the margin around it, so the card asks for the row's own width and pulls itself left
         // by the reserved column. If the platform clamps either, the frame says so and the number it
         // clamps to is the answer.
+        // Measured on API 34: asking for 377dp gets the card from 271.2dp to 311.2dp and no further,
+        // which is the row's 379.4dp minus the 68.2dp the template keeps at the left. A negative
+        // start margin does not move the card into that column - it moves the card's own content
+        // left inside the clip, and the ring comes out cut in half at the card's edge (frame
+        // 12-notif-downloading.png on 020ee75). The width is set; the margin is not.
         if (android.os.Build.VERSION.SDK_INT >= 31) {
             runCatching {
                 views.setViewLayoutWidth(R.id.notif_card_root, CARD_TARGET_DP, android.util.TypedValue.COMPLEX_UNIT_DIP)
-                views.setViewLayoutMargin(
-                    R.id.notif_card_root, android.widget.RemoteViews.MARGIN_START,
-                    -ICON_COLUMN_DP, android.util.TypedValue.COMPLEX_UNIT_DIP
-                )
             }
         }
         views.setImageViewBitmap(R.id.notif_ring, ring)
@@ -239,10 +240,9 @@ class NotificationUtil(var context: Context) {
 
     private val akSmallIcon = R.drawable.ic_stat_ak
 
-    /** The row's own width in the render: 377dp of a 412dp screen, and the column the decorated
-     *  template reserves at the left of it, measured off a 1080x1920 frame. */
+    /** The row's own width in the render: 377dp of a 412dp screen. Asking for it gets 311.2dp on
+     *  API 34, which is the row minus the column the decorated template keeps at the left. */
     private val CARD_TARGET_DP = 377f
-    private val ICON_COLUMN_DP = 52f
 
     fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
