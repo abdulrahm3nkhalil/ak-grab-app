@@ -1,0 +1,37 @@
+package com.ak.grab.util
+
+import android.content.Context
+import android.content.Intent
+
+/**
+ * The launch-intent switches the automated runs use: ak.trace, ak.metered, ak.plant-stale,
+ * ak.free-reset, ak.free-mb, ak.promote.
+ *
+ * This is the debug build's version, and the only one that reads those extras. MainActivity and
+ * ShareActivity are exported - one is the launcher, the other is a share target - so in a release
+ * build any installed app could send ak.free-mb and make every download refuse, or ak.plant-stale and
+ * write files into app storage. The release source set carries an empty version of this object, so
+ * the release dex has none of these strings and nothing to reach.
+ */
+object AkHooks {
+
+    fun apply(context: Context, intent: Intent?, forwarded: Intent? = null) {
+        AkTrace.enabled = intent?.getBooleanExtra("ak.trace", false) == true ||
+            forwarded?.getBooleanExtra("ak.trace", false) == true
+        AkNetwork.forcedMetered = intent?.getBooleanExtra("ak.metered", false) == true
+        if (intent?.hasExtra("ak.plant-stale") == true) {
+            // a run that needs a stale staged file the app can actually delete: written by the app,
+            // dated two days back, swept on the next launch
+            AkCleanup.plantStale(context)
+        }
+        if (intent?.hasExtra("ak.free-reset") == true) {
+            AkSpace.forcedFreeBytes = null
+        }
+        if (intent?.hasExtra("ak.free-mb") == true) {
+            AkSpace.forcedFreeBytes = intent.getIntExtra("ak.free-mb", 0).toLong() * 1024L * 1024L
+        }
+        if (intent?.hasExtra("ak.promote") == true) {
+            AkPromote.force(intent.getBooleanExtra("ak.promote", true))
+        }
+    }
+}

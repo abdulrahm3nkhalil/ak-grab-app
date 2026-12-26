@@ -64,22 +64,7 @@ class ShareActivity : BaseActivity() {
 
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        com.ak.grab.util.AkNetwork.forcedMetered = intent?.getBooleanExtra("ak.metered", false) == true
-        if (intent?.hasExtra("ak.plant-stale") == true) {
-            // a run that needs a stale staged file the app can actually delete: written by the app,
-            // dated two days back, swept on the next launch
-            com.ak.grab.util.AkCleanup.plantStale(this)
-        }
-        if (intent?.hasExtra("ak.free-reset") == true) {
-            com.ak.grab.util.AkSpace.forcedFreeBytes = null
-        }
-        if (intent?.hasExtra("ak.free-mb") == true) {
-            com.ak.grab.util.AkSpace.forcedFreeBytes =
-                intent.getIntExtra("ak.free-mb", 0).toLong() * 1024L * 1024L
-        }
-        if (intent?.hasExtra("ak.promote") == true) {
-            com.ak.grab.util.AkPromote.force(intent.getBooleanExtra("ak.promote", true))
-        }
+        com.ak.grab.util.AkHooks.apply(this, intent)
 
         // Android 9 and below need WRITE_EXTERNAL_STORAGE before a download can be published into the
         // public folder, and a share never passes through MainActivity, which is where it is asked.

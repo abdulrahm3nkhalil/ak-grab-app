@@ -119,25 +119,8 @@ class MainActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // The motion-clip job launches with ak.trace=true so the three animated beats report their
-        // own frame timings; every other launch leaves this off.
-        com.ak.grab.util.AkTrace.enabled = intent?.getBooleanExtra("ak.trace", false) == true
-        com.ak.grab.util.AkNetwork.forcedMetered = intent?.getBooleanExtra("ak.metered", false) == true
-        if (intent?.hasExtra("ak.plant-stale") == true) {
-            // a run that needs a stale staged file the app can actually delete: written by the app,
-            // dated two days back, swept on the next launch
-            com.ak.grab.util.AkCleanup.plantStale(this)
-        }
-        if (intent?.hasExtra("ak.free-reset") == true) {
-            com.ak.grab.util.AkSpace.forcedFreeBytes = null
-        }
-        if (intent?.hasExtra("ak.free-mb") == true) {
-            com.ak.grab.util.AkSpace.forcedFreeBytes =
-                intent.getIntExtra("ak.free-mb", 0).toLong() * 1024L * 1024L
-        }
-        if (intent?.hasExtra("ak.promote") == true) {
-            com.ak.grab.util.AkPromote.force(intent.getBooleanExtra("ak.promote", true))
-        }
+        // The harness switches, in the debug build only: see AkHooks. Release builds ignore them.
+        com.ak.grab.util.AkHooks.apply(this, intent)
         // first run: the welcome flow asks for permissions and update preferences, then reopens this
         if (WelcomeActivity.isNeeded(PreferenceManager.getDefaultSharedPreferences(this))) {
             startActivity(Intent(this, WelcomeActivity::class.java).putExtra(WelcomeActivity.EXTRA_NEXT_INTENT, intent))

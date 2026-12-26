@@ -14,3 +14,8 @@ app/src/main/jniLibs
 
 # never in git: the release key lives outside the repo and is handed to CI by a secret
 /signing/
+
+# a release key is never in git, whatever it is called or wherever a build drops it
+*.jks
+*.keystore
+app/release_keystore.jks

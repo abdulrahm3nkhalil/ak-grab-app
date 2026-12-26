@@ -96,6 +96,19 @@ jobs:
           ./gradlew --stop || true
           free -m
 
+      # The APK a person installs, signed with the app's own key rather than the runner's debug key.
+      # Only when the repository has the key: without it this step is skipped and the phone artifact
+      # below falls back to the debug build, which installs but cannot update over a release-signed one.
+      - name: Build the release APK, when this repository has the release key
+        if: ${{ env.AK_KEYSTORE_B64 != '' }}
+        env:
+          AK_KEYSTORE_B64: ${{ secrets.AK_KEYSTORE_B64 }}
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon assembleGithubRelease
+          ./gradlew --stop || true
+          free -m
+
       - name: Which key signed it
         run: |
           APK=$(ls app/build/outputs/apk/github/debug/*x86_64*.apk 2>/dev/null | head -1)
@@ -124,12 +137,26 @@ jobs:
       # The one a person installs on a phone, on its own: the emulator artifact is five APKs and half a
       # gigabyte, which is not a download to hand someone on a phone. arm64-v8a is every phone from the
       # last decade; the universal is 236 MB and the rest are emulator ABIs.
+      - name: Pick the phone APK and print the key that signed it
+        run: |
+          set -euo pipefail
+          APK=$(ls app/build/outputs/apk/github/release/*arm64-v8a*.apk 2>/dev/null | head -1 || true)
+          [ -n "$APK" ] || APK=$(ls app/build/outputs/apk/github/debug/*arm64-v8a*.apk 2>/dev/null | head -1 || true)
+          [ -n "$APK" ] || { echo "::error::no arm64-v8a APK was produced"; exit 1; }
+          echo "phone apk: $APK"
+          echo "PHONE_APK=$APK" >> "$GITHUB_ENV"
+          BT=$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)
+          "$ANDROID_HOME/build-tools/$BT/apksigner" verify --print-certs "$APK" | tee apk-cert.txt
+          grep -qi "CN=AK Grab" apk-cert.txt \
+            && echo "   signed with the AK Grab release key" \
+            || echo "   signed with the runner's debug key: this repository has no AK_KEYSTORE_B64 secret"
+
       - name: Upload the phone APK on its own
         uses: actions/upload-artifact@v4
         with:
           name: ak-phone-apk-arm64
           path: |
-            app/build/outputs/apk/github/debug/*arm64-v8a*.apk
+            ${{ env.PHONE_APK }}
             apk-cert.txt
           if-no-files-found: error
           retention-days: 14

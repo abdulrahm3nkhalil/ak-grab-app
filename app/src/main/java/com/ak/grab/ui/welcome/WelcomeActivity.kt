@@ -32,15 +32,13 @@ class WelcomeActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // The switch arrives on the intent MainActivity forwards, not on this activity's own: on a
-        // first launch MainActivity hands the launch intent over and finishes, so reading only
-        // this one left the typed mark unmeasured while the underline reported fine.
-        com.ak.grab.util.AkTrace.enabled = intent?.getBooleanExtra("ak.trace", false) == true ||
+        // first launch MainActivity hands the launch intent over and finishes, so reading only this
+        // one left the typed mark unmeasured while the underline reported fine. Debug builds only.
+        com.ak.grab.util.AkHooks.apply(
+            this,
+            intent,
             androidx.core.content.IntentCompat.getParcelableExtra(intent, EXTRA_NEXT_INTENT, Intent::class.java)
-                ?.getBooleanExtra("ak.trace", false) == true
-        com.ak.grab.util.AkNetwork.forcedMetered = intent?.getBooleanExtra("ak.metered", false) == true
-        if (intent?.hasExtra("ak.promote") == true) {
-            com.ak.grab.util.AkPromote.force(intent.getBooleanExtra("ak.promote", true))
-        }
+        )
         ThemeUtil.updateTheme(this)
         window.navigationBarColor = SurfaceColors.SURFACE_2.getColor(this)
         super.onCreate(savedInstanceState)
