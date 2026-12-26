@@ -60,6 +60,10 @@
 
     <PreferenceCategory android:title="@string/about" >
         <Preference
+            app:key="feedback"
+            app:title="@string/feedback"
+            app:summary="@string/feedback_summary" />
+        <Preference
             app:key="dev_credit"
             app:title="@string/dev_credit"
             app:summary="@string/dev_url">

@@ -851,3 +851,22 @@ The notification frames had the wrong test: a running card's `android.title` is 
 finished card's title is the file name, so waiting for a title called "Downloaded" never matched. The
 section tests for "Downloading" now, and the expanded-card tap matches the finished row's own text
 ("Saved to", "Open file") as well as the app name.
+
+## The queue frame and the resume kill were both racing a download that finishes in seconds
+
+The emit line settled it: `statuses= table=6:Active,1:Error` and, four tenths of a second later, no row
+6 at all. A successful download deletes its row (`dao.delete` on the way out), so on this runner the 30MB
+file is gone from the queue almost immediately and the queue frame was photographed on an empty home
+screen. The same thing made the resume case impossible to test: `press_download` waits for the panel to
+close and can take twenty seconds, by which time the 30MB file had finished and its row was deleted, so
+the kill landed after the download rather than four seconds into it. Both cases use the long HLS now,
+which keeps a row in the queue for about a minute, and the worker logs
+`AKGRAB_WORK: done id=<id> files=<n> paths=<...>` before it deletes the row, because a deleted row is the
+only trace a finished download leaves in the queue.
+
+## Feedback goes through the system chooser
+
+The About section has a "Send feedback" row. It opens the system chooser with the app version, the Android
+version and the phone already in the message and an empty "What happened:" line, and nothing leaves the
+app until the person picks a destination. No address is invented for it: a made-up inbox would collect
+messages nobody reads, which is worse than a chooser.

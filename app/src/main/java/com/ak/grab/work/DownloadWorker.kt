@@ -569,6 +569,14 @@ class DownloadWorker(
                                 //                                }
                                 //                            }
 
+                                // The row is deleted on success, so a deleted row is the only trace a
+                                // finished download leaves in the queue: without this line the log
+                                // says "the row vanished" and cannot say whether it landed or not.
+                                android.util.Log.i(
+                                    "AKGRAB_WORK",
+                                    "done id=${downloadItem.id} files=${finalPaths.size} " +
+                                        "paths=${finalPaths.joinToString(",")}"
+                                )
                                 dao.delete(downloadItem.id)
 
                                 if (logDownloads) {

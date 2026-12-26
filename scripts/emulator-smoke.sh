@@ -605,7 +605,12 @@ echo "== the app's own home, with a download in the queue"
 # 1080p and 30MB, chosen so the download is still running when the shutter opens: the 1MB 360p
 # file was over in about two seconds, so three runs photographed a home screen with no queue on it.
 QUEUE_URL="https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/1080/Big_Buck_Bunny_1080_10s_30MB.mp4"
-if ! open_panel_for "$QUEUE_URL" "big_buck_bunny" "queue"; then
+# The queue frame needs a row on screen while the shutter is open. The 30MB file is deleted from the
+# queue in under a second on this runner (the emit line showed 6:Active and, 0.4s later, no row at
+# all), so the frame was taken on an empty home screen three runs running. The long HLS keeps a row
+# in the queue for a minute, which is longer than the frame needs.
+QUEUE_LONG_URL="https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8"
+if ! open_panel_for "$QUEUE_LONG_URL" "bipbop" "queue"; then
   fail "the panel never showed the queue case's link with a DOWNLOAD button, so no queue frame could be taken"
 elif press_download; then
   note "pressed DOWNLOAD on the panel"
@@ -1257,11 +1262,58 @@ fi
 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
 
+echo "== feedback: the row is in About, and pressing it opens a chooser with the version in the message"
+# The row exists so a person can say what broke without hunting for an address, and it sends nothing
+# on its own: the chooser is the app's whole behaviour, so the chooser on screen is the assertion.
+FEEDBACK_ROW=0
+for i in 1 2 3; do
+  adb shell input swipe 540 1500 540 500 300 >/dev/null 2>&1 || true
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb shell cat /sdcard/ui.xml > "$OUT/ui-settings-about.xml" 2>/dev/null
+  if grep -q 'text="Send feedback"' "$OUT/ui-settings-about.xml" 2>/dev/null; then FEEDBACK_ROW=1; break; fi
+done
+if [ "$FEEDBACK_ROW" = "1" ]; then
+  TAPF=$(python3 - "$OUT/ui-settings-about.xml" <<'ZPFB'
+import re, sys
+d = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+for m in re.finditer(r'<node[^>]*text="Send feedback"[^>]*>', d):
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', m.group(0))
+    if b:
+        print((int(b.group(1)) + int(b.group(3))) // 2, (int(b.group(2)) + int(b.group(4))) // 2)
+        break
+ZPFB
+)
+  if [ -n "$TAPF" ]; then
+    adb shell input tap $TAPF >/dev/null 2>&1 || true
+    sleep 3
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb shell cat /sdcard/ui.xml > "$OUT/ui-feedback-chooser.xml" 2>/dev/null
+    shot 23-feedback-chooser
+    if grep -qiE 'text="(Share|Send|Share with|AK Grab)"' "$OUT/ui-feedback-chooser.xml" 2>/dev/null; then
+      echo "   the feedback row opened a chooser"
+    else
+      fail "the feedback row was pressed and no chooser appeared (emulator-out/ui-feedback-chooser.xml)"
+    fi
+    adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+  else
+    fail "the feedback row was on the screen but its bounds could not be read"
+  fi
+else
+  fail "no Send feedback row in the settings About section (emulator-out/ui-settings-about.xml)"
+fi
+adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+
 echo "== resume after the app is killed: an Active row comes back as a download, not a corpse"
 # A download that is running when the process dies leaves its row at Active forever: the queue shows
 # a download that will never move and nothing picks it up. The kill is real - am force-stop - and the
 # proof is the app's own AKRESUME line on the next launch plus the file actually landing.
-if open_panel_for "$QUEUE_URL" "big_buck_bunny" "resume" && press_download; then
+# The kill has to land while the download is still running. `press_download` waits for the panel to
+# close and can take twenty seconds, and the 30MB file was already finished and its row deleted by
+# the time the kill was issued - so the case could never resume anything. The long HLS takes a
+# minute, which is longer than the press takes to return.
+RESUME_URL="https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8"
+if open_panel_for "$RESUME_URL" "bipbop" "resume" && press_download; then
   sleep 4
   # what the queue actually held at the kill: without this the next launch's `stale=0` cannot be
   # told apart from "the press never queued anything"
@@ -1277,7 +1329,7 @@ if open_panel_for "$QUEUE_URL" "big_buck_bunny" "resume" && press_download; then
   RESUMED_BY_ITSELF=0
   for i in $(seq 1 30); do
     sleep 5
-    if adb shell "ls '/sdcard/Movies/AK Grab'" 2>/dev/null | grep -qi "big_buck_bunny"; then
+    if adb shell "ls '/sdcard/Movies/AK Grab'" 2>/dev/null | grep -qi "bipbop"; then
       RESUMED_BY_ITSELF=1
       break
     fi
@@ -1289,7 +1341,7 @@ if open_panel_for "$QUEUE_URL" "big_buck_bunny" "resume" && press_download; then
     RESUMED=0
     for i in $(seq 1 30); do
       sleep 5
-      if adb shell "ls '/sdcard/Movies/AK Grab'" 2>/dev/null | grep -qi "big_buck_bunny"; then
+      if adb shell "ls '/sdcard/Movies/AK Grab'" 2>/dev/null | grep -qi "bipbop"; then
         RESUMED=1
         break
       fi

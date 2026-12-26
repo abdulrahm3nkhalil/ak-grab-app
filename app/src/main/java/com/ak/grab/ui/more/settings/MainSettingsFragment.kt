@@ -158,6 +158,26 @@ class MainSettingsFragment : PreferenceFragmentCompat() {
             }
         }
 
+        // Feedback goes wherever the person sends it: the row opens the system chooser with the
+        // version and the phone already in the message, and nothing leaves the app until they pick a
+        // destination. No address is invented here, so no message can go somewhere nobody reads.
+        findPreference<Preference>("feedback")?.setOnPreferenceClickListener {
+            val body = buildString {
+                appendLine("AK Grab ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+                appendLine("Android ${Build.VERSION.RELEASE}, API ${Build.VERSION.SDK_INT}")
+                appendLine("${Build.MANUFACTURER} ${Build.MODEL}")
+                appendLine()
+                appendLine("What happened:")
+            }
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_SUBJECT, getString(R.string.feedback))
+                putExtra(Intent.EXTRA_TEXT, body)
+            }
+            runCatching { startActivity(Intent.createChooser(send, getString(R.string.feedback))) }
+            true
+        }
+
         findPreference<Preference>("translators")?.setOnPreferenceClickListener {
             TranslatorsDialog.show(requireContext())
             true
