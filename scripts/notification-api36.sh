@@ -96,8 +96,56 @@ for i in $(seq 1 10); do
   fi
 done
 
-echo "== one multi-format download, and the shade while it runs"
-URL="https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8"
+echo "== one download, and the shade while it runs"
+# The card is going on the public README, so its title has to read like a video a person downloads.
+# The previous take's card said "bipbop_16x9_variant", which is a test rig's name. The page is served
+# from the runner with a real title, and the file is handed over in small pieces so the card is caught
+# mid-download with a percentage on it instead of at zero or at a hundred.
+PAGEDIR="$OUT/notifpage"
+mkdir -p "$PAGEDIR"
+curl -sSL --max-time 240 -o "$PAGEDIR/bbb.mp4" \
+  "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/1080/Big_Buck_Bunny_1080_10s_30MB.mp4" \
+  || note "the sample video did not download, so the card's title will be the link again"
+ls -l "$PAGEDIR/bbb.mp4" > "$OUT/notifpage-file.txt" 2>&1 || true
+cat > "$PAGEDIR/page.html" <<'NP1'
+<!doctype html><html><head><title>Big Buck Bunny</title></head>
+<body><video src="/bbb.mp4" controls width="480"></video></body></html>
+NP1
+cat > "$PAGEDIR/serve.py" <<'NP2'
+import http.server, os, time
+CHUNK = 16 * 1024
+RATE = 0.06          # 16 KB every 60 ms is about 260 KB/s, so a 30 MB file takes about two minutes
+class Slow(http.server.SimpleHTTPRequestHandler):
+    def do_GET(self):
+        path = self.translate_path(self.path)
+        if self.path.startswith("/bbb.mp4") and os.path.isfile(path):
+            size = os.path.getsize(path)
+            self.send_response(200)
+            self.send_header("Content-Type", "video/mp4")
+            self.send_header("Content-Length", str(size))
+            self.end_headers()
+            try:
+                with open(path, "rb") as f:
+                    while True:
+                        b = f.read(CHUNK)
+                        if not b:
+                            break
+                        self.wfile.write(b)
+                        self.wfile.flush()
+                        time.sleep(RATE)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+            return
+        return super().do_GET()
+    def log_message(self, *args):
+        pass
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
+http.server.ThreadingHTTPServer(("0.0.0.0", 8765), Slow).serve_forever()
+NP2
+python3 "$PAGEDIR/serve.py" >/dev/null 2>&1 &
+SRV_PID=$!
+sleep 2
+URL="http://10.0.2.2:8765/page.html"
 adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
 sleep 2
 adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "$URL" \
@@ -120,7 +168,7 @@ adb logcat -d -t 600 > "$OUT/logcat-after-share.txt" 2>&1 || true
 for i in $(seq 1 20); do
   sleep 4
   dump ui-panel
-  grep -qi "bipbop" "$OUT/ui-panel.xml" 2>/dev/null && grep -q 'text="DOWNLOAD"' "$OUT/ui-panel.xml" 2>/dev/null && break
+  grep -qiE "buck|bunny" "$OUT/ui-panel.xml" 2>/dev/null && grep -q 'text="DOWNLOAD"' "$OUT/ui-panel.xml" 2>/dev/null && break
   adb shell input swipe 540 1190 540 920 300 >/dev/null 2>&1 || true
 done
 grep -q 'text="DOWNLOAD"' "$OUT/ui-panel.xml" 2>/dev/null || note "DOWNLOAD still not on the panel after 80s (ui-panel.xml)"
@@ -208,7 +256,7 @@ adb shell am start -a android.intent.action.SEND -t text/plain --es android.inte
 for i in $(seq 1 20); do
   sleep 4
   dump ui-panel-nopromo
-  grep -qi "bipbop" "$OUT/ui-panel-nopromo.xml" 2>/dev/null && grep -q 'text="DOWNLOAD"' "$OUT/ui-panel-nopromo.xml" 2>/dev/null && break
+  grep -qiE "buck|bunny" "$OUT/ui-panel-nopromo.xml" 2>/dev/null && grep -q 'text="DOWNLOAD"' "$OUT/ui-panel-nopromo.xml" 2>/dev/null && break
   adb shell input swipe 540 1190 540 920 300 >/dev/null 2>&1 || true
 done
 if tap_text "DOWNLOAD"; then
