@@ -26,6 +26,10 @@ object AkSound {
     private const val TAG = "AKSOUND"
 
     private var pool: SoundPool? = null
+    /** The sound asked for before the pool finished loading, played the moment it is ready. */
+    @Volatile
+    private var pending: Kind? = null
+
     private var tapId = 0
     private var keyId = 0
     private var stampId = 0
@@ -38,6 +42,14 @@ object AkSound {
         soundPool.setOnLoadCompleteListener { _, _, status ->
             loaded = status == 0
             Log.d(TAG, "loaded=$loaded status=$status")
+            // the first sound of a process used to be lost: the pool loads asynchronously, play()
+            // ran before it was ready and SoundPool answered 0. AKSOUND stamp stream=0, then
+            // loaded=true 65ms later. The sound that was asked for is played now instead.
+            val waiting = pending
+            if (loaded && waiting != null) {
+                pending = null
+                play(context, waiting)
+            }
         }
         tapId = soundPool.load(context.applicationContext, R.raw.ak_tap, 1)
         keyId = soundPool.load(context.applicationContext, R.raw.ak_key, 1)
@@ -49,6 +61,11 @@ object AkSound {
     private fun audible(context: Context): Boolean {
         val audio = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return false
         return audio.ringerMode == AudioManager.RINGER_MODE_NORMAL
+    }
+
+    /** Load the sounds before anyone asks for one. Called once from App.onCreate. */
+    fun warm(context: Context) {
+        runCatching { ensure(context) }
     }
 
     /** Moving between screens. */
@@ -84,8 +101,10 @@ object AkSound {
                 Kind.STAMP -> stampId
                 Kind.ERROR -> errorId
             }
-            if (id == 0) {
-                Log.i(TAG, "$name skipped: not loaded yet")
+            if (!loaded || id == 0) {
+                // not ready yet: keep the last thing asked for and play it when the pool says so
+                pending = kind
+                Log.i(TAG, "$name waiting: not loaded yet")
                 return
             }
             // a tap is the quietest thing in the app and the stamp the loudest: the tap happens on

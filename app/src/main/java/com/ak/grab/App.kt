@@ -71,6 +71,9 @@ class App : Application() {
                 // before anything else can be written: a stale staged file from a failed publish is
                 // storage the person cannot see, and a day-old one cannot belong to a live download
                 AkCleanup.sweep(this@App)
+                // load the four sounds now, so the first press of a session is not the one that
+                // arrives before the pool is ready
+                AkSound.warm(this@App)
                 initLibraries()
                 // The engine version is logged from MainActivity now, not here: a share opens a
                 // panel, not the app, and it should not start the engine to answer a question
