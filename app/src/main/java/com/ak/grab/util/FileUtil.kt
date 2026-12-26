@@ -248,6 +248,19 @@ object FileUtil {
             val fileList = mutableListOf<String>()
             val dir = File(formatPath(destDir))
             if (!dir.exists()) dir.mkdirs()
+            // Under scoped storage the app cannot write a public folder like Movies/AK Grab directly:
+            // mkdirs fails, canWrite is false, and the copy below falls through to DocumentsContract
+            // with a filesystem path - which throws "Unknown authority", kills the worker before the
+            // publish step, and leaves the row marked Error with the file still in the app's folder.
+            // The files stay where the engine wrote them and MediaStore publishes them from there.
+            if (!dir.canWrite()) {
+                val staged = originDir.walk()
+                    .filter { it.isFile && it.length() > 0L }
+                    .map { it.absolutePath }
+                    .toList()
+                android.util.Log.i("AKMOVE", "dest=$destDir notWritable=true staged=${staged.size}")
+                return@withContext staged
+            }
             originDir.walk().forEach {
                 if (it.isDirectory && it.absolutePath == originDir.absolutePath) return@forEach
                 var destFile: DocumentFile
