@@ -61,16 +61,19 @@ object AkResume {
         // sits in the queue forever because the worker only runs when a person presses something.
         // The smoke run showed exactly that: after a force-stop the line was
         // `stale=0 requeued=0 started=false` and no file ever landed.
-        val rows = runCatching { dao.getActiveAndQueuedDownloadsList() }.getOrElse {
+        val rows = runCatching { dao.getRecoverableDownloads() }.getOrElse {
             Log.i(TAG, "stale=? could not read the queue: ${it.message}")
             return
         }
         // A Scheduled row is not interrupted work: the person asked for it to run later, and starting
         // it at launch would run a download at the wrong time.
+        // Processing is in the set for the same reason: a kill during the format fetch leaves a row
+        // there, and the queue never moves a Processing row on its own.
         val stale = rows.filter {
             it.status == DownloadRepository.Status.Active.toString() ||
                 it.status == DownloadRepository.Status.Queued.toString() ||
-                it.status == DownloadRepository.Status.QueuedPaused.toString()
+                it.status == DownloadRepository.Status.QueuedPaused.toString() ||
+                it.status == DownloadRepository.Status.Processing.toString()
         }
         if (stale.isEmpty()) {
             Log.i(TAG, "stale=0 queued=0 requeued=0 started=false")

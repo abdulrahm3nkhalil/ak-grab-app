@@ -282,7 +282,11 @@ shot 01-launch
 adb shell "ls -l '$STAGE'" > "$OUT/cleanup-after.txt" 2>&1 || true
 adb shell "run-as $PKG ls -l '$STAGE'" > "$OUT/cleanup-runas-after.txt" 2>&1 || true
 adb logcat -d -s AKCLEAN > "$OUT/akclean.log" 2>/dev/null || true
-if ! grep -q "2020-01-01" "$OUT/cleanup-before.txt" 2>/dev/null; then
+if ! grep -q "stale-sweep-test.bin" "$OUT/cleanup-runas-before.txt" 2>/dev/null; then
+  # run-as is the app's own uid: when it cannot see the planted file, the planted file is not a
+  # staged file the app ever had, and asserting that the app removed it proves nothing
+  note "the app's own uid cannot see the planted file ($(head -1 "$OUT/cleanup-runas-before.txt" 2>/dev/null)), so the planted-file case was not run"
+elif ! grep -q "2020-01-01" "$OUT/cleanup-before.txt" 2>/dev/null; then
   note "the staged file could not be dated 2020, so the sweep's age rule was not tested (emulator-out/cleanup-before.txt)"
 elif grep -q "stale-sweep-test.bin" "$OUT/cleanup-before.txt" 2>/dev/null; then
   if grep -q "stale-sweep-test.bin" "$OUT/cleanup-after.txt" 2>/dev/null; then
@@ -622,7 +626,8 @@ elif press_download; then
     sleep 1
     adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
     adb shell cat /sdcard/ui.xml > "$OUT/ui-home-queued.xml" 2>/dev/null
-    if grep -q 'text="QUEUE"' "$OUT/ui-home-queued.xml" 2>/dev/null; then
+    cp "$OUT/ui-home-queued.xml" "$OUT/ui-home-queued-$i.xml" 2>/dev/null || true
+    if grep -qE 'text="QUEUE"|text="[^"]*Big_Buck_Bunny[^"]*"|text="[^"]*Processing[^"]*"' "$OUT/ui-home-queued.xml" 2>/dev/null; then
       QUEUE_SEEN=1
       break
     fi
@@ -942,6 +947,9 @@ adb shell dumpsys package "$PKG" 2>/dev/null | grep -i "POST_NOTIFICATIONS" > "$
 if open_panel_for "$QUEUE_URL" "big_buck_bunny" "notif"; then
   press_download && note "pressed DOWNLOAD for the notification frames"
 fi
+# A running card is the one whose android.title is "Downloading"; the finished card's title is the
+# file name, so the earlier test - waiting for "Downloaded" - never matched and every run reported
+# "only a finished notification was found" while the shade was showing a card that had just finished.
 NOTIF_SEEN=0
 DL_STATE=0
 for i in $(seq 1 25); do
@@ -949,7 +957,7 @@ for i in $(seq 1 25); do
   D=$(adb shell dumpsys notification --noredact 2>/dev/null)
   if echo "$D" | grep -q "pkg=$PKG"; then
     NOTIF_SEEN=1
-    if ! echo "$D" | grep -q "android.title=String (Downloaded"; then DL_STATE=1; break; fi
+    if echo "$D" | grep -q "android.title=String (Downloading"; then DL_STATE=1; break; fi
   fi
 done
 adb shell dumpsys notification --noredact 2>/dev/null > "$OUT/notif-downloading-dumpsys.txt" || true
@@ -1024,7 +1032,9 @@ for m in re.finditer(r'<node[^>]*>', data):
     tag = m.group(0)
     # the shade draws its rows under com.android.systemui, so the app's package is not on the
     # node; the row is found by the app's own name, which is what the header shows
-    if 'text="AK Grab"' in tag or 'package="com.ak.grab"' in tag or 'text="Downloading"' in tag:
+    if ('text="AK Grab"' in tag or 'package="com.ak.grab"' in tag
+            or 'text="Downloading"' in tag or 'text="Saved to' in tag
+            or 'text="Open file"' in tag):
         b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
         if b:
             print((int(b.group(1)) + int(b.group(3))) // 2, (int(b.group(2)) + int(b.group(4))) // 2)
@@ -1042,10 +1052,18 @@ shot 12b-notif-downloading-expanded
 dump ui-notif-downloading-expanded
 adb shell cmd statusbar collapse >/dev/null 2>&1 || true
 # and the same card once the download is done
+# the finished card is the app's record with no "Downloading" title in it, not a title called
+# "Downloaded": the title it carries is the file name
+DONE_AT=0
 for i in $(seq 1 40); do
   sleep 3
-  if adb shell dumpsys notification --noredact 2>/dev/null | grep -q "android.title=String (Downloaded"; then break; fi
+  D=$(adb shell dumpsys notification --noredact 2>/dev/null)
+  if echo "$D" | grep -q "pkg=$PKG" && ! echo "$D" | grep -q "android.title=String (Downloading"; then
+    DONE_AT=$((i * 3))
+    break
+  fi
 done
+[ "$DONE_AT" != "0" ] && note "the finished card was in the shade $DONE_AT s after the download started"
 echo "== the notification card, after a download has finished"
 adb shell dumpsys notification --noredact 2>/dev/null > "$OUT/notif-done-dumpsys.txt" || true
 if grep -q "pkg=$PKG" "$OUT/notif-done-dumpsys.txt" 2>/dev/null; then
@@ -1245,13 +1263,17 @@ echo "== resume after the app is killed: an Active row comes back as a download,
 # proof is the app's own AKRESUME line on the next launch plus the file actually landing.
 if open_panel_for "$QUEUE_URL" "big_buck_bunny" "resume" && press_download; then
   sleep 4
+  # what the queue actually held at the kill: without this the next launch's `stale=0` cannot be
+  # told apart from "the press never queued anything"
+  adb logcat -d -s AKGRAB_WORK AKRESUME AKQUEUE > "$OUT/resume-before-kill.txt" 2>&1 || true
+  adb shell "run-as $PKG ls databases" > "$OUT/resume-db-before.txt" 2>&1 || true
   adb logcat -c >/dev/null 2>&1 || true
   adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
   note "force-stopped the app four seconds into a download"
   sleep 3
   adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
   sleep 8
-  adb logcat -d -s AKRESUME > "$OUT/akresume.log" 2>&1 || true
+  adb logcat -d -s AKRESUME AKGRAB_WORK > "$OUT/akresume.log" 2>&1 || true
   RESUMED_BY_ITSELF=0
   for i in $(seq 1 30); do
     sleep 5

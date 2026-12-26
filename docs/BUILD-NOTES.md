@@ -832,3 +832,22 @@ the worker runs when a person presses something, so it sits in the queue forever
 and starts the worker, and logs `stale=<active> queued=<n> requeued=<n> started=<bool>`. A Scheduled row
 is left alone: the person asked for it to run later, and starting it at launch would run a download at the
 wrong time.
+
+## The launch recovery covers every state a kill can leave a row in
+
+Run 51906934267 answered `AKRESUME: stale=0 queued=0 requeued=0 started=false` after a kill four seconds
+into a download. The row was not Active and not Queued: the press inserts it at Processing while the
+formats are fetched, and the queue's own list does not carry Processing rows. `AkResume` reads its own
+query now (`getRecoverableDownloads`: Active, Queued, QueuedPaused, Processing) so the queue screen's list
+keeps its meaning, and the resume case records what the queue held at the kill
+(`resume-before-kill.txt`) so the next `stale=0` can be told apart from a press that queued nothing.
+
+The stale-file case reports the same kind of gap: `run-as com.ak.grab ls` on the planted folder answers
+`Permission denied` and the app logs `parentExists=false`, so the file the shell planted is not a staged
+file the app ever had. The case now checks the app's own uid first and reports the limitation instead of
+failing on a file the app cannot see.
+
+The notification frames had the wrong test: a running card's `android.title` is "Downloading" and the
+finished card's title is the file name, so waiting for a title called "Downloaded" never matched. The
+section tests for "Downloading" now, and the expanded-card tap matches the finished row's own text
+("Saved to", "Open file") as well as the app name.
