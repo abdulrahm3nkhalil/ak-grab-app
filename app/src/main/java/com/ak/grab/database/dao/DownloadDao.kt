@@ -102,10 +102,13 @@ interface DownloadDao {
     @Query("SELECT * FROM downloads WHERE status='Active'")
     fun getActiveDownloadsList() : List<DownloadItem>
 
-    /** What the launch recovery picks up: every state a kill can leave a row in, including the
-     *  format fetch, which the queue's own list does not carry. */
+    /** What the launch recovery reads: the states a kill can leave interrupted work in. Processing is
+     *  read too, only so it can be deleted - a row there is a card that was never confirmed. */
     @Query("SELECT * FROM downloads WHERE status in ('Active','Queued','QueuedPaused','Processing')")
     fun getRecoverableDownloads() : List<DownloadItem>
+
+    @Query("DELETE FROM downloads WHERE id in (:ids)")
+    suspend fun deleteByIds(ids: List<Long>)
 
     /** What the last few rows look like, for the worker's own log: a download that stops being
      *  Active a second after it starts is otherwise invisible. */

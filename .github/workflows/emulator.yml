@@ -99,6 +99,19 @@ jobs:
           if-no-files-found: error
           retention-days: 2
 
+      # The one a person installs on a phone, on its own: the emulator artifact is five APKs and half a
+      # gigabyte, which is not a download to hand someone on a phone. arm64-v8a is every phone from the
+      # last decade; the universal is 236 MB and the rest are emulator ABIs.
+      - name: Upload the phone APK on its own
+        uses: actions/upload-artifact@v4
+        with:
+          name: ak-phone-apk-arm64
+          path: |
+            app/build/outputs/apk/github/debug/*arm64-v8a*.apk
+            apk-cert.txt
+          if-no-files-found: error
+          retention-days: 14
+
   smoke:
     runs-on: ubuntu-latest
     needs: apk

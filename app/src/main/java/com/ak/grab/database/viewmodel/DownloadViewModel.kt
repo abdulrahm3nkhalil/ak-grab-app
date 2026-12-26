@@ -918,6 +918,19 @@ class DownloadViewModel(private val application: Application) : AndroidViewModel
     suspend fun queueDownloads(items: List<DownloadItem>, ignoreDuplicates : Boolean = false) : QueueDownloadsResult {
         val res = DownloadQueueUtil(application).enqueue(items, ignoreDuplicates)
 
+        // Every download in the app passes through here, so this is the one place a refusal can be
+        // said out loud. The two guards - the mobile data question answered "Wait for Wi-Fi", and a
+        // disk with no room - come back as a message, and until now every caller threw it away: the
+        // sheet closed, nothing was queued, and nothing was said. A refusal nobody can see is
+        // indistinguishable from a broken button.
+        if (res.message.isNotBlank()) {
+            runCatching {
+                withContext(Dispatchers.Main) {
+                    android.widget.Toast.makeText(application, res.message, android.widget.Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+
         val idsToUpdateDataInBackground = res.queued
             .filter { it.needsDataUpdating() && it.downloadStartTime > 0 }.map { it.id }
         if (idsToUpdateDataInBackground.isNotEmpty()) continueUpdatingDataInBackground(idsToUpdateDataInBackground)

@@ -288,8 +288,13 @@ class NotificationUtil(var context: Context) {
             name = resources.getString(R.string.finished_download_notification_channel_name)
             description =
                 resources.getString(R.string.finished_download_notification_channel_description)
+            // No system sound on this channel: the app plays its own stamp when a download finishes,
+            // and a channel at IMPORTANCE_HIGH with a sound makes every finish two sounds at once. The
+            // id changes with the behaviour because a channel's sound is fixed at creation - an
+            // existing install would keep the old, noisy channel for ever otherwise.
             channel = NotificationChannel(DOWNLOAD_FINISHED_CHANNEL_ID, name, NotificationManager.IMPORTANCE_HIGH)
             channel.description = description
+            channel.setSound(null, null)
             notificationManager.createNotificationChannel(channel)
 
             //errored downloads
@@ -1237,7 +1242,9 @@ class NotificationUtil(var context: Context) {
     companion object {
         const val DOWNLOAD_SERVICE_CHANNEL_ID = "1"
         const val COMMAND_DOWNLOAD_SERVICE_CHANNEL_ID = "2"
-        const val DOWNLOAD_FINISHED_CHANNEL_ID = "3"
+        // "3" carried the system sound; "3b" is the same channel with the sound taken off, so every
+        // install picks the new one up instead of keeping the old channel's sound for ever
+        const val DOWNLOAD_FINISHED_CHANNEL_ID = "3b"
         const val DOWNLOAD_WORKER_CHANNEL_ID = "5"
         const val DOWNLOAD_MISC_CHANNEL_ID = "4"
         const val DOWNLOAD_ERRORED_CHANNEL_ID = "6"

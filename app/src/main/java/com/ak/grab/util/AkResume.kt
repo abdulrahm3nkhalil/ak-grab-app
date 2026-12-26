@@ -67,13 +67,24 @@ object AkResume {
         }
         // A Scheduled row is not interrupted work: the person asked for it to run later, and starting
         // it at launch would run a download at the wrong time.
-        // Processing is in the set for the same reason: a kill during the format fetch leaves a row
-        // there, and the queue never moves a Processing row on its own.
+        // What is NOT in the set, and why, because both were here and both were wrong:
+        //
+        // Processing is the state of a row while the download card is still fetching formats, before
+        // DOWNLOAD has been pressed. Requeuing it started a download the person was still deciding
+        // about - open a link, close the app, open it again, and it is downloading at the default
+        // format, spending his data on something he never chose. Those rows are deleted instead, which
+        // is what the next format fetch does anyway.
+        //
+        // QueuedPaused is a download he paused. The app already has exactly one thing that resumes a
+        // paused row (the resume-all query), and launching the app is not it.
         val stale = rows.filter {
             it.status == DownloadRepository.Status.Active.toString() ||
-                it.status == DownloadRepository.Status.Queued.toString() ||
-                it.status == DownloadRepository.Status.QueuedPaused.toString() ||
-                it.status == DownloadRepository.Status.Processing.toString()
+                it.status == DownloadRepository.Status.Queued.toString()
+        }
+        val abandoned = rows.filter { it.status == DownloadRepository.Status.Processing.toString() }
+        if (abandoned.isNotEmpty()) {
+            runCatching { dao.deleteByIds(abandoned.map { it.id }) }
+            Log.i(TAG, "dropped ${abandoned.size} processing row(s): the card was never confirmed")
         }
         if (stale.isEmpty()) {
             Log.i(TAG, "stale=0 queued=0 requeued=0 started=false")

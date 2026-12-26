@@ -1030,3 +1030,27 @@ can never quietly ship the fallback.
 
 The vault cannot help the build: it belongs to this agent, and a GitHub runner has no way to read it. The
 four values have to reach the repository once, and that is a paste in the GitHub UI.
+
+## The review's severity-1 findings, fixed
+
+1. **A publish that wrote nothing deleted the download.** `publishToMediaStore` treated a null stream
+   and a short copy as success, marked the row not-pending and deleted the staged original, leaving a
+   0-byte item in Movies and no other copy. The bytes that arrive are now compared with the file's own
+   length; a short or empty write deletes the MediaStore row and falls through to the folder path.
+2. **Android 7 to 9 downloads never reached the gallery.** `publishToMediaStore` returns the staged path
+   below Android 10, and `WRITE_EXTERNAL_STORAGE` was declared with `maxSdkVersion 28` but never asked
+   for. `BaseActivity.askPermissions` asks for it on API 28 and below, and `ShareActivity` asks too
+   because a share never passes through MainActivity. **Not provable on the emulator**: the harness runs
+   API 34 and 36, where the permission does not exist and the MediaStore path is the only path.
+3. **A download he never asked for started at launch.** `AkResume` requeued `Processing` rows, which is
+   the state of a card whose formats are still being fetched - open a link, close the app before choosing
+   a quality, and it downloaded at the default format. Those rows are deleted on recovery now.
+4. **A paused queue resumed itself at launch.** `QueuedPaused` is out of the recoverable set; the app
+   already has exactly one thing that resumes a paused row and launching the app is not it.
+5. **The two new guards refused in silence.** The mobile-data question and the disk-space check return
+   their reason in `Result.message`, and every caller threw it away. `queueDownloads` - the one place
+   every download passes through - shows it, so the sheet, history, saved, errored and queued entry
+   points all say why nothing started.
+6. **Two sounds for every finished download.** The finished channel was IMPORTANCE_HIGH with the system
+   sound while the app also played its own stamp. The channel has `setSound(null, null)` and a new id
+   (`3b`), because a channel's sound is fixed at creation and an existing install would keep the noisy one.

@@ -564,7 +564,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                         }
 
                         withContext(Dispatchers.Main){
-                            handleDuplicatesAndDismiss(result.duplicateDownloadIDs)
+                            handleDuplicatesAndDismiss(result.duplicateDownloadIDs, result.message)
                         }
                     }
                 }
@@ -1076,7 +1076,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                 val result = withContext(Dispatchers.IO) {
                     downloadViewModel.queueDownloads(listOf(item), ignoreDuplicates)
                 }
-                handleDuplicatesAndDismiss(result.duplicateDownloadIDs)
+                handleDuplicatesAndDismiss(result.duplicateDownloadIDs, result.message)
             }
         }
     }
@@ -1278,7 +1278,9 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         }
     }
 
-    private fun handleDuplicatesAndDismiss(res: List<DownloadViewModel.AlreadyExistsIDs>) {
+    private fun handleDuplicatesAndDismiss(res: List<DownloadViewModel.AlreadyExistsIDs>, message: String = "") {
+        // the message is shown once, by queueDownloads, where every download starts: showing it here
+        // as well would double it on the one path that does come through this sheet
         if (activity is ShareActivity && res.isNotEmpty()) {
             //let the lifecycle listener handle it
         }else{

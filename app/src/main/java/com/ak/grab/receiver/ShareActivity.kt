@@ -80,6 +80,10 @@ class ShareActivity : BaseActivity() {
         if (intent?.hasExtra("ak.promote") == true) {
             com.ak.grab.util.AkPromote.force(intent.getBooleanExtra("ak.promote", true))
         }
+
+        // Android 9 and below need WRITE_EXTERNAL_STORAGE before a download can be published into the
+        // public folder, and a share never passes through MainActivity, which is where it is asked.
+        askPermissions(includeOptional = false)
         super.onCreate(savedInstanceState)
         ThemeUtil.updateTheme(this)
         WindowCompat.setDecorFitsSystemWindows(window, false)

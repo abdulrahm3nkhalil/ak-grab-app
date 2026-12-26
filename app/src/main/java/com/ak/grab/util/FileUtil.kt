@@ -689,8 +689,22 @@ object FileUtil {
                     Log.w("FileUtil", "MediaStore refused $path")
                     return@runCatching null
                 }
+                // A copy that wrote nothing is not a copy. openOutputStream can answer null, and a
+                // disk that fills mid-copy throws - both used to be treated as success, the staged
+                // original was deleted, and what was left was a 0-byte item in Movies with no other
+                // copy anywhere. The bytes that arrived are compared with the file's own length, and
+                // a short or empty write deletes the MediaStore row and falls back.
+                var written = 0L
                 context.contentResolver.openOutputStream(inserted)?.use { out ->
-                    file.inputStream().use { it.copyTo(out) }
+                    file.inputStream().use { input ->
+                        written = input.copyTo(out)
+                    }
+                }
+                val expected = file.length()
+                if (written != expected || expected == 0L) {
+                    Log.w("FileUtil", "publish wrote $written of $expected bytes for $path; dropping the row")
+                    runCatching { context.contentResolver.delete(inserted, null, null) }
+                    return@runCatching null
                 }
                 context.contentResolver.update(inserted, android.content.ContentValues().apply {
                     put(MediaStore.MediaColumns.IS_PENDING, 0)

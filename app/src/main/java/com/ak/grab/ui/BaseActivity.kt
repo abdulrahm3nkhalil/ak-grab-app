@@ -26,8 +26,17 @@ open class BaseActivity : AppCompatActivity() {
 
     fun askPermissions(includeOptional: Boolean = true) {
         val permissions = arrayListOf<String>()
-        // storage is not asked for: the app writes only to its own folder and publishes through
-        // MediaStore, which needs no permission from Android 10 on
+        // Android 9 and below have no MediaStore publish to fall back on: the file is copied into the
+        // public folder directly, which needs WRITE_EXTERNAL_STORAGE. It was declared with
+        // maxSdkVersion 28 and then never asked for, so on those versions a download finished into the
+        // app's own folder, the notification said "Saved to Movies / AK Grab", and the person could
+        // not find it. Android 10 and up needs nothing: the app writes to its own folder and publishes
+        // through MediaStore.
+        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P &&
+            checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
+        ) {
+            permissions.add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (includeOptional && !checkNotificationPermission()){
                 permissions.add(Manifest.permission.POST_NOTIFICATIONS)
