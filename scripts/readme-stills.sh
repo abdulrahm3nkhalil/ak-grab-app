@@ -152,23 +152,31 @@ python3 "$PAGEDIR/serve.py" >/dev/null 2>&1 &
 SRV=$!
 sleep 2
 
-adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
-sleep 2
-adb shell am start -a android.intent.action.SEND -t text/plain \
-  --es android.intent.extra.TEXT "http://10.0.2.2:8765/page.html" \
-  -n "$PKG/.receiver.ShareActivity" >/dev/null 2>&1
+# The sheet is photographed over a real page first: the header carries the site and the page's own
+# name, and "10.0.2.2 / page.html" in a public README reads as a test rig. The runner's own page is the
+# fallback, because a site can be slow or can refuse the runner's address.
 SHEET=0
-for i in $(seq 1 12); do
-  sleep 4
-  dump "01-sheet-$i"
-  if grep -qiE "buck|bunny" "$OUT/01-sheet-$i.xml" 2>/dev/null && grep -q 'text="DOWNLOAD"' "$OUT/01-sheet-$i.xml" 2>/dev/null; then
-    SHEET=1; echo "   the sheet is up with the link (pass $i)"; break
-  fi
-  # the button is below the fold on this sheet, so a pass that only looks for it reads a working
-  # sheet as a broken one
-  if grep -q "package=\"$PKG\"" "$OUT/01-sheet-$i.xml" 2>/dev/null; then
-    adb shell input swipe 540 1500 540 1050 300 >/dev/null 2>&1 || true
-  fi
+for URL in "https://test-videos.co.uk/bigbuckbunny/mp4-h264" "http://10.0.2.2:8765/page.html"; do
+  adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+  sleep 2
+  adb shell am start -a android.intent.action.SEND -t text/plain \
+    --es android.intent.extra.TEXT "$URL" \
+    -n "$PKG/.receiver.ShareActivity" >/dev/null 2>&1
+  for i in $(seq 1 10); do
+    sleep 4
+    dump "01-sheet-$i"
+    # the sheet is up when the app owns the screen and the format rows are in it; the DOWNLOAD
+    # button's label is not always in the dump, so it is not the test for "the sheet is ready"
+    if grep -q "package=\"$PKG\"" "$OUT/01-sheet-$i.xml" 2>/dev/null &&
+       grep -qiE "auto|1080p|720p|480p|video with audio" "$OUT/01-sheet-$i.xml" 2>/dev/null; then
+      SHEET=1; echo "   the sheet is up for $URL (pass $i)"; break
+    fi
+    if grep -q "package=\"$PKG\"" "$OUT/01-sheet-$i.xml" 2>/dev/null; then
+      adb shell input swipe 540 1500 540 1050 300 >/dev/null 2>&1 || true
+    fi
+  done
+  [ "$SHEET" = "1" ] && break
+  note "the sheet did not come up for $URL; trying the next link"
 done
 [ "$SHEET" = "1" ] && shot "01-share-sheet" || fail "the share sheet never showed the link"
 
@@ -184,12 +192,19 @@ else
 fi
 
 # back to the button, and press it: the queue row is what the home frame is about
+PRESSED=0
 for i in $(seq 1 6); do
   dump "03-panel-$i"
-  grep -q 'text="DOWNLOAD"' "$OUT/03-panel-$i.xml" 2>/dev/null && { tap_text "DOWNLOAD" && break; }
-  adb shell input swipe 540 1050 540 1500 300 >/dev/null 2>&1 || true
-  sleep 2
+  if grep -q 'text="DOWNLOAD"' "$OUT/03-panel-$i.xml" 2>/dev/null && tap_text "DOWNLOAD"; then
+    PRESSED=1; break
+  fi
+  # the button sits at the foot of the sheet, and its label is not always in the dump: the press is
+  # made where the sheet draws it, which is the same place every capture job in this repo uses
+  adb shell input tap 540 1915 >/dev/null 2>&1 || true
+  sleep 3
+  if ! grep -q "package=\"$PKG\"" "$OUT/03-panel-$i.xml" 2>/dev/null; then PRESSED=1; break; fi
 done
+[ "$PRESSED" = "1" ] || note "the DOWNLOAD press was not confirmed by the sheet closing"
 # mid-progress, not at the end: the row's bar has to be visibly part-filled
 GOT=0
 for i in $(seq 1 24); do
