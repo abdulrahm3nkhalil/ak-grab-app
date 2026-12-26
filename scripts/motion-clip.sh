@@ -111,13 +111,17 @@ for TAB in "Library" "More" "Home" "Library" "Home"; do
 done
 gfx_read underline
 
-echo "   beat 4 first: the empty library's loop, and it stopping when the tab is left"
-adb shell input tap $(( W * 50 / 100 )) $(( H - 60 )) >/dev/null 2>&1 || true
+echo "   beat 3: the empty library's loop, and it stopping when the tab is left"
+# the tab labels again, not percentages: the items do not span the width, and a tap beside the bar
+# leaves the app on the tab it was already showing
+tap_text "Library" >/dev/null 2>&1 || true
 sleep 4
-adb shell input tap $(( W * 17 / 100 )) $(( H - 60 )) >/dev/null 2>&1 || true
+tap_text "Home" >/dev/null 2>&1 || true
 sleep 2
 
-echo "   beat 3: a download, so the bar steps with its number"
+echo "   beat 4: a download, so the bar steps with its number"
+# last on purpose: it is the longest beat, and a machine that restarts late in a recording should cost
+# the download and not the three short beats before it
 adb shell am start -a android.intent.action.SEND -t text/plain \
   --es android.intent.extra.TEXT "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/1080/Big_Buck_Bunny_1080_10s_30MB.mp4" \
   -n "$PKG/.receiver.ShareActivity" >/dev/null 2>&1 || true

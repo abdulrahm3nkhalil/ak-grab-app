@@ -18,7 +18,7 @@ DROPPED_MS = 25.0          # one whole frame missed at 60Hz
 BADLY_DROPPED_MS = 50.0    # three frames missed
 
 
-def main(path):
+def main(path, require=False):
     beats = {}
     for line in open(path, encoding="utf-8", errors="ignore"):
         m = FRAME.search(line)
@@ -29,6 +29,12 @@ def main(path):
     if not beats:
         print("TIMING: no AKMOTION lines - the app was not launched with ak.trace=true")
         return 1
+
+    # A beat with one frame is a beat that was not filmed: the typed mark logs once when the
+    # emulator's first frame after launch is slower than the whole 180 ms animation, and a travel
+    # logs nothing when its taps never reached the bar. The run says so instead of leaving it to be
+    # noticed later.
+    missing = [beat for beat in ("mark", "underline", "progress") if len(beats.get(beat, [])) < 2]
 
     for beat, frames in beats.items():
         frames.sort()
@@ -63,8 +69,14 @@ def main(path):
             for a, b in zip(order, order[1:]):
                 parts.append(f"{a}->{b} {first_seen[b] - first_seen[a]}ms")
             print(f"TIMING {beat}: steps " + " | ".join(parts))
+
+    if require and missing:
+        print("TIMING FAIL: these beats logged fewer than two frames: " + ", ".join(missing))
+        return 1
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else "emulator-out-motion-clip/motion-timing.txt"))
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    path = args[0] if args else "emulator-out-motion-clip/motion-timing.txt"
+    sys.exit(main(path, require="--require" in sys.argv))

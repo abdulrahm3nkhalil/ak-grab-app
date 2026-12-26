@@ -262,7 +262,7 @@ jobs:
 
       - name: Motion timings
         if: always()
-        run: python3 scripts/motion-timing.py emulator-out-motion-clip/motion-timing.txt || true
+        run: python3 scripts/motion-timing.py emulator-out-motion-clip/motion-timing.txt --require
 
       - name: Upload the clip
         if: always()
