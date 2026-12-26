@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import com.ak.grab.database.DBManager
 import com.ak.grab.database.repository.DownloadRepository
+import com.ak.grab.work.isRunning
 
 /**
  * A download that was running when the app was killed is picked up again on the next launch.
@@ -37,7 +38,7 @@ object AkResume {
         val repository = DownloadRepository(dao)
 
         // a worker that is genuinely running owns its rows; only orphans are taken
-        val running = runCatching {
+        val running = runCatching<Boolean> {
             androidx.work.WorkManager.getInstance(context).isRunning("download")
         }.getOrDefault(false)
         if (running) {
