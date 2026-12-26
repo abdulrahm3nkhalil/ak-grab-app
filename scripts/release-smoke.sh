@@ -98,14 +98,14 @@ sleep 8
 shot 01-launch
 
 echo "== onboarding"
+# The platform's notification prompt is granted here, not tapped through. On the first release run the
+# loop answered it eleven times and never reached the app: the dump kept showing the prompt, the tap
+# kept landing somewhere else, and a stale dump is indistinguishable from a live one. The prompt is
+# Android's, not the app's - the app's own pages are what this smoke is about.
+adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
+adb shell dumpsys package "$PKG" 2>/dev/null | grep -i "POST_NOTIFICATIONS" | head -2 | tee "$OUT/notif-grant.txt" || true
 for i in $(seq 1 12); do
   dump "02-onboarding-$i"
-  # the notification prompt sits over the page and swallows taps until it is answered
-  if grep -q "to send you notifications" "$OUT/02-onboarding-$i.xml" 2>/dev/null; then
-    tap_text "Allow" && echo "   answered the notification prompt"
-    sleep 2
-    continue
-  fi
   if tap_text "Get started"; then echo "   tapped Get started"
   elif tap_text "Continue"; then echo "   tapped Continue"
   elif tap_text "Next"; then echo "   tapped Next"
@@ -127,24 +127,18 @@ else
   fail "after onboarding the app was not on screen (emulator-out/03-after-onboarding.xml)"
 fi
 
-echo "== the engine: the app resolves python and yt-dlp through its own code"
-# The version line is the app's own: it is written by the code a download runs through, so a renamed
-# or stripped class on that path fails here and nowhere else.
-ENGINE_OK=0
-for i in $(seq 1 12); do
-  sleep 5
-  adb logcat -d -s AKGrabEngine AKENGINE > "$OUT/engine-log.txt" 2>/dev/null || true
-  if grep -qE "AKGRAB_ENGINE_VERSION=[0-9]{4}\.[0-9]{2}\.[0-9]{2}" "$OUT/engine-log.txt" 2>/dev/null; then
-    ENGINE_OK=1
-    grep -E "AKGRAB_ENGINE_VERSION=" "$OUT/engine-log.txt" | tail -1 | tee "$OUT/engine-version.txt"
-    break
-  fi
-  if grep -qE "AKGRAB_ENGINE_ERROR=" "$OUT/engine-log.txt" 2>/dev/null; then
-    grep -E "AKGRAB_ENGINE_ERROR=" "$OUT/engine-log.txt" | tail -1 | tee "$OUT/engine-error.txt"
-    break
-  fi
-done
-[ "$ENGINE_OK" = "1" ] || fail "the release build did not log an engine version (emulator-out/engine-log.txt)"
+echo "== the engine's own log line, where the build still has one"
+# The app writes AKGRAB_ENGINE_VERSION when it resolves yt-dlp, but a release build has no Log.i: the
+# standard proguard-android-optimize.txt assumes android.util.Log.i is side-effect free and removes
+# it. So this is recorded, not asserted. The assertion on the engine is the download below - a file
+# on disk is python, yt-dlp and ffmpeg all having run.
+adb logcat -d -s AKGrabEngine AKENGINE > "$OUT/engine-log.txt" 2>/dev/null || true
+if grep -qE "AKGRAB_ENGINE_VERSION=" "$OUT/engine-log.txt" 2>/dev/null; then
+  grep -E "AKGRAB_ENGINE_VERSION=" "$OUT/engine-log.txt" | tail -1 | tee "$OUT/engine-version.txt"
+  note "the engine logged its version in this build"
+else
+  note "no engine version line: this build strips Log.i (proguard-android-optimize.txt), so the download below is what proves the engine ran"
+fi
 
 echo "== a download, from a link to a file on disk"
 URL="https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4"
