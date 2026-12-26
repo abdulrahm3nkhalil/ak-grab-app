@@ -288,12 +288,12 @@ jobs:
           arch: x86_64
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          # one line, because this runner hands each line of the script to its own shell: the APK path
+          # set on one line was gone by the next, and the job failed with the script's own usage message
           script: |
             set -x
             chmod +x scripts/promo-loop.sh
-            APK=$(find apk -name "*x86_64*.apk" | head -1)
-            [ -n "$APK" ] || APK=$(find apk -name "*.apk" | head -1)
-            scripts/promo-loop.sh "$APK"
+            APK=$(find apk -name "*x86_64*.apk" | head -1); [ -n "$APK" ] || APK=$(find apk -name "*.apk" | head -1); scripts/promo-loop.sh "$APK"
 
       - name: Upload the recording
         if: always()
