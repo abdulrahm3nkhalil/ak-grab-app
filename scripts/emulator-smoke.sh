@@ -1216,6 +1216,41 @@ fi
 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
 
+echo "== resume after the app is killed: an Active row comes back as a download, not a corpse"
+# A download that is running when the process dies leaves its row at Active forever: the queue shows
+# a download that will never move and nothing picks it up. The kill is real - am force-stop - and the
+# proof is the app's own AKRESUME line on the next launch plus the file actually landing.
+if open_panel_for "$QUEUE_URL" "big_buck_bunny" "resume" && press_download; then
+  sleep 4
+  adb logcat -c >/dev/null 2>&1 || true
+  adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+  note "force-stopped the app four seconds into a download"
+  sleep 3
+  adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
+  sleep 8
+  adb logcat -d -s AKRESUME > "$OUT/akresume.log" 2>&1 || true
+  if grep -qE "AKRESUME *: stale=[1-9]" "$OUT/akresume.log" 2>/dev/null; then
+    echo "   $(grep -E 'AKRESUME *: stale=' "$OUT/akresume.log" | tail -1 | sed 's/.*AKRESUME *: //')"
+    RESUMED=0
+    for i in $(seq 1 30); do
+      sleep 5
+      if adb shell "ls '/sdcard/Movies/AK Grab'" 2>/dev/null | grep -qi "big_buck_bunny"; then
+        RESUMED=1
+        break
+      fi
+    done
+    if [ "$RESUMED" = "1" ]; then
+      note "the download that was killed came back and finished (poll $i)"
+    else
+      fail "the killed download was requeued but never finished (emulator-out/akresume.log)"
+    fi
+  else
+    fail "a killed download left no AKRESUME stale= line, so nothing picked it up (emulator-out/akresume.log)"
+  fi
+else
+  note "could not start a download for the resume case"
+fi
+
 echo "== the duplicate warning: the same link again asks before it downloads twice"
 # The dialog and its strings already exist; what was never proven is that a person actually meets
 # them. The same link is opened after it has been downloaded once, DOWNLOAD is pressed, and the
