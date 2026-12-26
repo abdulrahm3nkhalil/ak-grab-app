@@ -281,17 +281,18 @@ dependencies {
     implementation 'dev.rikka.shizuku:provider:13.1.5'
 }
 
-// AK Grab: a release build with no keystore used to fall back to the public debug key. That key is
-// in every Android SDK, so an APK signed with it can be replaced by anyone - and this app has its own
-// update channel, which makes that a real path. Refuse the build instead of producing one.
+// AK Grab: a release build with no keystore used to fall back to the public debug key - the key that
+// ships in every SDK, so anyone could sign an APK Android accepts as an update to this app. The
+// fallback is gone above: without keystore.properties the release APK comes out unsigned, which
+// cannot be installed or used as an update at all. Say so once, loudly, and carry on: a release
+// build is also how CI checks that the code compiles.
 if (!properties.containsKey("signingConfig.storeFile")) {
     gradle.taskGraph.whenReady { graph ->
         def releaseTask = graph.allTasks.find { it.name.toLowerCase().contains('release') }
         if (releaseTask != null) {
-            throw new GradleException(
-                "Refusing to run '${releaseTask.name}': no keystore.properties, so this release would be " +
-                "signed with the public debug key. Set keystore.properties (or the four signing secrets " +
-                "in CI) first, or build a debug variant.")
+            logger.warn("AK Grab: '${releaseTask.name}' has no keystore.properties, so this APK will be " +
+                "unsigned and cannot be installed. Set keystore.properties, or the four signing secrets " +
+                "in CI, to produce one that can.")
         }
     }
 }

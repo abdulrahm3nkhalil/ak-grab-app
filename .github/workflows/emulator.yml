@@ -23,7 +23,7 @@ jobs:
     # build simply meant seven red jobs. Now the build is a gate - if it is red the emulator jobs do
     # not start at all, and if it is green they all install the same binary. A wrong API name costs
     # three minutes and one red tick instead of a night.
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
 
     steps:
@@ -46,7 +46,7 @@ jobs:
             fi
           done
           echo "No adb under any SDK root; searching the disk" >&2
-          found="$(dirname "$(find / -maxdepth 6 -type f -name adb -perm -u+x 2>/dev/null | head -1)")"
+          found="$(dirname "$(timeout 60 find / -type f -name adb -perm -u+x 2>/dev/null | head -1)")"
           [ -n "$found" ] && [ -x "$found/adb" ] && echo "$found" >> "$GITHUB_PATH" && "$found/adb" version && exit 0
           echo "::error::adb is not on this runner image at all"
           exit 1
@@ -162,7 +162,7 @@ jobs:
           retention-days: 14
 
   smoke:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: apk
     timeout-minutes: 60
 
@@ -186,7 +186,7 @@ jobs:
             fi
           done
           echo "No adb under any SDK root; searching the disk" >&2
-          found="$(dirname "$(find / -maxdepth 6 -type f -name adb -perm -u+x 2>/dev/null | head -1)")"
+          found="$(dirname "$(timeout 60 find / -type f -name adb -perm -u+x 2>/dev/null | head -1)")"
           [ -n "$found" ] && [ -x "$found/adb" ] && echo "$found" >> "$GITHUB_PATH" && "$found/adb" version && exit 0
           echo "::error::adb is not on this runner image at all"
           exit 1
@@ -269,7 +269,7 @@ jobs:
     # notification and needs Android 16. This job exists for those two and nothing else. It is
     # allowed to fail without blocking the baseline, which stays the source of truth for every other
     # screen.
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: apk
     timeout-minutes: 60
     continue-on-error: true
@@ -294,7 +294,7 @@ jobs:
             fi
           done
           echo "No adb under any SDK root; searching the disk" >&2
-          found="$(dirname "$(find / -maxdepth 6 -type f -name adb -perm -u+x 2>/dev/null | head -1)")"
+          found="$(dirname "$(timeout 60 find / -type f -name adb -perm -u+x 2>/dev/null | head -1)")"
           [ -n "$found" ] && [ -x "$found/adb" ] && echo "$found" >> "$GITHUB_PATH" && "$found/adb" version && exit 0
           echo "::error::adb is not on this runner image at all"
           exit 1
@@ -355,7 +355,7 @@ jobs:
     # One short recording of the app's motion, for a person to watch rather than for a test to
     # assert: the typed mark, the underline travelling, a progress bar stepping, and the empty
     # library's loop. It installs fresh because the intro only exists on a first launch.
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: apk
     timeout-minutes: 40
     continue-on-error: true
@@ -380,7 +380,7 @@ jobs:
             fi
           done
           echo "No adb under any SDK root; searching the disk" >&2
-          found="$(dirname "$(find / -maxdepth 6 -type f -name adb -perm -u+x 2>/dev/null | head -1)")"
+          found="$(dirname "$(timeout 60 find / -type f -name adb -perm -u+x 2>/dev/null | head -1)")"
           [ -n "$found" ] && [ -x "$found/adb" ] && echo "$found" >> "$GITHUB_PATH" && "$found/adb" version && exit 0
           echo "::error::adb is not on this runner image at all"
           exit 1
@@ -443,7 +443,7 @@ jobs:
           if-no-files-found: warn
 
   permissions:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: apk
     timeout-minutes: 25
 
@@ -467,7 +467,7 @@ jobs:
             fi
           done
           echo "No adb under any SDK root; searching the disk" >&2
-          found="$(dirname "$(find / -maxdepth 6 -type f -name adb -perm -u+x 2>/dev/null | head -1)")"
+          found="$(dirname "$(timeout 60 find / -type f -name adb -perm -u+x 2>/dev/null | head -1)")"
           [ -n "$found" ] && [ -x "$found/adb" ] && echo "$found" >> "$GITHUB_PATH" && "$found/adb" version && exit 0
           echo "::error::adb is not on this runner image at all"
           exit 1
@@ -525,7 +525,7 @@ jobs:
   # The shipped build, unchanged, on the same emulator and the same share intent. This answers
   # whether the emulator dying at the panel is the machine or our code, with evidence either way.
   options:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: apk
     timeout-minutes: 25
 
@@ -549,7 +549,7 @@ jobs:
             fi
           done
           echo "No adb under any SDK root; searching the disk" >&2
-          found="$(dirname "$(find / -maxdepth 6 -type f -name adb -perm -u+x 2>/dev/null | head -1)")"
+          found="$(dirname "$(timeout 60 find / -type f -name adb -perm -u+x 2>/dev/null | head -1)")"
           [ -n "$found" ] && [ -x "$found/adb" ] && echo "$found" >> "$GITHUB_PATH" && "$found/adb" version && exit 0
           echo "::error::adb is not on this runner image at all"
           exit 1
@@ -606,7 +606,7 @@ jobs:
   motion:
     # The motion pass, proven on the device rather than by reading the code: animations ON, the app
     # recorded, and each moving run measured in frames at the recording's own rate.
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: apk
     timeout-minutes: 25
 
@@ -630,7 +630,7 @@ jobs:
             fi
           done
           echo "No adb under any SDK root; searching the disk" >&2
-          found="$(dirname "$(find / -maxdepth 6 -type f -name adb -perm -u+x 2>/dev/null | head -1)")"
+          found="$(dirname "$(timeout 60 find / -type f -name adb -perm -u+x 2>/dev/null | head -1)")"
           [ -n "$found" ] && [ -x "$found/adb" ] && echo "$found" >> "$GITHUB_PATH" && "$found/adb" version && exit 0
           echo "::error::adb is not on this runner image at all"
           exit 1
@@ -688,7 +688,7 @@ jobs:
     # Permanent, on every push: the shipped build on the same emulator as our build. It costs one
     # emulator and no build, and it is the only test that says whether a failure is ours or the
     # machine's. Four runs were spent guessing at an environment this would have cleared in one.
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: apk
     timeout-minutes: 25
 
@@ -712,7 +712,7 @@ jobs:
             fi
           done
           echo "No adb under any SDK root; searching the disk" >&2
-          found="$(dirname "$(find / -maxdepth 6 -type f -name adb -perm -u+x 2>/dev/null | head -1)")"
+          found="$(dirname "$(timeout 60 find / -type f -name adb -perm -u+x 2>/dev/null | head -1)")"
           [ -n "$found" ] && [ -x "$found/adb" ] && echo "$found" >> "$GITHUB_PATH" && "$found/adb" version && exit 0
           echo "::error::adb is not on this runner image at all"
           exit 1
