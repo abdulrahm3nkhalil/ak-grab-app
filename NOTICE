@@ -16,9 +16,14 @@ WHAT THIS FORK CHANGED
 GPL-3.0 section 5(a) asks a modified version to carry prominent notices stating
 that it was changed, and when. This section is that notice.
 
-The change set, measured against upstream tag v1.9.1.1 (commit 2bec7edf) by
-comparing file contents after mapping the package path: 382 files changed, 77
-added, 2 removed, 579 unchanged. The areas:
+The change set, measured against upstream tag v1.9.1.1 (commit 2bec7edf) with
+`git diff --name-status 2bec7edf..HEAD` after mapping the package path
+(com/deniscerri/ytdl -> com/ak/grab), and a content comparison for the files
+that did not change: 423 files changed (141 modified, 282 renamed), 130 added,
+10 removed, 530 unchanged. Upstream's tree holds 963 files, this one 1083. The
+command reproduces these numbers, so run it rather than quoting them from here.
+
+The areas:
 
 1. Application identity and package. The application id is com.ak.grab and the
    Kotlin package is com.ak.grab, so every source file was moved and every

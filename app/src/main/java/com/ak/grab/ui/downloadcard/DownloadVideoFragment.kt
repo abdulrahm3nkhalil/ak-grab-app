@@ -606,27 +606,5 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
         formatViewModel.checkFreeSpace(filesize, downloadItem.downloadPath)
     }
 
-    private var pathResultLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            result.data?.data?.let {
-                activity?.contentResolver?.takePersistableUriPermission(
-                    it,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                            Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                )
-            }
-
-            downloadItem.downloadPath = result.data?.data.toString()
-            saveDir.editText?.setText(FileUtil.formatPath(result.data?.data.toString()), TextView.BufferType.EDITABLE)
-
-            val free = FileUtil.convertFileSize(
-                (requireContext().getExternalFilesDir(null)?.usableSpace ?: 0L))
-            freeSpace.text = String.format( getString(R.string.freespace) + ": " + free)
-            if (free == "?") freeSpace.visibility = View.GONE
-
-        }
-    }
 
 }

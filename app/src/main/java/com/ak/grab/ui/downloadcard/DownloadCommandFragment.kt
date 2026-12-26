@@ -293,25 +293,6 @@ class DownloadCommandFragment(private val resultItem: ResultItem? = null, privat
     }
 
 
-    private var commandPathResultLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            result.data?.data?.let {
-                activity?.contentResolver?.takePersistableUriPermission(
-                    it,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                            Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                )
-            }
-            downloadItem.downloadPath = result.data?.data.toString()
-            saveDir.editText?.setText(FileUtil.formatPath(result.data?.data.toString()), TextView.BufferType.EDITABLE)
-
-            freeSpace.text = String.format(getString(R.string.freespace) + ": " + FileUtil.convertFileSize(
-                (requireContext().getExternalFilesDir(null)?.usableSpace ?: 0L)
-            ))
-        }
-    }
 
     override fun updateTitleAuthor(t: String, a: String) {
         downloadItem.title = t

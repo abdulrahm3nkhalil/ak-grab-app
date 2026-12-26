@@ -25,11 +25,6 @@ import java.util.HashSet
 
 object FolderSettingsModule: SettingModule {
 
-    const val MUSIC_PATH_CODE = 33333
-    const val VIDEO_PATH_CODE = 55555
-    const val COMMAND_PATH_CODE = 77777
-    const val CACHE_PATH_CODE = 99999
-
     override fun bindLogic(
         pref: Preference,
         host: SettingHost
@@ -166,20 +161,5 @@ object FolderSettingsModule: SettingModule {
             }
 
         }
-    }
-
-    private fun changePath(host: SettingHost, p: Preference?, data: Intent?, requestCode: Int) {
-        val path = data!!.data.toString()
-        p!!.summary = FileUtil.formatPath(data.data.toString())
-        val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(host.getHostContext())
-        val editor = sharedPreferences.edit()
-        when (requestCode) {
-            MUSIC_PATH_CODE -> editor.putString("music_path", path)
-            VIDEO_PATH_CODE -> editor.putString("video_path", path)
-            COMMAND_PATH_CODE -> editor.putString("command_path", path)
-            CACHE_PATH_CODE -> editor.putString("cache_path", path)
-        }
-        editor.apply()
-        host.refreshUI()
     }
 }

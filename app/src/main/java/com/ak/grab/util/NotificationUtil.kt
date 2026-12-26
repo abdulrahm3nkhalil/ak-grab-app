@@ -472,8 +472,6 @@ class NotificationUtil(var context: Context) {
             else -> R.drawable.ic_launcher_foreground_large
         }
 
-        val contentText = StringBuilder("$title")
-
         // finished: the ring is complete, and the text says where the file actually went, read
         // from the same destination the publish step used
         // one sound per finished download, and this is the one place every finished download passes
@@ -484,7 +482,6 @@ class NotificationUtil(var context: Context) {
             else -> "other"
         }
         val destination = FileUtil.displayDestination(context, destinationType, container)
-        contentText.append("\n").append(res.getString(R.string.download_saved_to, destination))
         val finishedViews = downloadCard(
             title = title,
             detail = res.getString(R.string.download_saved_to, destination),
@@ -504,7 +501,6 @@ class NotificationUtil(var context: Context) {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .clearActions()
         if (filepath != null){
-            contentText.append("\n\n"+ filepath.joinToString("\n"))
             try{
                 val uris = filepath.mapNotNull {
                     runCatching {

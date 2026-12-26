@@ -1,3 +1,7 @@
+> **AK Grab** نسخة معدّلة من [YTDLnis](https://github.com/deniscerri/ytdlnis). الصفحة أدناه هي ترجمة
+> المشروع الأصلي وما زالت تصف YTDLnis؛ الملف الذي يطابق هذا المستودع هو [README.md](README.md)،
+> وقائمة ما تغيّر في هذه النسخة في ملف [NOTICE](NOTICE).
+
 <h1 align="center">
 	<img src="fastlane/metadata/android/en-US/images/icon.png" width="25%" /> <br>
 	YTDLnis

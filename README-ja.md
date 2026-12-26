@@ -1,3 +1,7 @@
+> **AK Grab** is a fork of [YTDLnis](https://github.com/deniscerri/ytdlnis), renamed and rewritten for this
+> project. The page below is upstream's translation and still describes YTDLnis; the README that matches
+> this repository is [README.md](README.md), and what the fork changed is listed in [NOTICE](NOTICE).
+
 <h1 align="center">
 	<img src="fastlane/metadata/android/en-US/images/icon.png" width="25%" /> <br>
 	YTDLnis

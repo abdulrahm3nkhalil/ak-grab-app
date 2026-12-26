@@ -176,6 +176,16 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      # Finding 27: Room writes the schema for the version the app ships, and the tree has to carry it
+      # or the next migration has nothing to diff against. Uploaded so it can be committed.
+      - name: Upload the Room schemas
+        uses: actions/upload-artifact@v4
+        with:
+          name: db-schemas
+          path: app/schemas/**
+          if-no-files-found: warn
+          retention-days: 14
+
   smoke:
     runs-on: ubuntu-24.04
     needs: apk
@@ -698,71 +708,3 @@ jobs:
           path: |
             emulator-out-motion/**
           if-no-files-found: warn
-
-  legacy-panel:
-    # Permanent, on every push: the shipped build on the same emulator as our build. It costs one
-    # emulator and no build, and it is the only test that says whether a failure is ours or the
-    # machine's. Four runs were spent guessing at an environment this would have cleared in one.
-    runs-on: ubuntu-24.04
-    needs: apk
-    timeout-minutes: 25
-
-    steps:
-      - uses: actions/checkout@v4
-
-      # The image carries the SDK but not adb on PATH, so every emulator job died with "adb: command not
-      # found" and reported it as a dozen different test failures. Find the SDK that is already on the
-      # machine and put its platform-tools on PATH. android-actions/setup-android is not used: on this
-      # image it fails trying to install the 'tools' package over the preinstalled SDK.
-      - name: Put adb on PATH
-        run: |
-          set -euo pipefail
-          for d in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" /usr/local/lib/android/sdk "$HOME/Android/Sdk"; do
-            [ -n "$d" ] || continue
-            if [ -x "$d/platform-tools/adb" ]; then
-              echo "$d/platform-tools" >> "$GITHUB_PATH"
-              echo "adb found in $d/platform-tools"
-              "$d/platform-tools/adb" version
-              exit 0
-            fi
-          done
-          echo "No adb under any SDK root; searching the disk" >&2
-          found="$(dirname "$(timeout 60 find / -type f -name adb -perm -u+x 2>/dev/null | head -1)")"
-          [ -n "$found" ] && [ -x "$found/adb" ] && echo "$found" >> "$GITHUB_PATH" && "$found/adb" version && exit 0
-          echo "::error::adb is not on this runner image at all"
-          exit 1
-
-      - name: Download the APK to probe
-        run: |
-          URL="${{ github.event.inputs.legacy_apk_url }}"
-          if [ -z "$URL" ]; then
-            URL="https://github.com/abdulrahm3nkhalil/ak-grab/releases/download/v3.0.71/AK-Grab-3.0.71-universal.apk"
-          fi
-          curl -sSL -o legacy.apk "$URL"
-          ls -l legacy.apk
-
-      - name: Enable KVM
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
-            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-
-      - name: Boot emulator and probe the share panel
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          target: google_apis
-          arch: x86_64
-          disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: |
-            chmod +x scripts/legacy-share-panel-probe.sh
-            scripts/legacy-share-panel-probe.sh legacy.apk com.ak.grab.SharePanelActivity
-
-      - name: Upload the probe output
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: legacy-panel-output
-          path: emulator-out-legacy/**

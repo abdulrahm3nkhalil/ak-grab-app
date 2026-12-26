@@ -102,10 +102,6 @@ class WelcomeActivity : AppCompatActivity() {
             .commit()
     }
 
-    /** Kept for the permissions page, whose rows can block the way on. */
-    fun setNextEnabled(enabled: Boolean) {
-    }
-
     /** The page on screen, for a page's own dots. */
     val page: Int get() = viewModel.page
 

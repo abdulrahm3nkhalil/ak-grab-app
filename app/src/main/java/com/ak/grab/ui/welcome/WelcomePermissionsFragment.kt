@@ -244,7 +244,6 @@ class WelcomePermissionsFragment : Fragment(R.layout.fragment_welcome_permission
             row.action.setText(if (granted) R.string.welcome_allowed else R.string.welcome_allow)
             row.requiredBadge.isVisible = row.required && !granted
         }
-        (activity as? WelcomeActivity)?.setNextEnabled(rows.filter { it.required }.all { it.isGranted() })
     }
 
     private fun hasPermission(permission: String) =
