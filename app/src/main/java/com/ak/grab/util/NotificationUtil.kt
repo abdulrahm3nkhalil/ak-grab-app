@@ -199,6 +199,21 @@ class NotificationUtil(var context: Context) {
         // The card's width is the decorated container's to decide: forcing the root's layout width
         // and translating it were both measured on frames and changed nothing (311.2dp before and
         // after, inside a 376.4dp row). docs/BUILD-NOTES.md carries the numbers.
+        // The decorated template centres a content column in the row and keeps an icon column at
+        // the left that it does not draw anything in (the frame shows 52.2dp of row background
+        // there and another 56dp at the right). API 31 lets a RemoteViews set the width of a view
+        // and the margin around it, so the card asks for the row's own width and pulls itself left
+        // by the reserved column. If the platform clamps either, the frame says so and the number it
+        // clamps to is the answer.
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            runCatching {
+                views.setViewLayoutWidth(R.id.notif_card_root, CARD_TARGET_DP, android.util.TypedValue.COMPLEX_UNIT_DIP)
+                views.setViewLayoutMargin(
+                    R.id.notif_card_root, android.widget.RemoteViews.MARGIN_START,
+                    -ICON_COLUMN_DP, android.util.TypedValue.COMPLEX_UNIT_DIP
+                )
+            }
+        }
         views.setImageViewBitmap(R.id.notif_ring, ring)
         // no label row: the decorated style draws the app's name above the card, and a second
         // copy inside it would read as two names for one app
@@ -223,6 +238,11 @@ class NotificationUtil(var context: Context) {
     }
 
     private val akSmallIcon = R.drawable.ic_stat_ak
+
+    /** The row's own width in the render: 377dp of a 412dp screen, and the column the decorated
+     *  template reserves at the left of it, measured off a 1080x1920 frame. */
+    private const val CARD_TARGET_DP = 377f
+    private const val ICON_COLUMN_DP = 52f
 
     fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

@@ -895,3 +895,18 @@ The card evidence is also the right frame now: the collapsed row is what a perso
 carry the app's card (`Big_Buck_Bunny_1080_10s_30MB`, `Saved to Movies/AK Grab`, `Open file`, `Share`). The
 expanded picture is a second shot of the same card and is noted as covered when a system notification sits
 above it, instead of failing on something the run cannot move.
+
+## The card's width: what the platform gives, measured
+
+The render's card is 377dp wide inside a 412dp screen. On the device, in a row that is 379.4dp wide, the
+card fills 271.2dp: the decorated template keeps a column at the left it draws nothing in (52.2dp of row
+background) and leaves 56dp at the right. The card cannot reach the row's edges from inside the content
+container the template gives it.
+
+Two levers are tried, both API 31+ and both measured on frames afterwards: the card asks for 377dp of
+width, and it pulls itself 52dp to the left with a negative start margin. If the platform clamps either,
+the frame says so and the number it clamps to is the answer.
+
+The card also carries its own "AK GRAB" line again. It was left out while the decorated template was
+expected to draw the app's name above the card; the frames show it draws nothing there, and the render has
+that line inside the card, 16dp down from its top edge.

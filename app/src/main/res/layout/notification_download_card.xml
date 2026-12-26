@@ -31,6 +31,21 @@
         android:layout_marginStart="13dp"
         android:orientation="vertical">
 
+        <!-- the render's first line, 16dp down from the card's top edge. It was left out while the
+             decorated template was expected to draw the app's name above the card; the frames show
+             it draws nothing there, so the card carries its own label and the design's three lines
+             are all inside it. -->
+        <TextView
+            android:id="@+id/notif_label"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:includeFontPadding="false"
+            android:fontFamily="@font/ak_pixel"
+            android:maxLines="1"
+            android:text="@string/notification_app_label"
+            android:textColor="@color/ak_dim"
+            android:textSize="9sp" />
+
         <TextView
             android:id="@+id/notif_title"
             android:layout_width="match_parent"
@@ -40,7 +55,8 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:textColor="@color/ak_ink"
-            android:textSize="13sp" />
+            android:textSize="13sp"
+            android:layout_marginTop="2.5dp" />
 
         <TextView
             android:id="@+id/notif_detail"

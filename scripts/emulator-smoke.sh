@@ -260,6 +260,13 @@ assert_card() {
 # over Wi-Fi; the mobile data case forces the app's own metered flag instead.
 adb shell svc data disable >/dev/null 2>&1 || true
 adb shell svc wifi enable >/dev/null 2>&1 || true
+NET_UP=0
+for i in $(seq 1 30); do
+  if adb shell "dumpsys connectivity | grep -m1 'NetworkAgentInfo.*WIFI'" >/dev/null 2>&1; then NET_UP=1; break; fi
+  sleep 2
+done
+echo "   the run's traffic is on Wi-Fi (network up after ${i} checks: $NET_UP)"
+adb shell "ping -c 1 -W 2 8.8.8.8" > "$OUT/net-check.txt" 2>&1 || true
 
 echo "== auto cleanup: a stale staged file does not survive the launch"
 # A publish that refuses a file leaves the staged copy behind, and until this pass nothing ever
@@ -651,7 +658,8 @@ elif press_download; then
     # a note here hid the truth for three runs: the frame that is supposed to prove the queue rows
     # was taken with no queue on it. The download is started and polled for now; if it is still not
     # there the download is over before the app can draw it, and the run has to say so.
-    fail "no QUEUE section on the home screen after 12s of polling: the frame proves nothing about the queue rows"
+    adb logcat -d -s AKGRAB_WORK AKGrabEngine > "$OUT/queue-empty.txt" 2>&1 || true
+    fail "no QUEUE section on the home screen after 12s of polling: the frame proves nothing about the queue rows (emulator-out/queue-empty.txt, ui-home-queued-*.xml)"
   fi
   # The tab indicator, in pixels, on the frame that was just taken: a gap to the label is not
   # enough. On ac5ea9c the log said 8.0dp under the label while the frame showed the bar below the
@@ -1292,8 +1300,8 @@ echo "== feedback: the row is in About, and pressing it opens a chooser with the
 # The row exists so a person can say what broke without hunting for an address, and it sends nothing
 # on its own: the chooser is the app's whole behaviour, so the chooser on screen is the assertion.
 FEEDBACK_ROW=0
-for i in 1 2 3; do
-  adb shell input swipe 540 1500 540 500 300 >/dev/null 2>&1 || true
+for i in $(seq 1 10); do
+  adb shell input swipe 540 1500 540 400 250 >/dev/null 2>&1 || true
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
   adb shell cat /sdcard/ui.xml > "$OUT/ui-settings-about.xml" 2>/dev/null
   if grep -q 'text="Send feedback"' "$OUT/ui-settings-about.xml" 2>/dev/null; then FEEDBACK_ROW=1; break; fi
