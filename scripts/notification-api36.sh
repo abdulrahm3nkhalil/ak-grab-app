@@ -16,11 +16,6 @@ PKG=com.ak.grab
 adb shell wm size 1080x1920 >/dev/null 2>&1 || true
 adb shell wm density 420 >/dev/null 2>&1 || true
 adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
-# The film is dark end to end, and on API 36 the shade draws the platform's own card in the system's
-# style: in light mode that card is a white slab in the middle of a dark film. Dark mode here is the
-# system's real dark card, captured, not a card composited onto a dark plate.
-adb shell cmd uimode night yes >/dev/null 2>&1 || true
-sleep 3
 APK="${1:?usage: notification-api36.sh <apk>}"
 OUT=emulator-out-api36
 mkdir -p "$OUT"
@@ -179,6 +174,27 @@ fi
 python3 scripts/assert_card_frame.py "$OUT/card-api36.png" 2.625 380.0 74.0 40 \
   && echo "   the card is the render's 380dp" \
   || note "the card is not the render's 380dp; the number above is the measurement for this device"
+
+echo "== the same card in the dark, for the film"
+# The film is dark end to end, and in light mode this card is a white slab in the middle of it. This is
+# the same notification with the system in dark mode: the system's own dark card, captured, not a card
+# composited onto a dark plate. Taken here, after the light card has been measured, so the measurement
+# above stays comparable with every earlier run.
+adb shell cmd uimode night yes >/dev/null 2>&1 || true
+sleep 5
+adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
+sleep 5
+shot card-api36-dark
+adb shell dumpsys notification --noredact > "$OUT/dumpsys-notification-dark.txt" 2>&1 || true
+if grep -q "com.ak.grab" "$OUT/dumpsys-notification-dark.txt" 2>/dev/null; then
+  echo "   the app's notification is in the shade in the dark frame"
+else
+  note "the dark frame may not carry the app's notification: see dumpsys-notification-dark.txt"
+fi
+adb shell cmd statusbar collapse >/dev/null 2>&1 || true
+sleep 1
+adb shell cmd uimode night no >/dev/null 2>&1 || true
+sleep 3
 
 echo "== the same card with promotion off: does the platform draw the card when it is not a chip"
 # A promoted ongoing notification is drawn by the platform's own Live Update layout. The frame above
