@@ -103,6 +103,11 @@ adb shell am start -a android.intent.action.SEND -t text/plain --es android.inte
 # the app's own pid and the last of logcat are captured here, and a missing process or a crash is read
 # from the artifact instead of guessed at.
 adb shell pidof "$PKG" > "$OUT/pid-after-share.txt" 2>&1 || true
+# which activity is actually on top: the process being alive and the activity being foregrounded are
+# two different facts, and the dumps kept showing the launcher while the pid existed
+adb shell dumpsys activity activities 2>/dev/null | grep -E "mResumedActivity|topResumedActivity" > "$OUT/resumed-after-share.txt" 2>&1 || true
+shot_panel_early() { adb exec-out screencap -p > "$OUT/after-share.png" 2>/dev/null || true; }
+shot_panel_early
 adb logcat -d -t 600 > "$OUT/logcat-after-share.txt" 2>&1 || true
 for i in $(seq 1 20); do
   sleep 4
