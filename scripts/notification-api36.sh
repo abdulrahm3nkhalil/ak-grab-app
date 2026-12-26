@@ -134,8 +134,17 @@ done
 sleep 3
 
 echo "== the card, in the frame"
+# Wait for a real percentage before the shutter. The first two runs photographed the preparing state,
+# where the title is still the URL and the tracker has no number in it, and called it the card.
+for i in $(seq 1 24); do
+  if adb shell dumpsys notification --noredact 2>/dev/null | grep -qE "shortCriticalText|text=\"?[0-9]{1,3}%|progress=[1-9]"; then
+    echo "   a percentage is in the notification after $((i * 5))s"
+    break
+  fi
+  sleep 5
+done
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
-sleep 5
+sleep 4
 ls -la "$OUT" | head -5
 shot card-api36
 adb shell dumpsys notification --noredact > "$OUT/dumpsys-notification.txt" 2>&1 || true
@@ -179,6 +188,10 @@ if tap_text "DOWNLOAD"; then
     adb shell dumpsys notification --noredact 2>/dev/null | grep -q "$PKG" && { NOPROMO=1; break; }
   done
   if [ "$NOPROMO" = "1" ]; then
+    for i in $(seq 1 24); do
+      if adb shell dumpsys notification --noredact 2>/dev/null | grep -qE "shortCriticalText|text=\"?[0-9]{1,3}%|progress=[1-9]"; then break; fi
+      sleep 5
+    done
     adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
     sleep 4
     shot card-api36-nopromo

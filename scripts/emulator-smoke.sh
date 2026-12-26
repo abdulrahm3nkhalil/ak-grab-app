@@ -254,14 +254,12 @@ assert_card() {
   return 0
 }
 
-# The run pulls about two gigabytes of test video. On the emulator's mobile data that trips Android's
-# own data warning, which posts a system notification over the app's card and, later in the run,
-# leaves the duplicate case's first download without a history entry to duplicate. The traffic goes
-# over Wi-Fi; the mobile data case forces the app's own metered flag instead.
-adb shell svc data disable >/dev/null 2>&1 || true
+# The network is left exactly as the emulator gives it. Turning mobile data off to keep Android's own
+# data warning out of the shade took the whole network down on this runner: the ping never came back
+# and every download in that run failed. The data warning is dealt with where it matters - the
+# duplicate case now downloads its own link first, so it does not depend on an earlier one having
+# completed - and a system notification over the card is noted by the card case, not hidden.
 adb shell svc wifi enable >/dev/null 2>&1 || true
-# a live check, not a status flag: the first download of the run failed with yt-dlp's
-# FileNotFoundError on its own info json because the network was not up yet, and the run had said it was
 NET_UP=0
 for i in $(seq 1 45); do
   if adb shell "ping -c 1 -W 2 8.8.8.8" > "$OUT/net-check.txt" 2>&1 && grep -q "1 packets received\|1 received" "$OUT/net-check.txt"; then
@@ -269,7 +267,7 @@ for i in $(seq 1 45); do
   fi
   sleep 2
 done
-echo "   the run's traffic is on Wi-Fi (a ping came back after ${i} checks: $NET_UP)"
+echo "   the network answers a ping (after ${i} checks: $NET_UP)"
 if [ "$NET_UP" != "1" ]; then
   fail "the emulator had no network before the first download (emulator-out/net-check.txt)"
 fi
@@ -1117,10 +1115,14 @@ echo "== the card at 200% text: it grows, and the path is not drawn"
 adb shell settings put system font_scale 2.0 >/dev/null 2>&1 || true
 sleep 2
 if open_panel_for "https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8" "bipbop" "large-text-card" && press_download; then
+  # wait for a real percentage, not the preparing card: the preparing title is "Downloading", and
+  # the assertion below asks for the file name, so photographing too early fails on a timing
   LARGE_SEEN=0
-  for i in $(seq 1 18); do
-    sleep 4
-    adb shell dumpsys notification --noredact 2>/dev/null | grep -q "pkg=$PKG" && { LARGE_SEEN=1; break; }
+  for i in $(seq 1 24); do
+    sleep 5
+    if adb shell dumpsys notification --noredact 2>/dev/null | grep -qE "shortCriticalText|text=\"?[0-9]{1,3}%|progress=[1-9]"; then
+      LARGE_SEEN=1; break
+    fi
   done
   adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
   sleep 4
@@ -1441,7 +1443,21 @@ echo "== the duplicate warning: the same link again asks before it downloads twi
 # them. The same link is opened after it has been downloaded once, DOWNLOAD is pressed, and the
 # dialog's own title has to be on the screen.
 if open_panel_for "$QUEUE_URL" "big_buck_bunny" "duplicate"; then
+  # This case used to rely on the link having been downloaded earlier in the run. When that first
+  # download did not happen, the case failed with "no duplicate warning" and pointed at the app. It
+  # downloads the link itself first now, and only then presses again for the warning.
   if tap_text "DOWNLOAD"; then
+    for i in $(seq 1 36); do
+      sleep 5
+      adb shell "ls '/sdcard/Movies/AK Grab'" 2>/dev/null | grep -qi "big_buck_bunny" && break
+    done
+    if adb shell "ls '/sdcard/Movies/AK Grab'" 2>/dev/null | grep -qi "big_buck_bunny"; then
+      echo "   the link is downloaded once, so the second press has something to duplicate"
+    else
+      note "the first download for the duplicate case did not land, so the warning may not appear"
+    fi
+  fi
+  if open_panel_for "$QUEUE_URL" "big_buck_bunny" "duplicate-again" && tap_text "DOWNLOAD"; then
     sleep 7
     shot 21-duplicate
     dump ui-duplicate

@@ -969,3 +969,13 @@ colour and the AK ring as the tracker icon, and the short critical text is the n
 Everything below 36 keeps the card. What ProgressStyle cannot carry: the label line, the two-tone ink of
 the card, the ring's own drawing as the layout's left column (it is a tracker icon, not a column), and the
 path at full weight - it is one text line under the title.
+
+## The run that had no network
+
+One run failed six assertions and the first one was the truth: the ping never came back. Turning mobile
+data off to keep Android's data warning out of the shade took the whole network down on that runner, so
+the queue frame, the gif, the resume and the 200% card all failed on a machine with no network - each of
+them reported as its own failure, which is the pattern that has wasted the most time tonight. The run
+leaves the network alone now and fails outright when the ping does not come back, the duplicate case
+downloads its own link first instead of relying on an earlier section, and both card cases wait for a real
+percentage before the shutter instead of photographing the preparing state.
