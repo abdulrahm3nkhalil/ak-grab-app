@@ -20,7 +20,6 @@ import com.ak.grab.MainActivity
 import com.ak.grab.R
 import com.ak.grab.database.viewmodel.DownloadViewModel
 import com.ak.grab.ui.more.settings.SettingsActivity
-import com.ak.grab.ui.more.terminal.TerminalActivity
 import com.ak.grab.util.NavbarUtil
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
@@ -29,7 +28,6 @@ import kotlin.system.exitProcess
 class MoreFragment : Fragment() {
     private lateinit var mainSharedPreferences: SharedPreferences
     private lateinit var mainSharedPreferencesEditor: SharedPreferences.Editor
-    private lateinit var terminal: TextView
     private lateinit var logs: TextView
     private lateinit var commandTemplates: TextView
     private lateinit var downloadQueue: TextView
@@ -54,7 +52,6 @@ class MoreFragment : Fragment() {
 
         mainSharedPreferences =  PreferenceManager.getDefaultSharedPreferences(requireContext())
         mainSharedPreferencesEditor = mainSharedPreferences.edit()
-        terminal = view.findViewById(R.id.terminal)
         logs = view.findViewById(R.id.logs)
         commandTemplates = view.findViewById(R.id.command_templates)
         downloads = view.findViewById(R.id.downloads)
@@ -72,24 +69,16 @@ class MoreFragment : Fragment() {
         // the header mark is the app's own two-colour vector now, so there is nothing to tint: a
         // tint here flattened the yellow face and the orange shadow into one accent colour
 
-        var showingTerminal = false
         var showingDownloads = false
         var showingDownloadQueue = false
 
         NavbarUtil.getNavBarItems(requireContext()).apply {
-            showingTerminal = any { n -> n.itemId == R.id.terminalActivity && n.isVisible }
             showingDownloads = any { n -> n.itemId == R.id.historyFragment && n.isVisible }
             showingDownloadQueue = any { n -> n.itemId == R.id.downloadQueueMainFragment && n.isVisible }
         }
 
-        terminal.isVisible = !showingTerminal
         downloads.isVisible = !showingDownloads
         downloadQueue.isVisible = !showingDownloadQueue
-
-        terminal.setOnClickListener {
-            val intent = Intent(context, TerminalActivity::class.java)
-            startActivity(intent)
-        }
 
         logs.setOnClickListener {
             findNavController().navigate(R.id.downloadLogListFragment)

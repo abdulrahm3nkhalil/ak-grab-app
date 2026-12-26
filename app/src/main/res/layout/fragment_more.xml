@@ -33,20 +33,22 @@
                 android:scaleType="fitXY"
                 android:src="@drawable/ak_mark" />
 
+
+            <!-- Terminal was a row here and is not any more: it is a developer screen no user opens,
+                 and it sat above everything a user does open. Logs and Command templates stay, under a
+                 heading that says when they are for. -->
             <TextView
-                android:id="@+id/terminal"
-                android:layout_width="match_parent"
+                android:id="@+id/troubleshooting_label"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/terminal"
-                android:textStyle="bold"
-                android:clickable="true"
-                android:focusable="true"
-                android:background="?android:attr/selectableItemBackground"
+                android:layout_marginTop="6dp"
+                android:layout_marginBottom="2dp"
+                android:fontFamily="@font/ak_pixel"
+                android:letterSpacing="0.1"
                 android:paddingHorizontal="15dp"
-                android:paddingVertical="15dp"
-                android:drawablePadding="35dp"
-                android:textSize="16sp"
-                app:drawableStartCompat="@drawable/ic_terminal" />
+                android:text="@string/troubleshooting_label"
+                android:textColor="@color/ak_yellow"
+                android:textSize="12sp" />
 
             <TextView
                 android:id="@+id/logs"
