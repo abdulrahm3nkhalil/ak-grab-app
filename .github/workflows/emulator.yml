@@ -3,6 +3,10 @@ name: emulator smoke
 on:
   workflow_dispatch:
     inputs:
+      release_abis:
+        description: 'ABIs the release build carries. The shipping set is arm64-v8a,armeabi-v7a; x86_64 is in the default so the emulator can install the same code and smoke it.'
+        required: false
+        default: 'arm64-v8a,armeabi-v7a,x86_64'
       legacy_apk_url:
         description: 'APK to probe on the same emulator (defaults to the shipped 3.0.71)'
         required: false
@@ -105,7 +109,12 @@ jobs:
           AK_KEYSTORE_B64: ${{ secrets.AK_KEYSTORE_B64 }}
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon assembleGithubRelease
+          # The ABIs are the build's own switch (app/build.gradle, -PakAbis). The default here carries
+          # x86_64 as well as the two phone ABIs, because the emulator is x86_64: a two-ABI release
+          # cannot be installed on it at all, and a build that cannot be installed cannot be smoked.
+          # Dispatch with release_abis=arm64-v8a,armeabi-v7a for the APK that actually ships.
+          ./gradlew --no-daemon assembleGithubRelease -PakAbis="${{ inputs.release_abis || 'arm64-v8a,armeabi-v7a,x86_64' }}"
+          ls -l app/build/outputs/apk/github/release/ || true
           ./gradlew --stop || true
           free -m
 
@@ -166,6 +175,18 @@ jobs:
             && echo "   signed with the AK Grab release key" \
             || echo "   signed with the runner's debug key: this repository has no AK_KEYSTORE_B64 secret"
 
+      # The release build goes to the release smoke job below, which installs it on an emulator and
+      # runs the plain path on it. The debug artifact above is a different binary with a different
+      # source set, so it can say nothing about what R8 did to this one.
+      - name: Upload the release APK for the release smoke
+        if: ${{ env.AK_KEYSTORE_B64 != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ak-release-apk
+          path: app/build/outputs/apk/github/release/**/*.apk
+          if-no-files-found: warn
+          retention-days: 2
+
       - name: Upload the phone APK on its own
         uses: actions/upload-artifact@v4
         with:
@@ -185,6 +206,95 @@ jobs:
           path: app/schemas/**
           if-no-files-found: warn
           retention-days: 14
+
+  release-smoke:
+    # The build a person installs, on a real runtime. The debug smoke cannot stand in for it: the
+    # release build is the only one R8 touches, and the engine, the queue and the notification all
+    # reach code through names R8 is free to rename. Everything here is the plain path - install,
+    # onboard, engine answers, a link becomes a file - with none of the ak.* extras, which only the
+    # debug source set has.
+    runs-on: ubuntu-24.04
+    needs: apk
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Put adb on PATH
+        run: |
+          set -euo pipefail
+          for d in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" /usr/local/lib/android/sdk "$HOME/Android/Sdk"; do
+            [ -n "$d" ] || continue
+            if [ -x "$d/platform-tools/adb" ]; then
+              echo "$d/platform-tools" >> "$GITHUB_PATH"
+              echo "adb found in $d/platform-tools"
+              "$d/platform-tools/adb" version
+              exit 0
+            fi
+          done
+          found="$(dirname "$(timeout 60 find / -type f -name adb -perm -u+x 2>/dev/null | head -1)")"
+          [ -n "$found" ] && [ -x "$found/adb" ] && echo "$found" >> "$GITHUB_PATH" && "$found/adb" version && exit 0
+          echo "::error::adb is not on this runner image at all"
+          exit 1
+
+      - name: Download the release APK
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: ak-release-apk
+          path: rel
+
+      - name: Locate the x86_64 release APK
+        id: apk
+        run: |
+          set -euo pipefail
+          APK=$(find rel -name "*x86_64*.apk" 2>/dev/null | head -1 || true)
+          if [ -z "$APK" ]; then
+            echo "::error::no x86_64 release APK. Either the release build did not run (this repository has no release key) or release_abis left x86_64 out, and a two-ABI release cannot be installed on an x86_64 emulator."
+            exit 1
+          fi
+          echo "apk=$APK"
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Boot emulator and run the release smoke
+        id: smoke
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set -x
+            chmod +x scripts/release-smoke.sh
+            scripts/release-smoke.sh "${{ steps.apk.outputs.path }}"
+
+      - name: Report the emulator step's own outcome
+        if: always()
+        run: |
+          set +e
+          echo "release smoke step outcome:   ${{ steps.smoke.outcome }}"
+          echo "release smoke step conclusion:${{ steps.smoke.conclusion }}"
+          echo "job status:                   ${{ job.status }}"
+          echo "--- adb devices"; adb devices || true
+          echo "--- boot_completed"; adb -s emulator-5554 shell getprop sys.boot_completed || true
+          echo "--- host memory"; free -m || true
+
+      - name: Upload the frames and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-smoke-output
+          path: emulator-out-release/**
+          if-no-files-found: warn
 
   legacy-frames:
     # Frames of the shipped 3.0.71 build for the promo video: home, the share panel, a download in the

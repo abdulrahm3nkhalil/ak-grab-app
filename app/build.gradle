@@ -143,11 +143,16 @@ android {
         jvmTarget = '17'
     }
 
+    // Which ABIs a build carries. The debug build keeps all four because the emulator jobs install
+    // it; the shipped release carries only the two a phone runs, and those two are 109 MB of the
+    // universal APK's 287 MB. Pass -PakAbis=arm64-v8a,armeabi-v7a to build the shipping set.
+    def akAbis = (project.findProperty("akAbis") ?: "x86,x86_64,armeabi-v7a,arm64-v8a")
+            .split(",").collect { it.trim() }.findAll { !it.isEmpty() }
     splits {
         abi {
             enable true
             reset()
-            include 'x86', 'x86_64', 'armeabi-v7a', 'arm64-v8a'
+            akAbis.each { abiName -> include abiName }
             universalApk true
         }
     }
