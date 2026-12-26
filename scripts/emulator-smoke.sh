@@ -553,6 +553,11 @@ grep -qE 'AKEMPTY *: off$' "$OUT/akempty.log" || fail "the empty library's loop 
 echo "   the mark is drawn, and its loop ran on the tab and stopped when it was left"
 
 echo "== the share panel, opened by a real share intent"
+# from HOME, not from whatever tab the last case left behind: the panel is translucent at the top and
+# the screen behind it is in the frame, and a frame of the share panel over the More page reads as a
+# developer tool rather than as the product
+tap_text "Home" >/dev/null 2>&1 || true
+sleep 2
 adb shell am start -a android.intent.action.SEND -t text/plain \
   --es android.intent.extra.TEXT "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4" \
   -n "$PKG/.receiver.ShareActivity" > "$OUT/share-intent.txt" 2>&1
