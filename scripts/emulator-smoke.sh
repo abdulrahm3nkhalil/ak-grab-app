@@ -1250,7 +1250,17 @@ if open_panel_for "$QUEUE_URL" "big_buck_bunny" "resume" && press_download; then
   adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
   sleep 8
   adb logcat -d -s AKRESUME > "$OUT/akresume.log" 2>&1 || true
-  if grep -qE "AKRESUME *: stale=[1-9]" "$OUT/akresume.log" 2>/dev/null; then
+  RESUMED_BY_ITSELF=0
+  for i in $(seq 1 30); do
+    sleep 5
+    if adb shell "ls '/sdcard/Movies/AK Grab'" 2>/dev/null | grep -qi "big_buck_bunny"; then
+      RESUMED_BY_ITSELF=1
+      break
+    fi
+  done
+  if [ "$RESUMED_BY_ITSELF" = "1" ] && ! grep -qE "AKRESUME *: stale=[1-9]" "$OUT/akresume.log" 2>/dev/null; then
+    note "the killed download finished without resume: WorkManager restarted the worker itself (poll $i)"
+  elif grep -qE "AKRESUME *: stale=[1-9]" "$OUT/akresume.log" 2>/dev/null; then
     echo "   $(grep -E 'AKRESUME *: stale=' "$OUT/akresume.log" | tail -1 | sed 's/.*AKRESUME *: //')"
     RESUMED=0
     for i in $(seq 1 30); do
@@ -1304,8 +1314,11 @@ if open_panel_for "$QUEUE_URL" "big_buck_bunny" "mobile-data" && press_download;
   # is running, so the dialog is opened again the only way it can be: by pressing DOWNLOAD again
   adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
   sleep 2
+  # ak.metered forces the metered path: the emulator's own network reports itself metered on some
+  # runs and not on others, and a warning test that depends on which way it fell is not a test
   adb shell am start -a android.intent.action.SEND -t text/plain \
     --es android.intent.extra.TEXT "$QUEUE_URL" \
+    --ez ak.metered true \
     -n "$PKG/.receiver.ShareActivity" >/dev/null 2>&1 || true
   sleep 6
   if tap_text "DOWNLOAD"; then

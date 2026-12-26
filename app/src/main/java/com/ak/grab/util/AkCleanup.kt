@@ -38,7 +38,12 @@ object AkCleanup {
         val now = System.currentTimeMillis()
         STAGING_TYPES.forEach { type ->
             val dir = File(FileUtil.getStagingPath(type))
-            val children = dir.listFiles() ?: return@forEach
+            val children = dir.listFiles()
+            // the directories it looked at, not only the ones it changed: a sweep that reports
+            // removed=0 without saying where it looked cannot be told from a sweep pointed at the
+            // wrong folder, which is the state the smoke run kept reporting
+            Log.i(TAG, "dir=$type path=${dir.absolutePath} exists=${dir.exists()} children=${children?.size ?: -1}")
+            if (children == null) return@forEach
             children.forEach { child ->
                 if (child.isFile && now - child.lastModified() > STALE_MS) {
                     val size = child.length()
