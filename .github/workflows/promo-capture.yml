@@ -1,0 +1,143 @@
+name: promo capture
+
+# Dispatched by hand, on purpose. Both jobs here are for the promo video: the four stills of the
+# shipped 3.0.71 build, and one recording of the new build's core loop. Their screens are found by text
+# and have to be re-learned when a tap lands wrong, and iterating inside the push-triggered workflow
+# means every attempt cancels a smoke run that takes an hour. Here an attempt costs minutes.
+#
+#   POST /repos/{owner}/{repo}/actions/workflows/promo-capture.yml/dispatches  {"ref":"identity"}
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  legacy-frames:
+    # Frames of the shipped 3.0.71 build for the promo video: home, the share panel, a download in the
+    # queue, and settings - one device, one text scale, no annotation, so they cut together.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Put adb on PATH
+        run: |
+          set -euo pipefail
+          for d in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" /usr/local/lib/android/sdk "$HOME/Android/Sdk"; do
+            [ -n "$d" ] || continue
+            if [ -x "$d/platform-tools/adb" ]; then
+              echo "$d/platform-tools" >> "$GITHUB_PATH"
+              "$d/platform-tools/adb" version
+              exit 0
+            fi
+          done
+          echo "::error::adb is not on this runner image at all"
+          exit 1
+
+      - name: Fetch the shipped 3.0.71 build
+        run: |
+          curl -sL --max-time 240 -o legacy.apk \
+            "https://github.com/abdulrahm3nkhalil/ak-grab/releases/download/v3.0.71/AK-Grab-3.0.71-universal.apk"
+          ls -l legacy.apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Boot the emulator and capture the four screens
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            chmod +x scripts/legacy-frames.sh
+            scripts/legacy-frames.sh legacy.apk
+
+      - name: Upload the frames
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: legacy-frames
+          path: emulator-out-legacy-frames/**
+          if-no-files-found: warn
+          retention-days: 14
+
+  promo-loop:
+    # The core loop on the new build, recorded: link into the home field, the quality sheet, the queue
+    # bar filling, the finished file in the library. One take, same device and text scale as the stills.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Put adb on PATH
+        run: |
+          set -euo pipefail
+          for d in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" /usr/local/lib/android/sdk "$HOME/Android/Sdk"; do
+            [ -n "$d" ] || continue
+            if [ -x "$d/platform-tools/adb" ]; then
+              echo "$d/platform-tools" >> "$GITHUB_PATH"
+              "$d/platform-tools/adb" version
+              exit 0
+            fi
+          done
+          echo "::error::adb is not on this runner image at all"
+          exit 1
+
+      - name: Take the newest debug APK from the emulator workflow
+        # The new build is built by the push-triggered workflow, and this one is dispatched on its own,
+        # so the APK is fetched from the last run that built it rather than built again here.
+        run: |
+          set -euo pipefail
+          url=$(curl -s -H "Authorization: Bearer $GITHUB_TOKEN" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts?name=ak-debug-apk&per_page=10" \
+            | jq -r '[.artifacts[] | select(.expired == false)] | .[0].archive_download_url')
+          test -n "$url" -a "$url" != "null"
+          echo "apk artifact: $url"
+          curl -sL -H "Authorization: Bearer $GITHUB_TOKEN" "$url" -o apk.zip
+          unzip -q apk.zip -d apk
+          find apk -name "*.apk"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Boot an emulator and record the loop
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set -x
+            chmod +x scripts/promo-loop.sh
+            APK=$(find apk -name "*x86_64*.apk" | head -1)
+            [ -n "$APK" ] || APK=$(find apk -name "*.apk" | head -1)
+            scripts/promo-loop.sh "$APK"
+
+      - name: Upload the recording
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: promo-loop
+          path: emulator-out-promo/**
+          if-no-files-found: warn
+          retention-days: 14
