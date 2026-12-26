@@ -429,7 +429,11 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
             set -x
+            # one size for every capture job in this repo: 1080x1920 at 420 dpi, 411dp wide, so a
+            # frame of the new build and a frame of the old build cut together in one device frame
             adb shell wm size 1080x1920 || true
+            adb shell wm density 420 || true
+            adb shell settings put system font_scale 1.0 || true
             chmod +x scripts/notification-api36.sh
             scripts/notification-api36.sh "${{ steps.apk.outputs.path }}"
 
@@ -516,7 +520,11 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
             set -x
+            # one size for every capture job in this repo: 1080x1920 at 420 dpi, 411dp wide, so a
+            # frame of the new build and a frame of the old build cut together in one device frame
             adb shell wm size 1080x1920 || true
+            adb shell wm density 420 || true
+            adb shell settings put system font_scale 1.0 || true
             chmod +x scripts/motion-clip.sh
             scripts/motion-clip.sh "${{ steps.apk.outputs.path }}"
 

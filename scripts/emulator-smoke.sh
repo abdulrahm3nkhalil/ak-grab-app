@@ -243,11 +243,19 @@ done
 # size BEFORE anything draws. Resizing the display while the app is on screen is what threw
 # "Failed to find ColorBuffer" and left the device offline a minute later.
 WM=$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | tail -1)
-if [ "${WM%x*}" -lt 1000 ]; then
-  echo "== setting a phone-sized screen (was $WM)"
-  adb shell wm size 1080x2340 >/dev/null 2>&1 || true
+WD=$(adb shell wm density | tr -d '\r' | grep -oE '[0-9]+' | tail -1)
+echo "== screen $WM at density $WD"
+# 1080x1920 at 420 dpi: the one size every capture job in this repo uses, so a frame from this run and
+# a frame from the old build cut together (411dp wide, 2.625 px per dp). Set whenever the screen or the
+# density is not already that, not only when the screen is tiny - a runner that boots at the right
+# pixels with another density draws a different layout, and the frames would look like a different
+# device for no reason anyone could see in the log.
+if [ "$WM" != "1080x1920" ] || [ "$WD" != "420" ]; then
+  echo "== setting a phone-sized screen (was $WM at density $WD)"
+  adb shell wm size 1080x1920 >/dev/null 2>&1 || true
   adb shell wm density 420 >/dev/null 2>&1 || true
   sleep 3
+  echo "== screen now $(adb shell wm size | tr -d '\r' | tail -1), density $(adb shell wm density | tr -d '\r' | tail -1)"
 fi
 
 echo "== installing $APK"

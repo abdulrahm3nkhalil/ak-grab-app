@@ -96,7 +96,7 @@ command timeout 1800 adb logcat -v time > "$OUT/logcat-live.txt" 2>&1 &
 LOGCAT_PID=$!
 
 # a real phone's resolution, so what the audit screenshots is what a person sees
-adb shell wm size 1080x2400 >/dev/null 2>&1 || true
+adb shell wm size 1080x1920 >/dev/null 2>&1 || true
 adb shell wm density 420 >/dev/null 2>&1 || true
 sleep 3
 

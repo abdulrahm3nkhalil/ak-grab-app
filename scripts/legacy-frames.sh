@@ -17,10 +17,11 @@ adb() { command timeout 60 adb "$@"; }
 note() { echo "$*"; }
 
 # The emulator boots at 320x640, which is nobody's phone and nobody's promo frame: run 51978742359
-# produced four correct screens at 320x640. The size and density are set before anything is installed,
-# so the app lays itself out once at the size the other captures use, and the text scale is pinned so
-# two frames of the same screen are the same frame.
-adb shell wm size 1080x2340 >/dev/null 2>&1 || true
+# produced four correct screens at 320x640. These are the numbers every other capture job in this repo
+# runs at - 1080x1920 at 420 dpi, 411dp wide, 2.625 px per dp - because the promo cuts between the old
+# build and the new one inside one device frame, and two different aspect ratios make the phone change
+# shape at the cut. Set before anything is installed, so the app lays itself out once at the right size.
+adb shell wm size 1080x1920 >/dev/null 2>&1 || true
 adb shell wm density 420 >/dev/null 2>&1 || true
 adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
 note "== screen $(adb shell wm size | tr -d '\r' | tail -1), density $(adb shell wm density | tr -d '\r' | tail -1)"

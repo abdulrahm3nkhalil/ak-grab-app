@@ -9,6 +9,13 @@
 # exists to prove.
 set -u
 PKG=com.ak.grab
+
+# Pinned, not inherited: 1080x1920 at 420 dpi is the size every capture job in this repo uses, and a
+# frame that only looks the same because the runner image happened to boot that way is a frame that
+# changes shape when the image does.
+adb shell wm size 1080x1920 >/dev/null 2>&1 || true
+adb shell wm density 420 >/dev/null 2>&1 || true
+adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
 APK="${1:?usage: notification-api36.sh <apk>}"
 OUT=emulator-out-api36
 mkdir -p "$OUT"

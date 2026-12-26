@@ -79,7 +79,7 @@ files_row() {
 WM=$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | tail -1)
 if [ "${WM%x*}" -lt 1000 ]; then
   echo "== setting a phone-sized screen (was $WM)"
-  adb shell wm size 1080x2340 >/dev/null 2>&1 || true
+  adb shell wm size 1080x1920 >/dev/null 2>&1 || true
   adb shell wm density 420 >/dev/null 2>&1 || true
   sleep 3
 fi
