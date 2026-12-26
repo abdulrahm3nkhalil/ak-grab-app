@@ -71,10 +71,6 @@ class App : Application() {
                 // storage the person cannot see, and a day-old one cannot belong to a live download
                 AkCleanup.sweep(this@App)
                 initLibraries()
-                // after the libraries, not before: this starts a download, and the engine it will use
-                // has to be unpacked first. A cold start is also the one moment every Active row is
-                // known to be orphaned, because its worker died with the process that wrote it.
-                com.ak.grab.util.AkResume.recover(this@App)
                 // The engine version is logged from MainActivity now, not here: a share opens a
                 // panel, not the app, and it should not start the engine to answer a question
                 // nobody asked at that moment.

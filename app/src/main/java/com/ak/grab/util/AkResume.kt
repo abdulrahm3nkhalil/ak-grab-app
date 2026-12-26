@@ -14,10 +14,16 @@ import com.ak.grab.database.repository.DownloadRepository
  * sweep takes it. Nothing in the app ever looks at an Active row on a cold start, which is why this is
  * a feature and not a bug fix: no code path was wrong, there was simply no path.
  *
- * The rule is the process, not the row: this runs in `App.onCreate`, so any Active row at that moment
- * belongs to a worker that no longer exists. The rows go back to Queued and the worker is started
- * again; yt-dlp's own `--continue` picks up the part file, so the download resumes rather than
+ * The rule is the process, not the row: this runs from `MainActivity.onCreate`, so any Active row at
+ * that moment belongs to a worker that no longer exists. The rows go back to Queued and the worker is
+ * started again; yt-dlp's own `--continue` picks up the part file, so the download resumes rather than
  * restarting from zero.
+ *
+ * It runs from the activity and not from `App.onCreate` because of what the first version did: started
+ * during application start-up, before the engine was unpacked and before any screen existed, the
+ * restarted worker spun without ever running yt-dlp - and because a worker was then "running", every
+ * later download in that session was refused by the queue's own guard. One resumed download with no
+ * engine in front of it blocked all of them.
  *
  * The line it logs is the proof: `AKRESUME stale=<n> requeued=<n> started=<true|false>`.
  */
@@ -29,6 +35,15 @@ object AkResume {
         val db = DBManager.getInstance(context)
         val dao = db.downloadDao
         val repository = DownloadRepository(dao)
+
+        // a worker that is genuinely running owns its rows; only orphans are taken
+        val running = runCatching {
+            androidx.work.WorkManager.getInstance(context).isRunning("download")
+        }.getOrDefault(false)
+        if (running) {
+            Log.i(TAG, "stale=? skipped: a download worker is already running")
+            return
+        }
 
         val stale = runCatching { dao.getActiveDownloadsList() }.getOrElse {
             Log.i(TAG, "stale=? could not read the queue: ${it.message}")

@@ -133,6 +133,12 @@ class MainActivity : BaseActivity() {
         // automated test greps for, and the same line a user can send us when a download will not
         // start. It belongs here, when someone actually opens the app.
         (application as? com.ak.grab.App)?.logEngineVersion()
+        // a download that was running when the process died comes back here, not in App.onCreate: the
+        // engine has to be unpacked and a screen has to exist, or the restarted worker spins without
+        // an engine and its "running" state refuses every later download
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { com.ak.grab.util.AkResume.recover(this@MainActivity) }
+        }
         CrashListener(this).registerExceptionHandler()
         // the first launch after an update says what changed, once, and offers the changelog; a
         // first install has nothing to catch up on and stays quiet
