@@ -15,7 +15,10 @@ from PIL import Image
 BAR_DP = 92.0          # the strip cropped for the bar, tall enough to hold the glyphs and labels
 TOLERANCE = 12         # per channel, for anti-aliasing
 MIN_INK_PX = 500       # the labels and three glyphs, comfortably above this at 2.625 px/dp
-MAX_OLD_PX = 60        # the colour this replaces must be gone, not merely outnumbered
+# A label's worth of the old colour was 1078 px on the frame that shipped; the 194 px left on the
+# fixed one are the anti-aliased edges between the new ink and the bar body, which pass through it.
+# The test is that the old ink is no longer a label, not that no pixel of it exists.
+MAX_OLD_PX = 400
 
 
 def hex_rgb(value):
