@@ -37,9 +37,18 @@ object AkResume {
         val dao = db.downloadDao
         val repository = DownloadRepository(dao)
 
-        // a worker that is genuinely running owns its rows; only orphans are taken
+        // A worker that is genuinely running owns its rows; only orphans are taken. The check is
+        // written out here instead of using the app's isRunning helper, and that is the whole bug
+        // this file caused: the helper counts RUNNING work and returns true only when the count is
+        // greater than one, so with exactly one download running it answered "no" - and this code
+        // then requeued the row of the download that was running, restarted the worker, and the
+        // worker's own destroyProcessById killed the engine mid-download. The log said it plainly:
+        // AKRESUME stale=1 requeued=1, then StreamProcessExtractor: read interrupted, one second later.
         val running = runCatching<Boolean> {
-            androidx.work.WorkManager.getInstance(context).isRunning("download")
+            androidx.work.WorkManager.getInstance(context)
+                .getWorkInfosByTag("download")
+                .get()
+                .any { it.state == androidx.work.WorkInfo.State.RUNNING }
         }.getOrDefault(false)
         if (running) {
             Log.i(TAG, "stale=? skipped: a download worker is already running")
