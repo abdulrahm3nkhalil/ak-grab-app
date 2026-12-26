@@ -637,6 +637,8 @@ class NotificationUtil(var context: Context) {
         if (logID != null){
             notificationBuilder.addAction(0, res.getString(R.string.logs), errorPendingIntent)
         }
+        // the same place the stamp fires for a finish: one path every errored download passes
+        AkSound.error(context)
         notificationManager.notify(DOWNLOAD_ERRORED_NOTIFICATION_ID + id.toInt(), notificationBuilder.build())
 
         if (

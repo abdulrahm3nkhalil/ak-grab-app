@@ -7,11 +7,12 @@ import android.util.Log
 import com.ak.grab.R
 
 /**
- * The app's two sounds, and only two.
+ * The app's four sounds.
  *
- * A sound here is a confirmation, not decoration: the key is the press that queues a download and the
- * stamp is a download finishing. Anything else - a tap on a tab, a sheet opening - is noise, and an app
- * that clicks at everything stops being usable with the sound on.
+ * A sound here is a confirmation, not decoration: a tap when the screen changes, the key when a
+ * download is queued, the stamp when one finishes, and a low pair of notes when something is refused
+ * or fails. Nothing plays on a scroll, a sheet opening or a list row, because an app that clicks at
+ * everything stops being usable with the sound on.
  *
  * Silence wins: nothing plays while the phone is on silent or vibrate. That is the one rule a person
  * never expects to have to configure, and a sound effect that ignores the ringer switch is a bug in
@@ -25,19 +26,23 @@ object AkSound {
     private const val TAG = "AKSOUND"
 
     private var pool: SoundPool? = null
+    private var tapId = 0
     private var keyId = 0
     private var stampId = 0
+    private var errorId = 0
     private var loaded = false
 
     private fun ensure(context: Context) {
         if (pool != null) return
-        val soundPool = SoundPool.Builder().setMaxStreams(2).build()
+        val soundPool = SoundPool.Builder().setMaxStreams(3).build()
         soundPool.setOnLoadCompleteListener { _, _, status ->
             loaded = status == 0
             Log.d(TAG, "loaded=$loaded status=$status")
         }
+        tapId = soundPool.load(context.applicationContext, R.raw.ak_tap, 1)
         keyId = soundPool.load(context.applicationContext, R.raw.ak_key, 1)
         stampId = soundPool.load(context.applicationContext, R.raw.ak_stamp, 1)
+        errorId = soundPool.load(context.applicationContext, R.raw.ak_error, 1)
         pool = soundPool
     }
 
@@ -46,28 +51,46 @@ object AkSound {
         return audio.ringerMode == AudioManager.RINGER_MODE_NORMAL
     }
 
+    /** Moving between screens. */
+    fun tap(context: Context) = play(context, Kind.TAP)
+
     /** The press that queued a download. */
-    fun key(context: Context) = play(context, stamp = false)
+    fun key(context: Context) = play(context, Kind.KEY)
 
     /** A download finishing. */
-    fun stamp(context: Context) = play(context, stamp = true)
+    fun stamp(context: Context) = play(context, Kind.STAMP)
 
-    private fun play(context: Context, stamp: Boolean) {
-        val name = if (stamp) "stamp" else "key"
+    /** Something refused or failed. */
+    fun error(context: Context) = play(context, Kind.ERROR)
+
+    private enum class Kind(val label: String, val volume: Float) {
+        TAP("tap", 0.30f),
+        KEY("key", 0.55f),
+        STAMP("stamp", 0.90f),
+        ERROR("error", 0.70f)
+    }
+
+    private fun play(context: Context, kind: Kind) {
+        val name = kind.label
         runCatching {
             if (!audible(context)) {
                 Log.i(TAG, "$name skipped: ringer mode is not normal")
                 return
             }
             ensure(context)
-            val id = if (stamp) stampId else keyId
+            val id = when (kind) {
+                Kind.TAP -> tapId
+                Kind.KEY -> keyId
+                Kind.STAMP -> stampId
+                Kind.ERROR -> errorId
+            }
             if (id == 0) {
                 Log.i(TAG, "$name skipped: not loaded yet")
                 return
             }
-            // the key is quieter than the stamp: it fires on every download, and a press should not be
-            // the loudest thing in the app
-            val volume = if (stamp) 0.9f else 0.55f
+            // a tap is the quietest thing in the app and the stamp the loudest: the tap happens on
+            // every screen change, and a press should not be the loudest thing in someone's day
+            val volume = kind.volume
             // the stream id is the proof it played: SoundPool answers 0 when it did not start, and a
             // run can tell "asked the audio system" from "the audio system started a stream"
             val stream = pool?.play(id, volume, volume, 1, 0, 1f) ?: 0

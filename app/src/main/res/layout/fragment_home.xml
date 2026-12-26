@@ -103,19 +103,25 @@
                 android:textColor="@color/ak_dim"
                 android:textSize="11sp" />
 
+            <!-- A real field: 48dp tall, its own box, and the whole card focuses it. Before this it
+                 was 18dp of borderless text and a tap anywhere on the card did nothing, which is
+                 exactly what he reported from his phone. -->
             <EditText
                 android:id="@+id/home_link_input"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:background="@null"
-                android:hint=""
+                android:layout_height="48dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_ak_input"
+                android:gravity="center_vertical"
+                android:hint="@string/home_link_hint"
                 android:importantForAutofill="no"
                 android:inputType="textUri"
                 android:maxLines="1"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="12dp"
                 android:textColor="@color/ak_ink"
                 android:textColorHint="@color/ak_dim"
-                android:textSize="13sp" />
+                android:textSize="14sp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/home_download_button"
@@ -134,6 +140,41 @@
                 android:textColor="@color/ak_bg"
                 android:textSize="16sp"
                 app:cornerRadius="14dp" />
+
+            <!-- The credit, on the home screen itself and tappable. Where it goes is one constant in
+                 HomeFragment; until he says what his page is, the line is drawn and a tap does
+                 nothing, rather than opening a page we invented. -->
+            <LinearLayout
+                android:id="@+id/home_credit"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="12dp"
+                android:background="?android:attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="6dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/ak_pixel"
+                    android:letterSpacing="0.12"
+                    android:text="@string/home_credit_by"
+                    android:textColor="@color/ak_dim"
+                    android:textSize="9sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="7dp"
+                    android:text="@string/home_credit_name"
+                    android:textColor="@color/ak_ink"
+                    android:textSize="12sp" />
+            </LinearLayout>
 
         </LinearLayout>
 

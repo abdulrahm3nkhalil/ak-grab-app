@@ -255,6 +255,36 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         }
 
         val linkInput = view.findViewById<EditText>(R.id.home_link_input)
+        // The credit line's destination lives in one place. Set CREDIT_DESTINATION to a URL and the
+        // line opens it; leave it null and the line is still drawn, and a tap does nothing - better
+        // than opening a page nobody asked for. A screen inside the app instead of a link is one
+        // more branch here and nothing else.
+        view.findViewById<android.view.View>(R.id.home_credit)?.setOnClickListener {
+            // no new URL is invented here: with no override, the line opens the same link the About
+            // screen has used for this credit since 3.0.71 (@string/dev_url)
+            val destination = CREDIT_DESTINATION ?: getString(R.string.dev_url)
+            if (destination != null && destination.startsWith("http")) {
+                runCatching {
+                    startActivity(
+                        android.content.Intent(
+                            android.content.Intent.ACTION_VIEW,
+                            android.net.Uri.parse(destination)
+                        )
+                    )
+                }
+            }
+        }
+
+        // the card is the thing people aim at, so the card focuses the field: tapping the drawn box
+        // now puts the cursor in it instead of doing nothing
+        view.findViewById<android.view.View>(R.id.home_card)?.setOnClickListener {
+            linkInput?.requestFocus()
+            linkInput?.let { field ->
+                val imm = requireContext().getSystemService(android.content.Context.INPUT_METHOD_SERVICE)
+                        as? android.view.inputmethod.InputMethodManager
+                imm?.showSoftInput(field, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+            }
+        }
         view.findViewById<MaterialButton>(R.id.home_download_button)?.setOnClickListener {
             val link = linkInput?.text?.toString()?.trim().orEmpty()
             if (link.isEmpty()) return@setOnClickListener
@@ -1413,6 +1443,16 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
 
     companion object {
         private const val TAG = "HomeFragment"
+
+        /**
+         * Where "Made by عبد الرحمن خليل" opens.
+         *
+         * One constant on purpose: attaching a different destination is this line and nothing else.
+         * While it is null the line opens @string/dev_url, the link the About screen already carries
+         * for the same credit - that is an existing value in the tree, not a URL invented here. If
+         * his page is somewhere else, it changes in one place.
+         */
+        private const val CREDIT_DESTINATION: String? = null
     }
 
     override fun onSearchSuggestionClick(text: String) {

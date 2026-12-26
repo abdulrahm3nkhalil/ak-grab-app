@@ -205,7 +205,17 @@ class MainActivity : BaseActivity() {
 
             // AK Grab: the active tab is marked by a short yellow bar under its label.
             addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateNavIndicator() }
-            navController.addOnDestinationChangedListener { _, _, _ -> updateNavIndicator() }
+            // a screen change gets the smallest sound in the app, and the first destination does not:
+            // opening the app is not a navigation, and a blip on every cold start would be noise
+            var firstDestination = true
+            navController.addOnDestinationChangedListener { _, _, _ ->
+                updateNavIndicator()
+                if (firstDestination) {
+                    firstDestination = false
+                } else {
+                    com.ak.grab.util.AkSound.tap(this@MainActivity)
+                }
+            }
             setOnItemReselectedListener {
                 when (it.itemId) {
                     R.id.homeFragment -> {
