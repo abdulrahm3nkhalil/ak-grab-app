@@ -275,6 +275,9 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         view.findViewById<MaterialButton>(R.id.home_download_button)?.setOnClickListener {
             val link = linkInput?.text?.toString()?.trim().orEmpty()
             if (link.isEmpty()) return@setOnClickListener
+            // the empty screen leaves on the press, not when the row arrives a few seconds later
+            linkSent = true
+            updateHomeEmpty()
             searchBar?.setText(link)
             searchView?.editText?.setText(link)
             searchView?.let { it1 -> initSearch(it1) }
@@ -419,6 +422,9 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                 mainActivity?.showBottomNavigation()
             } else if (newState == SearchView.TransitionState.HIDDEN) {
                 appBarLayout?.setExpanded(true, true)
+                // nothing was queued and nothing came back: the empty screen returns
+                linkSent = false
+                updateHomeEmpty()
             }
         }
 
@@ -1446,8 +1452,18 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         val empty = root.findViewById<android.view.View>(R.id.home_empty) ?: return
         val results = root.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.recyclerViewHome)
         val hasResults = (results?.adapter?.itemCount ?: 0) > 0
-        empty.visibility = if (!queueVisible && !hasResults) View.VISIBLE else View.GONE
+        // The mark and the credit belong to the empty screen, and they go together. He watched them
+        // sit there after he pasted a link and pressed download, waiting for the queue row to arrive
+        // before they left: the credit had no rule at all and the mark only went when a row or a
+        // result appeared. Now a press that is going to bring something back hides them on the press.
+        val showing = !queueVisible && !hasResults && !linkSent
+        empty.visibility = if (showing) View.VISIBLE else View.GONE
+        root.findViewById<android.view.View>(R.id.home_credit)?.visibility =
+            if (showing) View.VISIBLE else View.GONE
     }
+
+    /** True from the moment a link is sent until the screen has something to show again. */
+    private var linkSent = false
 
     companion object {
         private const val TAG = "HomeFragment"
