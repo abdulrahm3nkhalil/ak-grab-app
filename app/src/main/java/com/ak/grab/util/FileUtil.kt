@@ -302,7 +302,17 @@ object FileUtil {
                     }
 
                     val curr = DocumentFile.fromFile(it)
-                    val dst =  DocumentFile.fromTreeUri(context, destDir.toUri())
+                    // A content:// tree is a tree URI; a filesystem path is not, and Uri.parse on one
+                    // gives a scheme-less URI that DocumentsContract rejects with "Invalid URI:
+                    // /storage/.../staging/video". That is what the gif download hit: the copy fell
+                    // through to this branch, the destination was a plain directory, and the throw was
+                    // swallowed by the catch below, so the file list came back empty and the publish
+                    // had nothing to publish.
+                    val dst = if (destDir.startsWith("content://")) {
+                        DocumentFile.fromTreeUri(context, destDir.toUri())
+                    } else {
+                        DocumentFile.fromFile(File(formatPath(destDir)))
+                    }
 
                     if (it.isDirectory){
                         withContext(Dispatchers.IO){
@@ -382,7 +392,9 @@ object FileUtil {
                         }
                     }
                 }catch (e: Exception) {
-                    Log.e("error", e.message.toString())
+                    // the destination is part of the message: without it this line reads as a mystery
+                    // and the file that failed to move is not named
+                    Log.e("error", "moveFile dest=$destDir file=${it.absolutePath} ${e.message}", e)
                 }
 
             }
