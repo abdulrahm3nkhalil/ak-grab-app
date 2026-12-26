@@ -781,3 +781,26 @@ The other half is not mechanised, because it cannot be here: there is no Android
 compiler on the machine this code is written on, so a framework API name is only checked when CI
 compiles it. Every framework call in a diff is now checked against the platform reference before the
 push, not recalled. That is slower per commit and cheaper than a night.
+
+## Every download failing on the emulator has one cause: there is no Python in the engine
+
+Six assertions in the smoke run fail every night on downloads - the queue section, the HLS file, the gif,
+the duplicate warning, the resumed download finishing - and each was chased as its own defect. The run's
+own engine dump names the one cause:
+
+    python binary path: <none>
+    python home: .
+    python binary: <none>
+    yt-dlp file: -rw------- 1 u0_a192 u0_a192 3080686 yt-dlp
+    no python binary found under .
+
+The yt-dlp script is there and the Python it needs is not. yt-dlp is a Python program, so nothing can
+run: the worker starts, the row goes Active, no output is produced, and the queue empties itself. Every
+"download never landed" failure in these runs is downstream of that one line, and the app-side fixes
+chased against them - the mobile data gate, the resume-after-kill restart - were investigated for
+failures they did not cause.
+
+Where the Python comes from is the third-party package download (`deniscerri/ytdlnis-packages`), which
+is an open decision for the release and is not changed here. What the app should do about it is its own
+question: a download that cannot start because the engine is incomplete should say so, in the words a
+person can act on, instead of failing quietly.
