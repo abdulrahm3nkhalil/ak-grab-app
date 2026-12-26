@@ -698,6 +698,7 @@
     <string name="welcome_perm_alarms_summary">For scheduled downloads</string>
     <string name="welcome_allow">Allow</string>
     <string name="welcome_allowed">Allowed</string>
+    <string name="welcome_open_settings">Open settings</string>
     <string name="welcome_required">Required</string>
     <string name="welcome_perm_folders_header">Restored folders</string>
     <string name="welcome_perm_folders_summary">Your backup uses these folders, but the app lost access to them. Allow each one again, or pick a different folder to use instead.</string>

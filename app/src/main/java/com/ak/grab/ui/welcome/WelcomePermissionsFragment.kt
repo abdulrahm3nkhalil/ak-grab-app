@@ -211,9 +211,23 @@ class WelcomePermissionsFragment : Fragment(R.layout.fragment_welcome_permission
             if (row.summary != 0) row.summaryView.setText(row.summary)
             row.requiredBadge = item.findViewById(R.id.permission_required)
             row.action = item.findViewById<MaterialButton>(R.id.permission_action).apply {
-                // nothing is asked on this screen any more: each permission is requested at the
-                // moment it is actually needed, so the row only explains what it buys
-                visibility = View.GONE
+                // Most rows only explain what a permission buys: those are asked for at the moment
+                // they are needed. Notifications is the exception - it is asked on this page - and if
+                // it was refused, the row is the one place that says so and offers the way back.
+                if (row.key == "notifications") {
+                    visibility = View.VISIBLE
+                    setOnClickListener {
+                        if (hasPermission(Manifest.permission.POST_NOTIFICATIONS)) return@setOnClickListener
+                        val prefs = preferences()
+                        if (prefs.getBoolean("notifications_asked", false)) {
+                            openAppSettings()
+                        } else {
+                            notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        }
+                    }
+                } else {
+                    visibility = View.GONE
+                }
             }
             // the card draws one line between rows, never above the first
             item.findViewById<View>(R.id.permission_divider).isVisible = list.childCount > 0
@@ -256,7 +270,13 @@ class WelcomePermissionsFragment : Fragment(R.layout.fragment_welcome_permission
             val granted = row.isGranted()
             row.summaryText?.let { row.summaryView.text = it() }
             row.action.isEnabled = !granted
-            row.action.setText(if (granted) R.string.welcome_allowed else R.string.welcome_allow)
+            row.action.setText(
+                when {
+                    granted -> R.string.welcome_allowed
+                    row.key == "notifications" -> R.string.welcome_open_settings
+                    else -> R.string.welcome_allow
+                }
+            )
             row.requiredBadge.isVisible = row.required && !granted
         }
     }
