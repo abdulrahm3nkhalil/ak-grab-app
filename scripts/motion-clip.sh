@@ -158,7 +158,20 @@ if grep -q "You are on mobile data" "$OUT/ui-motion-mobile-data.xml" 2>/dev/null
   echo "   the mobile data warning appeared, answering Download anyway"
   tap_text "Download anyway" >/dev/null 2>&1 || true
 fi
-sleep 20
+# wait for the beat to actually start rather than for a fixed 20 seconds: fetching the formats and
+# starting the engine on a cold emulator can take longer than that, and the run then filmed nothing and
+# reported the progress beat as missing - which reads as a broken animation
+waited=0
+while [ "$waited" -lt 150 ]; do
+  if adb logcat -d -s AKMOTION:D 2>/dev/null | grep -q "AKMOTION.*progress "; then
+    echo "   the progress beat started after ${waited}s"
+    break
+  fi
+  sleep 5
+  waited=$((waited + 5))
+done
+# two frames is what the timing check needs, and they arrive with the download's own updates
+sleep 12
 gfx_read progress
 
 echo "== the app's own frame timings"
