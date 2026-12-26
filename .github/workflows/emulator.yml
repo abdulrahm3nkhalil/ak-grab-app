@@ -29,6 +29,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The runner image moved to ubuntu-26.04, which does not carry the Android SDK: every emulator
+      # job died with "adb: command not found" and reported it as a dozen different test failures. The
+      # SDK is installed explicitly now, and adb is put on PATH for the steps that run outside the
+      # emulator action.
+      - name: Set up the Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Put adb on PATH
+        run: echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -120,6 +130,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The runner image moved to ubuntu-26.04, which does not carry the Android SDK: every emulator
+      # job died with "adb: command not found" and reported it as a dozen different test failures. The
+      # SDK is installed explicitly now, and adb is put on PATH for the steps that run outside the
+      # emulator action.
+      - name: Set up the Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Put adb on PATH
+        run: echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+
       - name: Download the debug APK built once by the apk job
         uses: actions/download-artifact@v4
         with:
@@ -170,6 +190,7 @@ jobs:
       - name: Report the emulator step's own outcome
         if: always()
         run: |
+          set +e
           echo "smoke step outcome:   ${{ steps.smoke.outcome }}"
           echo "smoke step conclusion:${{ steps.smoke.conclusion }}"
           echo "job status:           ${{ job.status }}"
@@ -204,6 +225,16 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+
+      # The runner image moved to ubuntu-26.04, which does not carry the Android SDK: every emulator
+      # job died with "adb: command not found" and reported it as a dozen different test failures. The
+      # SDK is installed explicitly now, and adb is put on PATH for the steps that run outside the
+      # emulator action.
+      - name: Set up the Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Put adb on PATH
+        run: echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
 
       - name: Download the debug APK built once by the apk job
         uses: actions/download-artifact@v4
@@ -268,6 +299,16 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+
+      # The runner image moved to ubuntu-26.04, which does not carry the Android SDK: every emulator
+      # job died with "adb: command not found" and reported it as a dozen different test failures. The
+      # SDK is installed explicitly now, and adb is put on PATH for the steps that run outside the
+      # emulator action.
+      - name: Set up the Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Put adb on PATH
+        run: echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
 
       - name: Download the debug APK built once by the apk job
         uses: actions/download-artifact@v4
@@ -334,6 +375,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The runner image moved to ubuntu-26.04, which does not carry the Android SDK: every emulator
+      # job died with "adb: command not found" and reported it as a dozen different test failures. The
+      # SDK is installed explicitly now, and adb is put on PATH for the steps that run outside the
+      # emulator action.
+      - name: Set up the Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Put adb on PATH
+        run: echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+
       - name: Download the debug APK built once by the apk job
         uses: actions/download-artifact@v4
         with:
@@ -394,6 +445,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The runner image moved to ubuntu-26.04, which does not carry the Android SDK: every emulator
+      # job died with "adb: command not found" and reported it as a dozen different test failures. The
+      # SDK is installed explicitly now, and adb is put on PATH for the steps that run outside the
+      # emulator action.
+      - name: Set up the Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Put adb on PATH
+        run: echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+
       - name: Download the debug APK built once by the apk job
         uses: actions/download-artifact@v4
         with:
@@ -452,6 +513,16 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+
+      # The runner image moved to ubuntu-26.04, which does not carry the Android SDK: every emulator
+      # job died with "adb: command not found" and reported it as a dozen different test failures. The
+      # SDK is installed explicitly now, and adb is put on PATH for the steps that run outside the
+      # emulator action.
+      - name: Set up the Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Put adb on PATH
+        run: echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
 
       - name: Download the debug APK built once by the apk job
         uses: actions/download-artifact@v4
@@ -512,6 +583,16 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+
+      # The runner image moved to ubuntu-26.04, which does not carry the Android SDK: every emulator
+      # job died with "adb: command not found" and reported it as a dozen different test failures. The
+      # SDK is installed explicitly now, and adb is put on PATH for the steps that run outside the
+      # emulator action.
+      - name: Set up the Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Put adb on PATH
+        run: echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
 
       - name: Download the APK to probe
         run: |
