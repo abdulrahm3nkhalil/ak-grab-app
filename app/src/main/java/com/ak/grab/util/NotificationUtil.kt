@@ -241,8 +241,8 @@ class NotificationUtil(var context: Context) {
 
     /** The row's own width in the render: 377dp of a 412dp screen, and the column the decorated
      *  template reserves at the left of it, measured off a 1080x1920 frame. */
-    private const val CARD_TARGET_DP = 377f
-    private const val ICON_COLUMN_DP = 52f
+    private val CARD_TARGET_DP = 377f
+    private val ICON_COLUMN_DP = 52f
 
     fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
