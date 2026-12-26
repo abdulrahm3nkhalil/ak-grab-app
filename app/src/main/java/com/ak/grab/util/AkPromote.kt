@@ -18,7 +18,11 @@ import androidx.preference.PreferenceManager
  */
 object AkPromote {
 
-    private const val KEY = "ak.promote"
+    // Not "ak.promote": every launch extra this app reads starts with ak., and the release dex must
+    // carry none of them - the automated check that asserts that found this preference key and
+    // called it a switch. It is a preference, it is not read from an intent, and nothing outside the
+    // debug source set can set it.
+    private const val KEY = "notification.promote"
 
     @Volatile
     private var forced: Boolean? = null

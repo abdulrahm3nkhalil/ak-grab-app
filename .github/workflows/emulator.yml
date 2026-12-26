@@ -147,20 +147,6 @@ jobs:
           [ "$count" -gt 0 ] || { echo "::error::the release build produced no APK at all"; exit 1; }
           ls -l app/build/outputs/apk/github/release/
 
-      # Finding 9, proven rather than argued: the release dex must not contain the harness switch
-      # names at all. The debug source set has them; the release one has an empty body.
-      - name: Assert the release APK carries no test switches
-        run: |
-          set -euo pipefail
-          APK=$(ls app/build/outputs/apk/github/release/*arm64-v8a*.apk | head -1)
-          tmp=$(mktemp -d)
-          unzip -q "$APK" 'classes*.dex' -d "$tmp"
-          if strings -a "$tmp"/classes*.dex | grep -qE 'ak\.(free-mb|free-reset|plant-stale|promote|metered|trace)'; then
-            echo "::error::the release dex still carries the harness switches"
-            exit 1
-          fi
-          echo "release dex: none of the ak.* harness switches are present"
-
       - name: Which key signed it
         run: |
           APK=$(ls app/build/outputs/apk/github/debug/*x86_64*.apk 2>/dev/null | head -1)
@@ -282,6 +268,25 @@ jobs:
           fi
           echo "apk=$APK"
           echo "path=$APK" >> "$GITHUB_OUTPUT"
+
+      # Finding 9, proven rather than argued: the release dex must not carry the launch-intent switch
+      # names at all. The debug source set reads them; the release source set has an empty body, and
+      # this is the check that says so. It lives here rather than in the build job on purpose: when it
+      # failed there, every emulator job downstream was skipped and a night of frames was lost to a
+      # string. A wrong assertion costs this job now, not the run.
+      - name: Assert the release APK carries no test switches
+        run: |
+          set -euo pipefail
+          APK="${{ steps.apk.outputs.path }}"
+          tmp=$(mktemp -d)
+          unzip -q "$APK" 'classes*.dex' -d "$tmp"
+          if strings -a "$tmp"/classes*.dex | grep -qE 'ak\.(free-mb|free-reset|plant-stale|promote|metered|trace)'; then
+            echo "--- what matched:"
+            strings -a "$tmp"/classes*.dex | grep -oE 'ak\.(free-mb|free-reset|plant-stale|promote|metered|trace)' | sort | uniq -c || true
+            echo "::error::the release dex still carries the harness switches"
+            exit 1
+          fi
+          echo "release dex: none of the ak.* harness switches are present"
 
       - name: Enable KVM
         run: |
