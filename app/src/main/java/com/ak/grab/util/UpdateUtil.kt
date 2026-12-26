@@ -34,8 +34,26 @@ class UpdateUtil(var context: Context) {
         Pair<String, RuntimeManager.UpdateChannel>("master", RuntimeManager.UpdateChannel.MASTER)
     )
 
-    private fun String.tagNameToVersionNumber() : Int {
-        return this.replace("-beta", "").replace(".", "").padEnd(10,'0').toInt()
+    /**
+     * A version as a number, for comparing two of them.
+     *
+     * It used to be `replace(".","").padEnd(10,'0').toInt()`, which is fine for 1.7.1 and throws for
+     * anything with a three-digit major: "4.0.0" becomes "4000000000", which does not fit in an Int,
+     * so the parse threw NumberFormatException and the whole update check failed with it - before it
+     * had compared anything. That is why no release could ever be offered to a 4.x build, and it is
+     * why the app on his phone says it cannot check rather than that it is up to date.
+     *
+     * Three parts, each its own field, as a Long: major * 1e6 + minor * 1e3 + patch. A tag like
+     * "v4.0.1" and a version name like "4.0.0" go through the same function, so they stay comparable.
+     */
+    private fun String.tagNameToVersionNumber() : Long {
+        val parts = this.removePrefix("v")
+            .substringBefore("-")
+            .split(".")
+            .mapNotNull { part -> part.takeWhile { it.isDigit() }.toIntOrNull() }
+        return (parts.getOrNull(0)?.toLong() ?: 0L) * 1_000_000L +
+            (parts.getOrNull(1)?.toLong() ?: 0L) * 1_000L +
+            (parts.getOrNull(2)?.toLong() ?: 0L)
     }
 
     @SuppressLint("UnspecifiedRegisterReceiverFlag")
