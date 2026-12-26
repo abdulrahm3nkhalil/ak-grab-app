@@ -625,7 +625,7 @@ class MainActivity : BaseActivity() {
             // resolved value is logged so the frame can be read against it.
             bar.itemIconTintList = null
             android.util.Log.d("AKNAV", "glyphStyle=glass iconTint=${bar.itemIconTintList} " +
-                "labelInk=#${Integer.toHexString(androidx.core.content.ContextCompat.getColor(this, R.color.ak_ink))}")
+                "labelInk=#${Integer.toHexString(androidx.core.content.ContextCompat.getColor(this, R.color.ak_nav_ink))}")
             return
         }
         bar.itemIconTintList = androidx.core.content.ContextCompat.getColorStateList(this, R.color.nav_item_tint)

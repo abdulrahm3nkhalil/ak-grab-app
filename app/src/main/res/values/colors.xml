@@ -417,9 +417,10 @@
     <color name="ak_panel2">#1F2740</color>
     <color name="ak_ink">#E9EDF9</color>
     <color name="ak_dim">#8791B4</color>
-    <!-- The nav bar's unselected ink. Its own colour on purpose: ak_dim is every secondary label
-         in the app, and changing it would have moved text nobody asked to move. -->
-    <color name="ak_ink">#B9C2DE</color>
+    <!-- The nav bar's unselected ink. Its own colour on purpose, and its own name: ak_ink is the
+         app's primary text colour and ak_dim is every secondary label, so neither could move for the
+         nav alone. -->
+    <color name="ak_nav_ink">#B9C2DE</color>
     <color name="ak_yellow">#FFD23F</color>
     <color name="ak_yellow_d">#B98A00</color>
     <color name="ak_green">#43E07A</color>
