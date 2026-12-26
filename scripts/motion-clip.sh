@@ -4,9 +4,13 @@
 #   a progress bar stepping with its number, and the empty library's loop running and stopping.
 #
 # It installs fresh on purpose: the intro's typed mark only exists on a first launch, and a run that
-# inherits an installed app has nothing to record there. The recording is started before the launch
-# and stopped after the last beat; the trimming happens outside, because the beats are not on a
-# fixed clock.
+# inherits an installed app has nothing to record there.
+#
+# Two recordings, not one. On this emulator the welcome flow takes about 45 seconds, so a single
+# recording of a fresh launch is three quarters onboarding and the main-screen beats land in its last
+# few seconds or not at all - four attempts in a row produced clips with no tab travel on them while
+# the app's own log showed the travel running. So the intro gets its own short recording at launch,
+# onboarding happens with the camera off, and the three main-screen beats are recorded on their own.
 set -u
 PKG=com.ak.grab
 APK="${1:?usage: motion-clip.sh <apk>}"
@@ -60,17 +64,25 @@ adb install -r "$APK" > "$OUT/install.txt" 2>&1 || { echo "install failed"; exit
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
 adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
 
-echo "== recording"
-adb shell rm -f /sdcard/motion.mp4 >/dev/null 2>&1 || true
-adb shell screenrecord --size 720x1280 --bit-rate 16000000 --time-limit 120 /sdcard/motion.mp4 &
-REC=$!
+echo "== recording 1: the typed mark, which only exists at a fresh launch"
+adb shell rm -f /sdcard/motion-intro.mp4 >/dev/null 2>&1 || true
+adb shell screenrecord --size 720x1280 --bit-rate 16000000 --time-limit 40 /sdcard/motion-intro.mp4 &
+INTRO_REC=$!
 sleep 2
 adb logcat -c >/dev/null 2>&1 || true
 gfx_reset
 # launched with the trace on, so every animation frame reports its own timestamp
 adb shell am start -n "$PKG/.MainActivity" --ez ak.trace true >/dev/null 2>&1 || true
-sleep 7            # beat 1: the mark types itself in on the intro
+sleep 9            # beat 1: the mark types itself in on the intro
 gfx_read mark
+adb shell pkill -INT screenrecord >/dev/null 2>&1 || true
+sleep 3
+adb pull /sdcard/motion-intro.mp4 "$OUT/motion-intro.mp4" > "$OUT/pull-intro.txt" 2>&1 || true
+if [ -s "$OUT/motion-intro.mp4" ]; then
+  echo "MOTION INTRO: recorded $(stat -c %s "$OUT/motion-intro.mp4") bytes"
+else
+  echo "MOTION INTRO: nothing was pulled"
+fi
 
 echo "   beat 1: the typed mark"
 for i in 1 2 3 4 5 6; do
@@ -95,6 +107,12 @@ for i in $(seq 1 12); do
   sleep 2
 done
 sleep 2
+echo "== recording 2: the main-screen beats, with the onboarding behind the camera"
+adb shell rm -f /sdcard/motion.mp4 >/dev/null 2>&1 || true
+adb shell screenrecord --size 720x1280 --bit-rate 16000000 --time-limit 120 /sdcard/motion.mp4 &
+REC=$!
+sleep 2
+
 # The tab items do not span the width: on cb07ec1 the dump put Home at x 286..455, Library at
 # 455..624 and More at 624..793 on a 1080px screen, so the percentage taps this used to do (17% = 183,
 # 83% = 896) landed beside the bar and changed nothing. The AKMOTION log proved it: the only travel it
