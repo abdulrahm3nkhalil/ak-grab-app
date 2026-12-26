@@ -250,14 +250,17 @@ sleep 6
 stamp "stopping"
 adb shell pkill -INT screenrecord >/dev/null 2>&1 || true
 sleep 4
+PROMO_FAILED=0
 if ! adb shell ls -l /sdcard/promo.mp4 > "$OUT/recorded-file.txt" 2>&1; then
   note "PROMO FAIL: the emulator was gone before the recording could be read back (emulator-out/recorded-file.txt)"
+  PROMO_FAILED=1
 fi
 adb pull /sdcard/promo.mp4 "$OUT/promo.mp4" > "$OUT/pull.txt" 2>&1 || true
 if [ -s "$OUT/promo.mp4" ]; then
   note "PROMO CLIP: recorded $(stat -c %s "$OUT/promo.mp4") bytes"
 else
   note "PROMO FAIL: nothing was pulled (emulator-out/pull.txt)"
+  PROMO_FAILED=1
 fi
 
 note "== the library and the settings still, with the camera off"
@@ -280,3 +283,12 @@ else
 fi
 
 ls -l "$OUT"
+
+# A job that recorded nothing used to conclude success: on run 52004642686 the emulator was gone
+# before the file could be pulled, pull.txt said so, and the run went green with an 8 KB artifact of
+# empty dumps. The recording is the only reason this job exists, so its absence is a failure.
+if [ "$PROMO_FAILED" != "0" ]; then
+  echo "PROMO FAIL: no clip was produced"
+  exit 1
+fi
+echo "PROMO CLIP: $(stat -c %s "$OUT/promo.mp4") bytes"
