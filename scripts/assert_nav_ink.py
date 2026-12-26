@@ -4,13 +4,19 @@
 The glass shipped with #B9C2DE written into its drawables and the frame still showed #CAC4D0, because
 the platform was tinting the glyphs with Material's default and the labels were still using the old
 dim colour. A resource that says the right thing is not a bar that draws the right thing, so this
-reads the pixels: the bar's strip must carry the ink colour, and must not still carry the old one.
+reads the pixels: the bar's strip must carry the ink colour, and must not still carry a label's worth
+of the old one.
+
+Standard library only - the runner has no Pillow, and the first version of this script imported it and
+produced no output at all, which the run then reported as the app failing.
 
 Usage: assert_nav_ink.py <png> <px-per-dp> [expected-hex] [old-hex]
-Exit 0 when the ink is on the frame, 1 with the measured counts when it is not.
 """
+import os
 import sys
-from PIL import Image
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pngframe import read_png, pixel
 
 BAR_DP = 92.0          # the strip cropped for the bar, tall enough to hold the glyphs and labels
 TOLERANCE = 12         # per channel, for anti-aliasing
@@ -26,11 +32,13 @@ def hex_rgb(value):
     return tuple(int(value[i:i + 2], 16) for i in (0, 2, 4))
 
 
-def count(pixels, target, tolerance):
+def count(px, bpp, width, height, target, tolerance, top=0):
     n = 0
-    for r, g, b in pixels:
-        if abs(r - target[0]) <= tolerance and abs(g - target[1]) <= tolerance and abs(b - target[2]) <= tolerance:
-            n += 1
+    for y in range(top, height):
+        for x in range(width):
+            r, g, b = pixel(px, bpp, width, x, y)
+            if abs(r - target[0]) <= tolerance and abs(g - target[1]) <= tolerance and abs(b - target[2]) <= tolerance:
+                n += 1
     return n
 
 
@@ -41,14 +49,22 @@ def main(argv):
     path, ppd = argv[1], float(argv[2])
     wanted = hex_rgb(argv[3] if len(argv) > 3 else "#B9C2DE")
     old = hex_rgb(argv[4] if len(argv) > 4 else "#8791B4")
+    if not os.path.exists(path):
+        print("NAV INK FAIL: %s was never written" % path)
+        return 2
 
-    image = Image.open(path).convert("RGB")
-    width, height = image.size
+    width, height, bpp, px = read_png(path)
     top = max(0, int(height - BAR_DP * ppd))
-    strip = list(image.crop((0, top, width, height)).getdata())
 
-    ink = count(strip, wanted, TOLERANCE)
-    stale = count(strip, old, TOLERANCE)
+    ink = count(px, bpp, width, height, wanted, TOLERANCE, top=top)
+    # the strip starts at row `top`, so count against a view that begins there
+    stale = 0
+    for y in range(top, height):
+        for x in range(width):
+            r, g, b = pixel(px, bpp, width, x, y)
+            if abs(r - old[0]) <= TOLERANCE and abs(g - old[1]) <= TOLERANCE and abs(b - old[2]) <= TOLERANCE:
+                stale += 1
+
     print("NAV INK: %s ink=#%02X%02X%02X pixels=%d (%.0f dp2)  old=#%02X%02X%02X pixels=%d"
           % (path, wanted[0], wanted[1], wanted[2], ink, ink / (ppd * ppd), old[0], old[1], old[2], stale))
 

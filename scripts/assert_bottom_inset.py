@@ -5,11 +5,15 @@ The 200% frame showed a queue card running under the bar with no gap, so the thr
 a 72dp bottom inset. A layout attribute is not a proof: the screen has to have content in it, be
 scrolled to its end, and the frame has to show the gap. This measures the gap on the frame.
 
+Standard library only - the runner has no Pillow.
+
 Usage: assert_bottom_inset.py <png> <px-per-dp> [min-gap-dp]
-Exit 0 when the lowest content above the bar clears it by at least the minimum.
 """
+import os
 import sys
-from PIL import Image
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pngframe import read_png, pixel
 
 MIN_GAP_DP = 8.0        # the nav's own 64dp plus the 8dp of air the layout adds
 BAR_COLOUR = (15, 20, 36)
@@ -17,8 +21,8 @@ BG_COLOUR = (11, 14, 23)
 TOLERANCE = 8
 
 
-def near(pixel, target, tolerance=TOLERANCE):
-    return all(abs(pixel[i] - target[i]) <= tolerance for i in range(3))
+def near(rgb, target, tolerance=TOLERANCE):
+    return all(abs(rgb[i] - target[i]) <= tolerance for i in range(3))
 
 
 def main(argv):
@@ -27,16 +31,24 @@ def main(argv):
         return 2
     path, ppd = argv[1], float(argv[2])
     min_gap = float(argv[3]) if len(argv) > 3 else MIN_GAP_DP
+    if not os.path.exists(path):
+        print("BOTTOM INSET FAIL: %s was never written" % path)
+        return 2
 
-    image = Image.open(path).convert("RGB")
-    width, height = image.size
-    pixels = image.load()
+    width, height, bpp, px = read_png(path)
 
-    # the bar is the run of its own colour at the bottom of the frame
+    def row_is_bar(y):
+        hits = 0
+        total = 0
+        for x in range(0, width, 7):
+            total += 1
+            if near(pixel(px, bpp, width, x, y), BAR_COLOUR):
+                hits += 1
+        return hits / float(total) >= 0.5
+
     bar_top = None
     for y in range(height - 1, 0, -1):
-        row = [pixels[x, y] for x in range(0, width, 7)]
-        if sum(1 for p in row if near(p, BAR_COLOUR)) / len(row) < 0.5:
+        if not row_is_bar(y):
             bar_top = y + 1
             break
     if bar_top is None or bar_top >= height:
@@ -45,8 +57,10 @@ def main(argv):
 
     lowest = 0
     for y in range(bar_top - 1, 0, -1):
-        row = [pixels[x, y] for x in range(0, width, 3)]
-        ink = sum(1 for p in row if not near(p, BG_COLOUR, 8))
+        ink = 0
+        for x in range(0, width, 3):
+            if not near(pixel(px, bpp, width, x, y), BG_COLOUR):
+                ink += 1
         if ink > 3:
             lowest = y
             break
