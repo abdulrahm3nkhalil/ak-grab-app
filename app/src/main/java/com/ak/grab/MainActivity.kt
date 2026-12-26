@@ -466,6 +466,10 @@ class MainActivity : BaseActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // the debug-only harness switches were read in onCreate only, so a plant or a forced free
+        // space sent to an app that was already running reached nothing: the cleanup case logged
+        // removed=0 and the full-disk case answered freeMb=4180 because neither extra ever arrived
+        com.ak.grab.util.AkHooks.apply(this, intent)
         handleIntents(intent)
     }
 
