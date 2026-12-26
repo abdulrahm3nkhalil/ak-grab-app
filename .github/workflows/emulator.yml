@@ -216,12 +216,12 @@ jobs:
         id: apk
         run: |
           # the emulator is x86_64, so install the matching split, not whichever sorts first
-          APK=$(ls apk/*x86_64*.apk 2>/dev/null | head -1)
+          APK=$(find apk -name "*x86_64*.apk" | head -1)
           if [ -z "$APK" ]; then
-            APK=$(ls apk/*universal*.apk 2>/dev/null | head -1)
+            APK=$(find apk -name "*universal*.apk" | head -1)
           fi
           if [ -z "$APK" ]; then
-            APK=$(ls apk/*.apk 2>/dev/null | head -1)
+            APK=$(find apk -name "*.apk" | head -1)
           fi
           echo "apk=$APK"
           test -n "$APK"
@@ -324,12 +324,12 @@ jobs:
         id: apk
         run: |
           # the emulator is x86_64, so install the matching split, not whichever sorts first
-          APK=$(ls apk/*x86_64*.apk 2>/dev/null | head -1)
+          APK=$(find apk -name "*x86_64*.apk" | head -1)
           if [ -z "$APK" ]; then
-            APK=$(ls apk/*universal*.apk 2>/dev/null | head -1)
+            APK=$(find apk -name "*universal*.apk" | head -1)
           fi
           if [ -z "$APK" ]; then
-            APK=$(ls apk/*.apk 2>/dev/null | head -1)
+            APK=$(find apk -name "*.apk" | head -1)
           fi
           echo "apk=$APK"
           test -n "$APK"
@@ -410,12 +410,12 @@ jobs:
         id: apk
         run: |
           # the emulator is x86_64, so install the matching split, not whichever sorts first
-          APK=$(ls apk/*x86_64*.apk 2>/dev/null | head -1)
+          APK=$(find apk -name "*x86_64*.apk" | head -1)
           if [ -z "$APK" ]; then
-            APK=$(ls apk/*universal*.apk 2>/dev/null | head -1)
+            APK=$(find apk -name "*universal*.apk" | head -1)
           fi
           if [ -z "$APK" ]; then
-            APK=$(ls apk/*.apk 2>/dev/null | head -1)
+            APK=$(find apk -name "*.apk" | head -1)
           fi
           echo "apk=$APK"
           test -n "$APK"
@@ -497,12 +497,12 @@ jobs:
         id: apk
         run: |
           # the emulator is x86_64, so install the matching split, not whichever sorts first
-          APK=$(ls apk/*x86_64*.apk 2>/dev/null | head -1)
+          APK=$(find apk -name "*x86_64*.apk" | head -1)
           if [ -z "$APK" ]; then
-            APK=$(ls apk/*universal*.apk 2>/dev/null | head -1)
+            APK=$(find apk -name "*universal*.apk" | head -1)
           fi
           if [ -z "$APK" ]; then
-            APK=$(ls apk/*.apk 2>/dev/null | head -1)
+            APK=$(find apk -name "*.apk" | head -1)
           fi
           echo "apk=$APK"
           test -n "$APK"
@@ -579,12 +579,12 @@ jobs:
         id: apk
         run: |
           # the emulator is x86_64, so install the matching split, not whichever sorts first
-          APK=$(ls apk/*x86_64*.apk 2>/dev/null | head -1)
+          APK=$(find apk -name "*x86_64*.apk" | head -1)
           if [ -z "$APK" ]; then
-            APK=$(ls apk/*universal*.apk 2>/dev/null | head -1)
+            APK=$(find apk -name "*universal*.apk" | head -1)
           fi
           if [ -z "$APK" ]; then
-            APK=$(ls apk/*.apk 2>/dev/null | head -1)
+            APK=$(find apk -name "*.apk" | head -1)
           fi
           echo "apk=$APK"
           test -n "$APK"
@@ -660,12 +660,12 @@ jobs:
         id: apk
         run: |
           # the emulator is x86_64, so install the matching split, not whichever sorts first
-          APK=$(ls apk/*x86_64*.apk 2>/dev/null | head -1)
+          APK=$(find apk -name "*x86_64*.apk" | head -1)
           if [ -z "$APK" ]; then
-            APK=$(ls apk/*universal*.apk 2>/dev/null | head -1)
+            APK=$(find apk -name "*universal*.apk" | head -1)
           fi
           if [ -z "$APK" ]; then
-            APK=$(ls apk/*.apk 2>/dev/null | head -1)
+            APK=$(find apk -name "*.apk" | head -1)
           fi
           echo "apk=$APK"
           test -n "$APK"
