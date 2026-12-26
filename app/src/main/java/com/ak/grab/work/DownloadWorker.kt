@@ -304,6 +304,23 @@ class DownloadWorker(
                                 )
                             }
                         }
+                        // The engine is yt-dlp with its own Python and ffmpeg inside the APK; when one
+                        // of those is missing the download produces nothing at all and the row just
+                        // sits there. This says so in words a person can act on, and logs it.
+                        if (!com.ak.grab.util.AkEngine.ready(context)) {
+                            android.util.Log.e(
+                                "AKDOWN",
+                                "engine=incomplete item=${downloadItem.id} url=${downloadItem.url}"
+                            )
+                            WorkerEventBus.post(
+                                WorkerProgress(
+                                    -1,
+                                    context.getString(com.ak.grab.R.string.ak_engine_missing),
+                                    downloadItem.id,
+                                    downloadItem.logID
+                                )
+                            )
+                        }
                         runCatching {
                             RuntimeManager.getInstance().destroyProcessById(downloadItem.id.toString())
                             RuntimeManager.getInstance().execute(

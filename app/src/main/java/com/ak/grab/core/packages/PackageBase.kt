@@ -110,7 +110,13 @@ abstract class PackageBase {
     }
 
     private fun initBundled(context: Context, bundledZip: File, targetDir: File, packageApkVersion: String? = null) {
-        if (!bundledZip.exists()) return
+        // A missing bundled zip used to return in silence, and a failed unpack only printed a stack
+        // trace to stderr, which never reaches logcat. The result was an engine with no Python and no
+        // explanation anywhere - the state every failed download on the emulator was in.
+        if (!bundledZip.exists()) {
+            android.util.Log.w("PKGINIT", "$packageFolderName bundled zip missing: ${bundledZip.absolutePath}")
+            return
+        }
 
         val currentSize = bundledZip.length().toString()
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
@@ -133,8 +139,14 @@ abstract class PackageBase {
                     }
                 }
             } catch (e: Exception) {
+                android.util.Log.e("PKGINIT", "$packageFolderName unzip failed: ${bundledZip.absolutePath} -> ${targetDir.absolutePath}: ${e.message}")
                 e.printStackTrace()
             }
+            android.util.Log.i(
+                "PKGINIT",
+                "$packageFolderName unpacked zip=${bundledZip.length()} target=${targetDir.absolutePath} " +
+                    "files=${targetDir.listFiles()?.size ?: -1}"
+            )
         }
     }
 
