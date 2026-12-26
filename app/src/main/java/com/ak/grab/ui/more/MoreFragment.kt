@@ -64,6 +64,11 @@ class MoreFragment : Fragment() {
         terminateApp = view.findViewById(R.id.terminate)
         settings = view.findViewById(R.id.settings)
 
+        // the credit line, wired to the same constant the home screen uses
+        view.findViewById<android.view.View>(R.id.more_credit)?.setOnClickListener {
+            com.ak.grab.util.AkCredit.open(requireActivity())
+        }
+
         // the header mark is the app's own two-colour vector now, so there is nothing to tint: a
         // tint here flattened the yellow face and the orange shadow into one accent colour
 
