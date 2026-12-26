@@ -291,9 +291,17 @@ class WelcomePermissionsFragment : Fragment(R.layout.fragment_welcome_permission
         if (Build.VERSION.SDK_INT < 33) return
         if (!isAdded) return
         if (hasPermission(Manifest.permission.POST_NOTIFICATIONS)) return
+        // two guards, and they are not the same guard: the stored flag is what survives a restart,
+        // and this one makes a lost or unwritten flag cost nothing inside the launch it happens in.
+        // A prompt that comes back on the same screen is the thing the ask was built to avoid.
+        if (askedThisLaunch) return
         val prefs = preferences()
         if (prefs.getBoolean("notifications_asked", false)) return
+        askedThisLaunch = true
         prefs.edit(commit = true) { putBoolean("notifications_asked", true) }
+        // the runs read this to tell "asked once" from "asked again": the tag is the count, so a
+        // second line for one launch is the bug, visible without a screenshot
+        android.util.Log.i("AKNOTIF", "asking once for notifications")
         runCatching { notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }
     }
 
@@ -333,5 +341,11 @@ class WelcomePermissionsFragment : Fragment(R.layout.fragment_welcome_permission
         val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
             .setData(Uri.fromParts("package", requireContext().packageName, null))
         runCatching { startActivity(intent) }
+    }
+
+    private companion object {
+        /** One ask per launch, on top of the stored flag. */
+        @Volatile
+        private var askedThisLaunch = false
     }
 }

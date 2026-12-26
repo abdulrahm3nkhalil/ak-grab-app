@@ -355,6 +355,55 @@ else
   fail "the sweep never logged (emulator-out/akclean.log)"
 fi
 
+# The system notification prompt is the one dialog in the flow that is not the app's own: it belongs
+# to PermissionController, it covers the page's CONTINUE button, and while it is up uiautomator dumps
+# only the dialog - so the walk never saw CONTINUE at all and tapped "Allow" ten times while the page
+# never moved (run 51969565791: 02-onboarding-1..10.xml byte-identical, the prompt still up in
+# 03-after-onboarding.png). It is answered here on its own, and the grant state is recorded around
+# every tap, so a tap that does not land can be told apart from a prompt that comes back.
+answer_notification_dialog() {
+  local i b
+  for i in 1 2 3; do
+    dump ui-notif-dialog
+    if ! grep -q "to send you notifications" "$OUT/ui-notif-dialog.xml" 2>/dev/null; then
+      return 1
+    fi
+    b=$(python3 - "$OUT/ui-notif-dialog.xml" <<'PYEOF'
+import re, sys
+xml = sys.argv[1]
+try:
+    data = open(xml, encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(0)
+for node in re.finditer(r'<node[^>]*>', data):
+    tag = node.group(0)
+    text = re.search(r'text="([^"]*)"', tag)
+    if not text or text.group(1).strip() != 'Allow':
+        continue
+    box = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+    if box:
+        x1, y1, x2, y2 = map(int, box.groups())
+        print(f"{(x1 + x2) // 2} {(y1 + y2) // 2}")
+        break
+PYEOF
+)
+    if [ -z "$b" ]; then
+      echo "   the notification prompt has no Allow button in the dump"
+      return 1
+    fi
+    adb shell dumpsys package com.ak.grab 2>/dev/null | grep -i "POST_NOTIFICATIONS" > "$OUT/notif-grant-before-$i.txt" 2>/dev/null || true
+    echo "   answering the notification prompt at $b (tap $i)"
+    adb shell input tap $b
+    sleep 3
+    adb shell dumpsys package com.ak.grab 2>/dev/null | grep -i "POST_NOTIFICATIONS" > "$OUT/notif-grant-after-$i.txt" 2>/dev/null || true
+  done
+  dump ui-notif-dialog
+  if grep -q "to send you notifications" "$OUT/ui-notif-dialog.xml" 2>/dev/null; then
+    fail "the notification prompt would not dismiss after three taps, so the walk cannot reach the app's own screens (emulator-out/ui-notif-dialog.xml, notif-grant-*.txt)"
+  fi
+  return 1
+}
+
 echo "== working through onboarding"
 # The three pages, in the design's order, recorded as they go by: both welcome renders draw three
 # dots with permissions holding the middle one, and the approved screen list is intro, permissions,
@@ -370,14 +419,21 @@ for title in "Welcome to AK Grab" "A few things first" "Share it to AK Grab"; do
   fi
 done
 for i in $(seq 1 10); do
+  # the prompt first: while it is up, every other tap lands on it and nothing else moves
+  if answer_notification_dialog; then
+    echo "   the notification prompt was answered"
+    sleep 1
+  fi
+  # CONTINUE before the row's own Allow: the page's button is what advances the flow, and the row's
+  # Allow only opens the prompt the line above has already dealt with
   if tap_text "Get started"; then
     echo "   tapped Get started"
+  elif tap_text "Continue"; then
+    echo "   tapped Continue"
   elif tap_text "Next"; then
     echo "   tapped Next"
   elif tap_text "Allow"; then
     echo "   tapped Allow"
-  elif tap_text "Continue"; then
-    echo "   tapped Continue"
   elif tap_text "Done"; then
     echo "   tapped Done"
   elif tap_text "Finish"; then
@@ -405,6 +461,21 @@ if [ "$PAGES_SEEN" = "Welcome to AK Grab|A few things first|Share it to AK Grab"
   echo "   the three welcome pages ran in the design's order: intro, permissions, share"
 else
   fail "the welcome pages are not the design's three in order; the run saw: $PAGES_SEEN (emulator-out/welcome-pages.txt)"
+fi
+
+echo "== the notification ask does not come back on the next launch"
+# the whole point of the ask: one prompt, and a second launch that says nothing. This is the case the
+# person hit, so it is measured rather than assumed.
+adb shell dumpsys package com.ak.grab 2>/dev/null | grep -i "POST_NOTIFICATIONS" > "$OUT/notif-grant-final.txt" 2>/dev/null || true
+adb shell am force-stop com.ak.grab >/dev/null 2>&1 || true
+sleep 2
+adb shell am start -n com.ak.grab/.MainActivity >/dev/null 2>&1 || true
+sleep 7
+dump ui-second-launch
+if grep -q "to send you notifications" "$OUT/ui-second-launch.xml" 2>/dev/null; then
+  fail "the notification prompt came back on a second launch (emulator-out/ui-second-launch.xml)"
+else
+  echo "   no notification prompt on the second launch"
 fi
 
 echo "== checking the app is on its own screens, not stuck in onboarding"
