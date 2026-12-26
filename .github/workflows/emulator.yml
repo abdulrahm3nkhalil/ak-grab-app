@@ -29,15 +29,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # The runner image moved to ubuntu-26.04, which does not carry the Android SDK: every emulator
-      # job died with "adb: command not found" and reported it as a dozen different test failures. The
-      # SDK is installed explicitly now, and adb is put on PATH for the steps that run outside the
-      # emulator action.
-      - name: Set up the Android SDK
-        uses: android-actions/setup-android@v3
-
+      # The image carries the SDK but not adb on PATH, so every emulator job died with "adb: command not
+      # found" and reported it as a dozen different test failures. Find the SDK that is already on the
+      # machine and put its platform-tools on PATH. android-actions/setup-android is not used: on this
+      # image it fails trying to install the 'tools' package over the preinstalled SDK.
       - name: Put adb on PATH
-        run: echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+        run: |
+          set -euo pipefail
+          for d in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" /usr/local/lib/android/sdk "$HOME/Android/Sdk"; do
+            [ -n "$d" ] || continue
+            if [ -x "$d/platform-tools/adb" ]; then
+              echo "$d/platform-tools" >> "$GITHUB_PATH"
+              echo "adb found in $d/platform-tools"
+              "$d/platform-tools/adb" version
+              exit 0
+            fi
+          done
+          echo "No adb under any SDK root; searching the disk" >&2
+          found="$(dirname "$(find / -maxdepth 6 -type f -name adb -perm -u+x 2>/dev/null | head -1)")"
+          [ -n "$found" ] && [ -x "$found/adb" ] && echo "$found" >> "$GITHUB_PATH" && "$found/adb" version && exit 0
+          echo "::error::adb is not on this runner image at all"
+          exit 1
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -130,15 +142,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # The runner image moved to ubuntu-26.04, which does not carry the Android SDK: every emulator
-      # job died with "adb: command not found" and reported it as a dozen different test failures. The
-      # SDK is installed explicitly now, and adb is put on PATH for the steps that run outside the
-      # emulator action.
-      - name: Set up the Android SDK
-        uses: android-actions/setup-android@v3
-
+      # The image carries the SDK but not adb on PATH, so every emulator job died with "adb: command not
+      # found" and reported it as a dozen different test failures. Find the SDK that is already on the
+      # machine and put its platform-tools on PATH. android-actions/setup-android is not used: on this
+      # image it fails trying to install the 'tools' package over the preinstalled SDK.
       - name: Put adb on PATH
-        run: echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+        run: |
+          set -euo pipefail
+          for d in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" /usr/local/lib/android/sdk "$HOME/Android/Sdk"; do
+            [ -n "$d" ] || continue
+            if [ -x "$d/platform-tools/adb" ]; then
+              echo "$d/platform-tools" >> "$GITHUB_PATH"
+              echo "adb found in $d/platform-tools"
+              "$d/platform-tools/adb" version
+              exit 0
+            fi
+          done
+          echo "No adb under any SDK root; searching the disk" >&2
+          found="$(dirname "$(find / -maxdepth 6 -type f -name adb -perm -u+x 2>/dev/null | head -1)")"
+          [ -n "$found" ] && [ -x "$found/adb" ] && echo "$found" >> "$GITHUB_PATH" && "$found/adb" version && exit 0
+          echo "::error::adb is not on this runner image at all"
+          exit 1
 
       - name: Download the debug APK built once by the apk job
         uses: actions/download-artifact@v4
@@ -226,15 +250,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # The runner image moved to ubuntu-26.04, which does not carry the Android SDK: every emulator
-      # job died with "adb: command not found" and reported it as a dozen different test failures. The
-      # SDK is installed explicitly now, and adb is put on PATH for the steps that run outside the
-      # emulator action.
-      - name: Set up the Android SDK
-        uses: android-actions/setup-android@v3
-
+      # The image carries the SDK but not adb on PATH, so every emulator job died with "adb: command not
+      # found" and reported it as a dozen different test failures. Find the SDK that is already on the
+      # machine and put its platform-tools on PATH. android-actions/setup-android is not used: on this
+      # image it fails trying to install the 'tools' package over the preinstalled SDK.
       - name: Put adb on PATH
-        run: echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+        run: |
+          set -euo pipefail
+          for d in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" /usr/local/lib/android/sdk "$HOME/Android/Sdk"; do
+            [ -n "$d" ] || continue
+            if [ -x "$d/platform-tools/adb" ]; then
+              echo "$d/platform-tools" >> "$GITHUB_PATH"
+              echo "adb found in $d/platform-tools"
+              "$d/platform-tools/adb" version
+              exit 0
+            fi
+          done
+          echo "No adb under any SDK root; searching the disk" >&2
+          found="$(dirname "$(find / -maxdepth 6 -type f -name adb -perm -u+x 2>/dev/null | head -1)")"
+          [ -n "$found" ] && [ -x "$found/adb" ] && echo "$found" >> "$GITHUB_PATH" && "$found/adb" version && exit 0
+          echo "::error::adb is not on this runner image at all"
+          exit 1
 
       - name: Download the debug APK built once by the apk job
         uses: actions/download-artifact@v4
@@ -300,15 +336,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # The runner image moved to ubuntu-26.04, which does not carry the Android SDK: every emulator
-      # job died with "adb: command not found" and reported it as a dozen different test failures. The
-      # SDK is installed explicitly now, and adb is put on PATH for the steps that run outside the
-      # emulator action.
-      - name: Set up the Android SDK
-        uses: android-actions/setup-android@v3
-
+      # The image carries the SDK but not adb on PATH, so every emulator job died with "adb: command not
+      # found" and reported it as a dozen different test failures. Find the SDK that is already on the
+      # machine and put its platform-tools on PATH. android-actions/setup-android is not used: on this
+      # image it fails trying to install the 'tools' package over the preinstalled SDK.
       - name: Put adb on PATH
-        run: echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+        run: |
+          set -euo pipefail
+          for d in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" /usr/local/lib/android/sdk "$HOME/Android/Sdk"; do
+            [ -n "$d" ] || continue
+            if [ -x "$d/platform-tools/adb" ]; then
+              echo "$d/platform-tools" >> "$GITHUB_PATH"
+              echo "adb found in $d/platform-tools"
+              "$d/platform-tools/adb" version
+              exit 0
+            fi
+          done
+          echo "No adb under any SDK root; searching the disk" >&2
+          found="$(dirname "$(find / -maxdepth 6 -type f -name adb -perm -u+x 2>/dev/null | head -1)")"
+          [ -n "$found" ] && [ -x "$found/adb" ] && echo "$found" >> "$GITHUB_PATH" && "$found/adb" version && exit 0
+          echo "::error::adb is not on this runner image at all"
+          exit 1
 
       - name: Download the debug APK built once by the apk job
         uses: actions/download-artifact@v4
@@ -375,15 +423,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # The runner image moved to ubuntu-26.04, which does not carry the Android SDK: every emulator
-      # job died with "adb: command not found" and reported it as a dozen different test failures. The
-      # SDK is installed explicitly now, and adb is put on PATH for the steps that run outside the
-      # emulator action.
-      - name: Set up the Android SDK
-        uses: android-actions/setup-android@v3
-
+      # The image carries the SDK but not adb on PATH, so every emulator job died with "adb: command not
+      # found" and reported it as a dozen different test failures. Find the SDK that is already on the
+      # machine and put its platform-tools on PATH. android-actions/setup-android is not used: on this
+      # image it fails trying to install the 'tools' package over the preinstalled SDK.
       - name: Put adb on PATH
-        run: echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+        run: |
+          set -euo pipefail
+          for d in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" /usr/local/lib/android/sdk "$HOME/Android/Sdk"; do
+            [ -n "$d" ] || continue
+            if [ -x "$d/platform-tools/adb" ]; then
+              echo "$d/platform-tools" >> "$GITHUB_PATH"
+              echo "adb found in $d/platform-tools"
+              "$d/platform-tools/adb" version
+              exit 0
+            fi
+          done
+          echo "No adb under any SDK root; searching the disk" >&2
+          found="$(dirname "$(find / -maxdepth 6 -type f -name adb -perm -u+x 2>/dev/null | head -1)")"
+          [ -n "$found" ] && [ -x "$found/adb" ] && echo "$found" >> "$GITHUB_PATH" && "$found/adb" version && exit 0
+          echo "::error::adb is not on this runner image at all"
+          exit 1
 
       - name: Download the debug APK built once by the apk job
         uses: actions/download-artifact@v4
@@ -445,15 +505,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # The runner image moved to ubuntu-26.04, which does not carry the Android SDK: every emulator
-      # job died with "adb: command not found" and reported it as a dozen different test failures. The
-      # SDK is installed explicitly now, and adb is put on PATH for the steps that run outside the
-      # emulator action.
-      - name: Set up the Android SDK
-        uses: android-actions/setup-android@v3
-
+      # The image carries the SDK but not adb on PATH, so every emulator job died with "adb: command not
+      # found" and reported it as a dozen different test failures. Find the SDK that is already on the
+      # machine and put its platform-tools on PATH. android-actions/setup-android is not used: on this
+      # image it fails trying to install the 'tools' package over the preinstalled SDK.
       - name: Put adb on PATH
-        run: echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+        run: |
+          set -euo pipefail
+          for d in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" /usr/local/lib/android/sdk "$HOME/Android/Sdk"; do
+            [ -n "$d" ] || continue
+            if [ -x "$d/platform-tools/adb" ]; then
+              echo "$d/platform-tools" >> "$GITHUB_PATH"
+              echo "adb found in $d/platform-tools"
+              "$d/platform-tools/adb" version
+              exit 0
+            fi
+          done
+          echo "No adb under any SDK root; searching the disk" >&2
+          found="$(dirname "$(find / -maxdepth 6 -type f -name adb -perm -u+x 2>/dev/null | head -1)")"
+          [ -n "$found" ] && [ -x "$found/adb" ] && echo "$found" >> "$GITHUB_PATH" && "$found/adb" version && exit 0
+          echo "::error::adb is not on this runner image at all"
+          exit 1
 
       - name: Download the debug APK built once by the apk job
         uses: actions/download-artifact@v4
@@ -514,15 +586,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # The runner image moved to ubuntu-26.04, which does not carry the Android SDK: every emulator
-      # job died with "adb: command not found" and reported it as a dozen different test failures. The
-      # SDK is installed explicitly now, and adb is put on PATH for the steps that run outside the
-      # emulator action.
-      - name: Set up the Android SDK
-        uses: android-actions/setup-android@v3
-
+      # The image carries the SDK but not adb on PATH, so every emulator job died with "adb: command not
+      # found" and reported it as a dozen different test failures. Find the SDK that is already on the
+      # machine and put its platform-tools on PATH. android-actions/setup-android is not used: on this
+      # image it fails trying to install the 'tools' package over the preinstalled SDK.
       - name: Put adb on PATH
-        run: echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+        run: |
+          set -euo pipefail
+          for d in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" /usr/local/lib/android/sdk "$HOME/Android/Sdk"; do
+            [ -n "$d" ] || continue
+            if [ -x "$d/platform-tools/adb" ]; then
+              echo "$d/platform-tools" >> "$GITHUB_PATH"
+              echo "adb found in $d/platform-tools"
+              "$d/platform-tools/adb" version
+              exit 0
+            fi
+          done
+          echo "No adb under any SDK root; searching the disk" >&2
+          found="$(dirname "$(find / -maxdepth 6 -type f -name adb -perm -u+x 2>/dev/null | head -1)")"
+          [ -n "$found" ] && [ -x "$found/adb" ] && echo "$found" >> "$GITHUB_PATH" && "$found/adb" version && exit 0
+          echo "::error::adb is not on this runner image at all"
+          exit 1
 
       - name: Download the debug APK built once by the apk job
         uses: actions/download-artifact@v4
@@ -584,15 +668,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # The runner image moved to ubuntu-26.04, which does not carry the Android SDK: every emulator
-      # job died with "adb: command not found" and reported it as a dozen different test failures. The
-      # SDK is installed explicitly now, and adb is put on PATH for the steps that run outside the
-      # emulator action.
-      - name: Set up the Android SDK
-        uses: android-actions/setup-android@v3
-
+      # The image carries the SDK but not adb on PATH, so every emulator job died with "adb: command not
+      # found" and reported it as a dozen different test failures. Find the SDK that is already on the
+      # machine and put its platform-tools on PATH. android-actions/setup-android is not used: on this
+      # image it fails trying to install the 'tools' package over the preinstalled SDK.
       - name: Put adb on PATH
-        run: echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+        run: |
+          set -euo pipefail
+          for d in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" /usr/local/lib/android/sdk "$HOME/Android/Sdk"; do
+            [ -n "$d" ] || continue
+            if [ -x "$d/platform-tools/adb" ]; then
+              echo "$d/platform-tools" >> "$GITHUB_PATH"
+              echo "adb found in $d/platform-tools"
+              "$d/platform-tools/adb" version
+              exit 0
+            fi
+          done
+          echo "No adb under any SDK root; searching the disk" >&2
+          found="$(dirname "$(find / -maxdepth 6 -type f -name adb -perm -u+x 2>/dev/null | head -1)")"
+          [ -n "$found" ] && [ -x "$found/adb" ] && echo "$found" >> "$GITHUB_PATH" && "$found/adb" version && exit 0
+          echo "::error::adb is not on this runner image at all"
+          exit 1
 
       - name: Download the APK to probe
         run: |
