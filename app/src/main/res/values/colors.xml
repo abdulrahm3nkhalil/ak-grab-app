@@ -5,7 +5,11 @@
     <color name="grey">#323232</color>
     <color name="light_grey">#A6A6A6</color>
     <color name="icon_bg">#FFFFFF</color>
-    <color name="icon_fg">#db2e2e</color>
+    <!-- was #db2e2e, upstream's red: the foreground tint for the terminal icon, the FAB and the
+         legacy launcher vectors. The app has one identity and it is yellow. The places where red
+         means something - a failed download, a destructive action - name @color/ak_red directly and
+         are not affected by this line. -->
+    <color name="icon_fg">#FFD23F</color>
 
 
     <color name="blue_md_theme_light_primary">#0058CB</color>

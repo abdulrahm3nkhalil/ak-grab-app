@@ -220,7 +220,6 @@
         <item>@string/ak_accent</item>
         <item>@string/material_you</item>
         <item>@string/blue</item>
-        <item>@string/red</item>
         <item>@string/green</item>
         <item>@string/purple</item>
         <item>@string/yellow</item>
@@ -232,7 +231,6 @@
         <item>ak</item>
         <item>Default</item>
         <item>blue</item>
-        <item>red</item>
         <item>green</item>
         <item>purple</item>
         <item>yellow</item>
