@@ -111,6 +111,10 @@ for i in $(seq 1 20); do
   adb shell input swipe 540 1190 540 920 300 >/dev/null 2>&1 || true
 done
 grep -q 'text="DOWNLOAD"' "$OUT/ui-panel.xml" 2>/dev/null || note "DOWNLOAD still not on the panel after 80s (ui-panel.xml)"
+# captured after the poll, not only before it: the first capture landed 0.1 s after the process
+# started, so it showed the app being born and nothing about what happened to it afterwards
+adb shell pidof "$PKG" > "$OUT/pid-after-poll.txt" 2>&1 || true
+adb logcat -d -t 800 > "$OUT/logcat-after-poll.txt" 2>&1 || true
 tap_text "DOWNLOAD" || fail "could not press DOWNLOAD, so no card was made"
 # Wait for the app's own notification rather than for a fixed number of seconds: the first API 36
 # run photographed the shade 25s after the press and found no card at all, which says nothing about
