@@ -2,7 +2,7 @@
     <shortcut
         android:shortcutId="search"
         android:enabled="true"
-        android:icon="@drawable/ic_search_red"
+        android:icon="@drawable/ic_search"
         android:shortcutShortLabel="@string/search"
         android:shortcutDisabledMessage="@string/search">
         <intent
@@ -19,7 +19,7 @@
     <shortcut
         android:shortcutId="downloads"
         android:enabled="true"
-        android:icon="@drawable/ic_downloads_red"
+        android:icon="@drawable/ic_downloads"
         android:shortcutShortLabel="@string/downloads"
         android:shortcutDisabledMessage="@string/downloads">
         <intent
@@ -35,7 +35,7 @@
     <shortcut
         android:shortcutId="queue"
         android:enabled="true"
-        android:icon="@drawable/baseline_downloading_red"
+        android:icon="@drawable/baseline_downloading_24"
         android:shortcutShortLabel="@string/download_queue"
         android:shortcutDisabledMessage="@string/download_queue">
         <intent
@@ -48,17 +48,4 @@
         </intent>
     </shortcut>
 
-    <shortcut
-        android:shortcutId="terminal"
-        android:enabled="true"
-        android:icon="@drawable/ic_terminal_red"
-        android:shortcutShortLabel="@string/terminal"
-        android:shortcutDisabledMessage="@string/terminal">
-        <intent
-            android:action="android.intent.category.DEFAULT"
-            android:targetPackage="com.ak.grab"
-            android:targetClass="com.ak.grab.ui.more.terminal.TerminalActivity">
-
-        </intent>
-    </shortcut>
 </shortcuts>

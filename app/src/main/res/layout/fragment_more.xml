@@ -18,13 +18,20 @@
             android:orientation="vertical"
             tools:ignore="MissingConstraints">
 
+            <!-- The app's own mark, the same vector the home header draws. This was
+                 @drawable/ic_app_icon, a 200dp upstream vector of a red padlock, and with no text
+                 under it it read as an unlabelled error on the screen a person opens to find their
+                 settings. -->
             <ImageView
                 android:id="@+id/app_icon"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_width="36dp"
+                android:layout_height="25dp"
                 android:layout_gravity="center"
-                android:background="@drawable/ic_app_icon"
-                android:scaleType="center" />
+                android:layout_marginTop="26dp"
+                android:layout_marginBottom="10dp"
+                android:contentDescription="@string/app_name"
+                android:scaleType="fitXY"
+                android:src="@drawable/ak_mark" />
 
             <TextView
                 android:id="@+id/terminal"
