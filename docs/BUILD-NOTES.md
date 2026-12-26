@@ -763,3 +763,21 @@ runtime when the glass is on, and logs the resolved value next to the label ink.
 `scripts/assert_nav_ink.py` reads the bar's strip off the frame and fails when the ink colour is not
 there or the old one still is. Run against the frame that shipped, it reports 0 px of #B9C2DE and 1078
 px of #8791B4. That is the defect in numbers, and it is now part of the smoke run.
+
+## The build is a gate, not a sibling
+
+Three runs died tonight on three small mistakes: a promoted-notification stub, a colour name defined
+twice, and `NetworkCapabilities.transports()`, which does not exist under this project's compile SDK.
+Each one was a two-line fix. Each one cost a whole run, because every emulator job built its own APK:
+when the build was red there was no APK, so all seven emulator jobs failed too, and the frames and
+timings that run existed for were lost with them.
+
+The build is now a job of its own, and every emulator job needs it. If it is red they do not start at
+all: one red tick and three minutes, instead of seven red jobs and twenty. If it is green they all
+install the same binary from one artifact, which also stops seven identical Gradle builds running at
+once on the same runner image.
+
+The other half is not mechanised, because it cannot be here: there is no Android SDK, Gradle or Kotlin
+compiler on the machine this code is written on, so a framework API name is only checked when CI
+compiles it. Every framework call in a diff is now checked against the platform reference before the
+push, not recalled. That is slower per commit and cheaper than a night.

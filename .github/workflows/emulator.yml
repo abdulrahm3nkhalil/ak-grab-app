@@ -15,9 +15,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  smoke:
+  apk:
+    # One compile, before anything boots.
+    #
+    # A framework call that does not exist used to take the whole run down with it: seven emulator
+    # jobs, twenty minutes each and every frame lost, because each job built its own APK and a red
+    # build simply meant seven red jobs. Now the build is a gate - if it is red the emulator jobs do
+    # not start at all, and if it is green they all install the same binary. A wrong API name costs
+    # three minutes and one red tick instead of a night.
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 20
 
     steps:
       - uses: actions/checkout@v4
@@ -41,21 +48,41 @@ jobs:
         run: |
           chmod +x ./gradlew
           ./gradlew --no-daemon assembleGithubDebug
-          # The emulator and this build share one 7 GB runner. Free the build's memory before
-          # booting, and record what is left, so a host-side kill is visible instead of a mystery.
           ./gradlew --stop || true
           free -m
+
+      - name: Upload the APK for the emulator jobs
+        uses: actions/upload-artifact@v4
+        with:
+          name: ak-debug-apk
+          path: app/build/outputs/apk/github/debug/**/*.apk
+          if-no-files-found: error
+          retention-days: 2
+
+  smoke:
+    runs-on: ubuntu-latest
+    needs: apk
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the debug APK built once by the apk job
+        uses: actions/download-artifact@v4
+        with:
+          name: ak-debug-apk
+          path: apk
 
       - name: Locate APK
         id: apk
         run: |
           # the emulator is x86_64, so install the matching split, not whichever sorts first
-          APK=$(find app/build/outputs/apk -name "*x86_64*.apk" -path "*github*" | head -1)
+          APK=$(ls apk/*x86_64*.apk 2>/dev/null | head -1)
           if [ -z "$APK" ]; then
-            APK=$(find app/build/outputs/apk -name "*universal*.apk" -path "*github*" | head -1)
+            APK=$(ls apk/*universal*.apk 2>/dev/null | head -1)
           fi
           if [ -z "$APK" ]; then
-            APK=$(find app/build/outputs/apk -name "*.apk" -path "*github*" | head -1)
+            APK=$(ls apk/*.apk 2>/dev/null | head -1)
           fi
           echo "apk=$APK"
           test -n "$APK"
@@ -118,34 +145,29 @@ jobs:
     # allowed to fail without blocking the baseline, which stays the source of truth for every other
     # screen.
     runs-on: ubuntu-latest
+    needs: apk
     timeout-minutes: 60
     continue-on-error: true
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - name: Download the debug APK built once by the apk job
+        uses: actions/download-artifact@v4
         with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Prepare local.properties
-        run: touch local.properties
-
-      - name: Build debug APK for the emulator
-        run: |
-          chmod +x ./gradlew
-          ./gradlew --no-daemon assembleGithubDebug
-          ./gradlew --stop || true
-          free -m
+          name: ak-debug-apk
+          path: apk
 
       - name: Locate APK
         id: apk
         run: |
-          APK=$(find app/build/outputs/apk -name "*x86_64*.apk" -path "*github*" | head -1)
+          # the emulator is x86_64, so install the matching split, not whichever sorts first
+          APK=$(ls apk/*x86_64*.apk 2>/dev/null | head -1)
           if [ -z "$APK" ]; then
-            APK=$(find app/build/outputs/apk -name "*.apk" -path "*github*" | head -1)
+            APK=$(ls apk/*universal*.apk 2>/dev/null | head -1)
+          fi
+          if [ -z "$APK" ]; then
+            APK=$(ls apk/*.apk 2>/dev/null | head -1)
           fi
           echo "apk=$APK"
           test -n "$APK"
@@ -187,35 +209,32 @@ jobs:
     # assert: the typed mark, the underline travelling, a progress bar stepping, and the empty
     # library's loop. It installs fresh because the intro only exists on a first launch.
     runs-on: ubuntu-latest
+    needs: apk
     timeout-minutes: 40
     continue-on-error: true
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - name: Download the debug APK built once by the apk job
+        uses: actions/download-artifact@v4
         with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Prepare local.properties
-        run: touch local.properties
-
-      - name: Build debug APK for the emulator
-        run: |
-          chmod +x ./gradlew
-          ./gradlew --no-daemon assembleGithubDebug
-          ./gradlew --stop || true
-          free -m
+          name: ak-debug-apk
+          path: apk
 
       - name: Locate APK
         id: apk
         run: |
-          APK=$(find app/build/outputs/apk -name "*x86_64*.apk" -path "*github*" | head -1)
+          # the emulator is x86_64, so install the matching split, not whichever sorts first
+          APK=$(ls apk/*x86_64*.apk 2>/dev/null | head -1)
           if [ -z "$APK" ]; then
-            APK=$(find app/build/outputs/apk -name "*.apk" -path "*github*" | head -1)
+            APK=$(ls apk/*universal*.apk 2>/dev/null | head -1)
           fi
+          if [ -z "$APK" ]; then
+            APK=$(ls apk/*.apk 2>/dev/null | head -1)
+          fi
+          echo "apk=$APK"
+          test -n "$APK"
           echo "path=$APK" >> "$GITHUB_OUTPUT"
           test -n "$APK"
 
@@ -256,38 +275,28 @@ jobs:
 
   permissions:
     runs-on: ubuntu-latest
+    needs: apk
     timeout-minutes: 25
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - name: Download the debug APK built once by the apk job
+        uses: actions/download-artifact@v4
         with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Prepare local.properties
-        run: touch local.properties
-
-      - name: Build debug APK for the emulator
-        run: |
-          chmod +x ./gradlew
-          ./gradlew --no-daemon assembleGithubDebug
-          # The emulator and this build share one 7 GB runner. Free the build's memory before
-          # booting, and record what is left, so a host-side kill is visible instead of a mystery.
-          ./gradlew --stop || true
-          free -m
+          name: ak-debug-apk
+          path: apk
 
       - name: Locate APK
         id: apk
         run: |
-          APK=$(find app/build/outputs/apk -name "*x86_64*.apk" -path "*github*" | head -1)
+          # the emulator is x86_64, so install the matching split, not whichever sorts first
+          APK=$(ls apk/*x86_64*.apk 2>/dev/null | head -1)
           if [ -z "$APK" ]; then
-            APK=$(find app/build/outputs/apk -name "*universal*.apk" -path "*github*" | head -1)
+            APK=$(ls apk/*universal*.apk 2>/dev/null | head -1)
           fi
           if [ -z "$APK" ]; then
-            APK=$(find app/build/outputs/apk -name "*.apk" -path "*github*" | head -1)
+            APK=$(ls apk/*.apk 2>/dev/null | head -1)
           fi
           echo "apk=$APK"
           test -n "$APK"
@@ -326,33 +335,28 @@ jobs:
   # whether the emulator dying at the panel is the machine or our code, with evidence either way.
   options:
     runs-on: ubuntu-latest
+    needs: apk
     timeout-minutes: 25
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - name: Download the debug APK built once by the apk job
+        uses: actions/download-artifact@v4
         with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Prepare local.properties
-        run: touch local.properties
-
-      - name: Build debug APK for the emulator
-        run: |
-          chmod +x ./gradlew
-          ./gradlew --no-daemon assembleGithubDebug
-          ./gradlew --stop || true
-          free -m
+          name: ak-debug-apk
+          path: apk
 
       - name: Locate APK
         id: apk
         run: |
-          APK=$(find app/build/outputs/apk -name "*x86_64*.apk" -path "*github*" | head -1)
+          # the emulator is x86_64, so install the matching split, not whichever sorts first
+          APK=$(ls apk/*x86_64*.apk 2>/dev/null | head -1)
           if [ -z "$APK" ]; then
-            APK=$(find app/build/outputs/apk -name "*.apk" -path "*github*" | head -1)
+            APK=$(ls apk/*universal*.apk 2>/dev/null | head -1)
+          fi
+          if [ -z "$APK" ]; then
+            APK=$(ls apk/*.apk 2>/dev/null | head -1)
           fi
           echo "apk=$APK"
           test -n "$APK"
@@ -390,33 +394,28 @@ jobs:
     # The motion pass, proven on the device rather than by reading the code: animations ON, the app
     # recorded, and each moving run measured in frames at the recording's own rate.
     runs-on: ubuntu-latest
+    needs: apk
     timeout-minutes: 25
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - name: Download the debug APK built once by the apk job
+        uses: actions/download-artifact@v4
         with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Prepare local.properties
-        run: touch local.properties
-
-      - name: Build debug APK for the emulator
-        run: |
-          chmod +x ./gradlew
-          ./gradlew --no-daemon assembleGithubDebug
-          ./gradlew --stop || true
-          free -m
+          name: ak-debug-apk
+          path: apk
 
       - name: Locate APK
         id: apk
         run: |
-          APK=$(find app/build/outputs/apk -name "*x86_64*.apk" -path "*github*" | head -1)
+          # the emulator is x86_64, so install the matching split, not whichever sorts first
+          APK=$(ls apk/*x86_64*.apk 2>/dev/null | head -1)
           if [ -z "$APK" ]; then
-            APK=$(find app/build/outputs/apk -name "*.apk" -path "*github*" | head -1)
+            APK=$(ls apk/*universal*.apk 2>/dev/null | head -1)
+          fi
+          if [ -z "$APK" ]; then
+            APK=$(ls apk/*.apk 2>/dev/null | head -1)
           fi
           echo "apk=$APK"
           test -n "$APK"
@@ -455,6 +454,7 @@ jobs:
     # emulator and no build, and it is the only test that says whether a failure is ours or the
     # machine's. Four runs were spent guessing at an environment this would have cleared in one.
     runs-on: ubuntu-latest
+    needs: apk
     timeout-minutes: 25
 
     steps:
