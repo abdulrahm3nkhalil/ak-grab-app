@@ -135,6 +135,11 @@ class ShareActivity : BaseActivity() {
     }
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // this activity is singleInstance, so every share after the first arrives here and not in
+        // onCreate. The debug-only harness switches were read in onCreate only, which is why a run
+        // that reused the panel saw a real disk instead of the 10MB it had asked the app to pretend:
+        // AKSPACE freeMb=4045 action=allowed.
+        com.ak.grab.util.AkHooks.apply(this, intent)
         handleIntents(intent)
     }
 

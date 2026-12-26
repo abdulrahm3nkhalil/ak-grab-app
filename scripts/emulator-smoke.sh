@@ -147,6 +147,17 @@ ZP3Q
   done
   echo "   pressing DOWNLOAD at $dx $dy (button height ${dh}px)"
   adb shell input tap $dx $dy >/dev/null 2>&1
+  # the emulator's network reports itself metered, so a download started on it can be held behind the
+  # "You are on mobile data" dialog. The press then starts nothing, and a case that greps for a sound
+  # or for a file reports the app as broken. Answer it the way a person would.
+  sleep 2
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb shell cat /sdcard/ui.xml > "$OUT/ui-metered-$PRESS_COUNT.xml" 2>/dev/null || true
+  if grep -q "You are on mobile data" "$OUT/ui-metered-$PRESS_COUNT.xml" 2>/dev/null; then
+    echo "   the mobile data warning appeared, answering Download anyway"
+    tap_text "Download anyway" >/dev/null 2>&1 || true
+    sleep 2
+  fi
   # what the press did, recorded rather than assumed: a panel still showing DOWNLOAD two seconds
   # later is a press that started nothing, which is the state the HLS case used to report as a
   # download that never landed
