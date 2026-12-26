@@ -15,6 +15,15 @@ mkdir -p "$OUT"
 
 adb() { command timeout 60 adb "$@"; }
 note() { echo "$*"; }
+
+# The emulator boots at 320x640, which is nobody's phone and nobody's promo frame: run 51978742359
+# produced four correct screens at 320x640. The size and density are set before anything is installed,
+# so the app lays itself out once at the size the other captures use, and the text scale is pinned so
+# two frames of the same screen are the same frame.
+adb shell wm size 1080x2340 >/dev/null 2>&1 || true
+adb shell wm density 420 >/dev/null 2>&1 || true
+adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
+note "== screen $(adb shell wm size | tr -d '\r' | tail -1), density $(adb shell wm density | tr -d '\r' | tail -1)"
 shot() { adb exec-out screencap -p > "$OUT/$1.png" 2>/dev/null && note "captured $1"; }
 
 # tap the first node whose text or content-desc matches the pattern, case-insensitively
