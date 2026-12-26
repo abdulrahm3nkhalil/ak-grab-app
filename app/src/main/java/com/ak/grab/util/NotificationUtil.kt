@@ -437,6 +437,8 @@ class NotificationUtil(var context: Context) {
 
         // finished: the ring is complete, and the text says where the file actually went, read
         // from the same destination the publish step used
+        // one sound per finished download, and this is the one place every finished download passes
+        AkSound.stamp(context)
         val destinationType = when (downloadType) {
             DownloadType.audio -> "audio"
             DownloadType.video -> "video"

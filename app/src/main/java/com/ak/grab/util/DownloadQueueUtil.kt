@@ -206,6 +206,9 @@ class DownloadQueueUtil(private val context: Context) {
             resultMessage = repository.startDownloadWorker(queued, context).getOrElse { "" }
         }
 
+        // the press has a sound, once the download is actually queued rather than when the button is
+        // touched: a tap that the duplicate check refuses should not click as if it worked
+        if (queued.isNotEmpty()) AkSound.key(context)
         return Result(queued = queued, duplicates = existingItemIDs, message = resultMessage)
     }
 }
