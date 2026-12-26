@@ -79,10 +79,13 @@
 
     </com.google.android.material.search.SearchView>
 
+    <!-- match_parent, not wrap_content: the credit is anchored to this layout's bottom, and with
+         wrap_content the bottom was the end of the content - which on an empty home is the queue
+         block, so the credit was pushed off the screen instead of sitting at the bottom of it. -->
     <RelativeLayout
         app:layout_behavior="@string/appbar_scrolling_view_behavior"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="match_parent">
 
         <LinearLayout
             android:id="@+id/home_card"
