@@ -11,3 +11,6 @@
 *.png
 app/src/main/jniLibs
 .kotlin
+
+# never in git: the release key lives outside the repo and is handed to CI by a secret
+/signing/

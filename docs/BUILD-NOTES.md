@@ -1012,3 +1012,21 @@ id on the press and on the finish is the strongest evidence a machine can give t
 The size and quality preview is implemented (the panel reads yt-dlp's `filesize`/`filesize_approx` and shows
 `?` when neither is there), but the smoke run's test links report neither, so the frame shows `?` on every
 format. That is not proof, and it is not a defect in the panel: it needs a link that carries sizes.
+
+
+## The APK he installs is signed with a key that stays, and the key is not in the repo
+
+Both repositories are **public** (`ak-grab-app` and `ak-grab`, checked with the API, not assumed), and the
+release is meant to be public because the app is GPL. A signing key in that history would be a key anyone
+can read, for ever, so it is not in git and never was: it lives outside the tree, `.gitignore` carries
+`/signing/`, and the build reads it from a repository secret.
+
+The workflow writes `signing/ak-release.jks` and `keystore.properties` from four secrets
+(`AK_KEYSTORE_B64`, `AK_KEYSTORE_PASSWORD`, `AK_KEY_ALIAS`, `AK_KEY_PASSWORD`), builds, prints the
+certificate that actually signed the APK with `apksigner verify --print-certs`, and deletes both files in
+an `always()` step. With no secret the build still runs and signs with the runner's own debug key - an APK
+that installs but cannot update over the last one - and the certificate step says so in the log, so a run
+can never quietly ship the fallback.
+
+The vault cannot help the build: it belongs to this agent, and a GitHub runner has no way to read it. The
+four values have to reach the repository once, and that is a paste in the GitHub UI.

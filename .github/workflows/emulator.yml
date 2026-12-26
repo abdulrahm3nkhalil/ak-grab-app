@@ -44,6 +44,24 @@ jobs:
       - name: Prepare local.properties
         run: touch local.properties
 
+      # The key never lives in the repo. It arrives from a repository secret, is written to the two
+      # files the build reads, and is deleted again in the step after the build. If the secret is not
+      # set the build still runs and signs with the runner's own debug key - an APK that installs but
+      # cannot update over the last one, which is why the certificate is printed either way.
+      - name: Write the release key, if this repository has one
+        if: ${{ secrets.AK_KEYSTORE_B64 != '' }}
+        run: |
+          mkdir -p signing
+          printf '%s' "${{ secrets.AK_KEYSTORE_B64 }}" | base64 -d > signing/ak-release.jks
+          {
+            echo "signingConfig.storeFile=../signing/ak-release.jks"
+            echo "signingConfig.storePassword=${{ secrets.AK_KEYSTORE_PASSWORD }}"
+            echo "signingConfig.keyAlias=${{ secrets.AK_KEY_ALIAS }}"
+            echo "signingConfig.keyPassword=${{ secrets.AK_KEY_PASSWORD }}"
+          } > keystore.properties
+          chmod 600 keystore.properties signing/ak-release.jks
+          echo "the release key is in place"
+
       - name: Build debug APK for the emulator
         run: |
           chmod +x ./gradlew
@@ -51,11 +69,28 @@ jobs:
           ./gradlew --stop || true
           free -m
 
+      - name: Which key signed it
+        run: |
+          APK=$(ls app/build/outputs/apk/github/debug/*x86_64*.apk 2>/dev/null | head -1)
+          [ -n "$APK" ] || APK=$(ls app/build/outputs/apk/github/debug/*.apk | head -1)
+          echo "apk: $APK"
+          BT=$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)
+          "$ANDROID_HOME/build-tools/$BT/apksigner" verify --print-certs "$APK" | tee apk-cert.txt
+          grep -qi "CN=AK Grab" apk-cert.txt \
+            && echo "   signed with the AK Grab release key" \
+            || echo "   signed with the runner's debug key: no AK_KEYSTORE_B64 secret in this repository"
+
+      - name: Forget the key
+        if: always()
+        run: rm -f keystore.properties signing/ak-release.jks
+
       - name: Upload the APK for the emulator jobs
         uses: actions/upload-artifact@v4
         with:
           name: ak-debug-apk
-          path: app/build/outputs/apk/github/debug/**/*.apk
+          path: |
+            app/build/outputs/apk/github/debug/**/*.apk
+            apk-cert.txt
           if-no-files-found: error
           retention-days: 2
 
