@@ -979,3 +979,18 @@ them reported as its own failure, which is the pattern that has wasted the most 
 leaves the network alone now and fails outright when the ping does not come back, the duplicate case
 downloads its own link first instead of relying on an earlier section, and both card cases wait for a real
 percentage before the shutter instead of photographing the preparing state.
+
+## The info json the app chose and the engine could not find
+
+One smoke run failed its queue section with yt-dlp's own traceback:
+
+    FileNotFoundError: [Errno 2] No such file or directory:
+    .../ytdlnis_cache/infojsons/d7e9a2c11798285945405video.info.json
+
+The app had just written that file for a request and then passed its path to the engine with
+`--load-info-json`. A request that writes an info json and comes back with no formats deletes its own file,
+so a second request that had picked the same file in its walk could be handed a path that no longer exists.
+The load now requires `exists()` as well as the age check, and falls back to writing a fresh info json.
+
+The network probe in the harness is `dumpsys connectivity` looking for VALIDATED, not a ping: this image
+answers 8.8.8.8 with 100% packet loss while every download in the same run succeeds.

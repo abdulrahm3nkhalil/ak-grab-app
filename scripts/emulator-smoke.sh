@@ -259,18 +259,18 @@ assert_card() {
 # and every download in that run failed. The data warning is dealt with where it matters - the
 # duplicate case now downloads its own link first, so it does not depend on an earlier one having
 # completed - and a system notification over the card is noted by the card case, not hidden.
+# A validated network, not a ping: this image answers 8.8.8.8 with 100% packet loss while every
+# download in the same run succeeds, so ICMP is not a network test here. It is recorded and noted,
+# and the downloads themselves are the proof.
 adb shell svc wifi enable >/dev/null 2>&1 || true
 NET_UP=0
-for i in $(seq 1 45); do
-  if adb shell "ping -c 1 -W 2 8.8.8.8" > "$OUT/net-check.txt" 2>&1 && grep -q "1 packets received\|1 received" "$OUT/net-check.txt"; then
-    NET_UP=1; break
-  fi
+for i in $(seq 1 30); do
+  adb shell "dumpsys connectivity" > "$OUT/net-check.txt" 2>&1 || true
+  if grep -qiE "VALIDATED" "$OUT/net-check.txt"; then NET_UP=1; break; fi
   sleep 2
 done
-echo "   the network answers a ping (after ${i} checks: $NET_UP)"
-if [ "$NET_UP" != "1" ]; then
-  fail "the emulator had no network before the first download (emulator-out/net-check.txt)"
-fi
+echo "   a validated network before the first download: $NET_UP (after $i checks)"
+[ "$NET_UP" = "1" ] || note "no validated network was reported at the start; the downloads are the test"
 
 echo "== auto cleanup: a stale staged file does not survive the launch"
 # A publish that refuses a file leaves the staged copy behind, and until this pass nothing ever

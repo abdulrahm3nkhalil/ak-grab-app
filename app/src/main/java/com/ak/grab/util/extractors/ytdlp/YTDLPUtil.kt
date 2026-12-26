@@ -541,7 +541,14 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
         if (canUseWriteInfoJson) {
             val infoJsonFile = getInfoJsonFile(url)
             //ignore info file if its older than 5 hours. puny measure to prevent expired formats in some cases
-            if (infoJsonFile != null && System.currentTimeMillis() - infoJsonFile.lastModified() <= (1000 * 60 * 60 * 5)) {
+            // exists() is not a formality: a file this walk found can be deleted between the walk
+            // and the engine reading it, because a request that wrote an info json and came back
+            // with no formats deletes its own file. The engine then dies on a path the app chose,
+            // with yt-dlp's FileNotFoundError in the log and no formats for the download - which is
+            // how one download in a smoke run failed while its own info json had been there.
+            if (infoJsonFile != null && infoJsonFile.exists() &&
+                System.currentTimeMillis() - infoJsonFile.lastModified() <= (1000 * 60 * 60 * 5)
+            ) {
                 // The download failed on 693fcd5 with yt-dlp reporting this exact file missing, so
                 // what the app believed it had is logged at the moment it decides to load it.
                 Log.d("AKINFO", "load url=$url path=${infoJsonFile.absolutePath} exists=${infoJsonFile.exists()} " +

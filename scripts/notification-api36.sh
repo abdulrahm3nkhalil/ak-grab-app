@@ -136,7 +136,9 @@ sleep 3
 echo "== the card, in the frame"
 # Wait for a real percentage before the shutter. The first two runs photographed the preparing state,
 # where the title is still the URL and the tracker has no number in it, and called it the card.
-for i in $(seq 1 24); do
+# The API 36 emulator spends about two minutes fetching formats before the first percentage, and the
+# download itself is another ninety seconds: 120s of waiting photographed the preparing card twice.
+for i in $(seq 1 60); do
   if adb shell dumpsys notification --noredact 2>/dev/null | grep -qE "shortCriticalText|text=\"?[0-9]{1,3}%|progress=[1-9]"; then
     echo "   a percentage is in the notification after $((i * 5))s"
     break
@@ -188,7 +190,7 @@ if tap_text "DOWNLOAD"; then
     adb shell dumpsys notification --noredact 2>/dev/null | grep -q "$PKG" && { NOPROMO=1; break; }
   done
   if [ "$NOPROMO" = "1" ]; then
-    for i in $(seq 1 24); do
+    for i in $(seq 1 60); do
       if adb shell dumpsys notification --noredact 2>/dev/null | grep -qE "shortCriticalText|text=\"?[0-9]{1,3}%|progress=[1-9]"; then break; fi
       sleep 5
     done
