@@ -819,3 +819,16 @@ it looked at. All three are assertions about the harness, not the app, and are f
 
 Where the Python and ffmpeg binaries come from at release time is still the third-party package download
 (`deniscerri/ytdlnis-packages`), which is the user's decision and is not changed here.
+
+## A row the queue is holding at launch is started, not only an Active one
+
+The resume case kills the app four seconds into a download and checks that the next launch picks it up.
+Run 51903021516 answered `AKRESUME: stale=0 requeued=0 started=false` and no file ever landed: the kill
+had left the row at Queued rather than Active (the worker never reached it, or WorkManager cancelled it on
+the way out), and the recovery only looked at Active rows. A Queued row nobody starts is the same corpse:
+the worker runs when a person presses something, so it sits in the queue forever.
+
+`AkResume` now reads every row the queue is holding in Active, Queued or QueuedPaused, sets them Queued
+and starts the worker, and logs `stale=<active> queued=<n> requeued=<n> started=<bool>`. A Scheduled row
+is left alone: the person asked for it to run later, and starting it at launch would run a download at the
+wrong time.

@@ -270,6 +270,7 @@ adb shell "echo stale > '$STAGE/stale-sweep-test.bin'" >/dev/null 2>&1 || true
 adb shell "touch -t 202001010000 '$STAGE/stale-sweep-test.bin'" >/dev/null 2>&1 || true
 adb shell "touch -d 2020-01-01 '$STAGE/stale-sweep-test.bin'" >/dev/null 2>&1 || true
 adb shell "ls -l '$STAGE'" > "$OUT/cleanup-before.txt" 2>&1 || true
+adb shell "run-as $PKG ls -l '$STAGE'" > "$OUT/cleanup-runas-before.txt" 2>&1 || true
 
 echo "== launching the app"
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 \
@@ -279,6 +280,7 @@ PID=$(adb shell pidof "$PKG" | tr -d '\r')
 [ -n "$PID" ] || fail "app is not running after launch (crashed or exited)"
 shot 01-launch
 adb shell "ls -l '$STAGE'" > "$OUT/cleanup-after.txt" 2>&1 || true
+adb shell "run-as $PKG ls -l '$STAGE'" > "$OUT/cleanup-runas-after.txt" 2>&1 || true
 adb logcat -d -s AKCLEAN > "$OUT/akclean.log" 2>/dev/null || true
 if ! grep -q "2020-01-01" "$OUT/cleanup-before.txt" 2>/dev/null; then
   note "the staged file could not be dated 2020, so the sweep's age rule was not tested (emulator-out/cleanup-before.txt)"
@@ -1260,7 +1262,7 @@ if open_panel_for "$QUEUE_URL" "big_buck_bunny" "resume" && press_download; then
   done
   if [ "$RESUMED_BY_ITSELF" = "1" ] && ! grep -qE "AKRESUME *: stale=[1-9]" "$OUT/akresume.log" 2>/dev/null; then
     note "the killed download finished without resume: WorkManager restarted the worker itself (poll $i)"
-  elif grep -qE "AKRESUME *: stale=[1-9]" "$OUT/akresume.log" 2>/dev/null; then
+  elif grep -qE "AKRESUME *: (stale=[1-9]|.*started=true)" "$OUT/akresume.log" 2>/dev/null; then
     echo "   $(grep -E 'AKRESUME *: stale=' "$OUT/akresume.log" | tail -1 | sed 's/.*AKRESUME *: //')"
     RESUMED=0
     for i in $(seq 1 30); do
@@ -1276,7 +1278,7 @@ if open_panel_for "$QUEUE_URL" "big_buck_bunny" "resume" && press_download; then
       fail "the killed download was requeued but never finished (emulator-out/akresume.log)"
     fi
   else
-    fail "a killed download left no AKRESUME stale= line, so nothing picked it up (emulator-out/akresume.log)"
+    fail "a killed download left no AKRESUME line that requeued or started anything (emulator-out/akresume.log)"
   fi
 else
   note "could not start a download for the resume case"

@@ -55,14 +55,28 @@ object AkResume {
             return
         }
 
-        val stale = runCatching { dao.getActiveDownloadsList() }.getOrElse {
+        // Everything the queue was holding when the process died, not only the Active rows: a kill
+        // can also leave the row at Queued (the worker never got to it, or WorkManager cancelled it
+        // on the way out), and a Queued row nobody starts is the same corpse the Active one was - it
+        // sits in the queue forever because the worker only runs when a person presses something.
+        // The smoke run showed exactly that: after a force-stop the line was
+        // `stale=0 requeued=0 started=false` and no file ever landed.
+        val rows = runCatching { dao.getActiveAndQueuedDownloadsList() }.getOrElse {
             Log.i(TAG, "stale=? could not read the queue: ${it.message}")
             return
         }
+        // A Scheduled row is not interrupted work: the person asked for it to run later, and starting
+        // it at launch would run a download at the wrong time.
+        val stale = rows.filter {
+            it.status == DownloadRepository.Status.Active.toString() ||
+                it.status == DownloadRepository.Status.Queued.toString() ||
+                it.status == DownloadRepository.Status.QueuedPaused.toString()
+        }
         if (stale.isEmpty()) {
-            Log.i(TAG, "stale=0 requeued=0 started=false")
+            Log.i(TAG, "stale=0 queued=0 requeued=0 started=false")
             return
         }
+        val active = stale.count { it.status == DownloadRepository.Status.Active.toString() }
 
         val queued = stale.map { it.copy(status = DownloadRepository.Status.Queued.toString()) }
         runCatching { dao.setStatusMultiple(stale.map { it.id }, DownloadRepository.Status.Queued.toString()) }
@@ -70,7 +84,7 @@ object AkResume {
         val started = runCatching { repository.startDownloadWorker(queued, context) }
         Log.i(
             TAG,
-            "stale=${stale.size} requeued=${queued.size} started=${started.isSuccess} " +
+            "stale=$active queued=${stale.size - active} requeued=${queued.size} started=${started.isSuccess} " +
                 "error=${started.exceptionOrNull()?.message ?: "none"}"
         )
     }
