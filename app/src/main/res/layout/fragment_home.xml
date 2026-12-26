@@ -141,40 +141,7 @@
                 android:textSize="16sp"
                 app:cornerRadius="14dp" />
 
-            <!-- The credit, on the home screen itself and tappable. Where it goes is one constant in
-                 HomeFragment; until he says what his page is, the line is drawn and a tap does
-                 nothing, rather than opening a page we invented. -->
-            <LinearLayout
-                android:id="@+id/home_credit"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginTop="12dp"
-                android:background="?android:attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="6dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/ak_pixel"
-                    android:letterSpacing="0.12"
-                    android:text="@string/home_credit_by"
-                    android:textColor="@color/ak_dim"
-                    android:textSize="9sp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="7dp"
-                    android:text="@string/home_credit_name"
-                    android:textColor="@color/ak_ink"
-                    android:textSize="12sp" />
-            </LinearLayout>
 
         </LinearLayout>
 
@@ -255,6 +222,72 @@
             </LinearLayout>
 
         </com.facebook.shimmer.ShimmerFrameLayout>
+
+        <!-- The space under the card when there is nothing to show: no queue, no results. Quiet, in
+             our own palette, and gone the moment either appears. -->
+        <LinearLayout
+            android:id="@+id/home_empty"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_below="@id/home_queue_block"
+            android:layout_centerHorizontal="true"
+            android:layout_marginTop="56dp"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <ImageView
+                android:layout_width="72dp"
+                android:layout_height="52dp"
+                android:alpha="0.9"
+                android:contentDescription="@null"
+                android:scaleType="fitXY"
+                android:src="@drawable/ak_mark" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:fontFamily="@font/ak_pixel"
+                android:letterSpacing="0.14"
+                android:text="@string/home_empty_line"
+                android:textColor="@color/ak_dim"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <!-- The credit sits at the very bottom of the screen, out of the content's way. -->
+        <LinearLayout
+            android:id="@+id/home_credit"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_alignParentBottom="true"
+            android:layout_centerHorizontal="true"
+            android:layout_marginBottom="6dp"
+            android:background="?android:attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="6dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/ak_pixel"
+                android:letterSpacing="0.12"
+                android:text="@string/home_credit_by"
+                android:textColor="@color/ak_dim"
+                android:textSize="9sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="7dp"
+                android:text="@string/home_credit_name"
+                android:textColor="@color/ak_ink"
+                android:textSize="12sp" />
+        </LinearLayout>
 
     </RelativeLayout>
 

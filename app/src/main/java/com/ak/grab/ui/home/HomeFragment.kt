@@ -212,6 +212,8 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                 downloadViewModel.activeDownloads.collect { items ->
                     renderQueue(queueRows, items)
                     queueBlock?.visibility = if (items.isEmpty()) View.GONE else View.VISIBLE
+                    queueVisible = items.isNotEmpty()
+                    updateHomeEmpty()
                 }
             }
         }
@@ -283,6 +285,16 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                 this,
                 requireActivity()
             )
+
+        // The empty state fills the space under the card when there is nothing to show, and hides
+        // the moment a queue row or a result appears. It follows the results adapter, so a paste that
+        // brings results takes it away without the screen having to be told twice.
+        homeAdapter.registerAdapterDataObserver(object : androidx.recyclerview.widget.RecyclerView.AdapterDataObserver() {
+            override fun onChanged() = updateHomeEmpty()
+            override fun onItemRangeInserted(positionStart: Int, itemCount: Int) = updateHomeEmpty()
+            override fun onItemRangeRemoved(positionStart: Int, itemCount: Int) = updateHomeEmpty()
+        })
+        updateHomeEmpty()
         recyclerView = view.findViewById(R.id.recyclerViewHome)
         recyclerView?.layoutManager = GridLayoutManager(context, resources.getInteger(R.integer.grid_size))
         recyclerView?.adapter = homeAdapter
@@ -1425,6 +1437,17 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         }.getOrNull()
     }
 
+
+    /** Whether the queue block is on screen; the empty state has to know. */
+    private var queueVisible = false
+
+    private fun updateHomeEmpty() {
+        val root = view ?: return
+        val empty = root.findViewById<android.view.View>(R.id.home_empty) ?: return
+        val results = root.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.recyclerViewHome)
+        val hasResults = (results?.adapter?.itemCount ?: 0) > 0
+        empty.visibility = if (!queueVisible && !hasResults) View.VISIBLE else View.GONE
+    }
 
     companion object {
         private const val TAG = "HomeFragment"

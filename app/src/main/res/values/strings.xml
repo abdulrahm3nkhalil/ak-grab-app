@@ -661,6 +661,7 @@
     <string name="home_link_hint" translatable="false">https://</string>
     <string name="home_credit_by" translatable="false">MADE BY</string>
     <string name="home_credit_name" translatable="false">عبد الرحمن خليل</string>
+    <string name="home_empty_line" translatable="false">PASTE A LINK TO START</string>
     <string name="home_card_hint">Search or paste a link</string>
     <string name="home_download">DOWNLOAD</string>
     <!-- The middle tab, as the render labels it. -->

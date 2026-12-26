@@ -23,7 +23,7 @@ object AkCredit {
      * reading its canonical URL and og:title ("Abdulrahman Khalil") on 26 December 2026. The About
      * row keeps its own string; both point at one page.
      */
-    const val URL: String? = "https://www.facebook.com/share/1EM4JFXMtp/"
+    val URL: String = "https://www.facebook.com/share/1EM4JFXMtp/"
 
     fun open(activity: Activity) {
         val url = URL ?: return

@@ -73,7 +73,7 @@ class App : Application() {
                 AkCleanup.sweep(this@App)
                 // load the four sounds now, so the first press of a session is not the one that
                 // arrives before the pool is ready
-                AkSound.warm(this@App)
+                com.ak.grab.util.AkSound.warm(this@App)
                 initLibraries()
                 // The engine version is logged from MainActivity now, not here: a share opens a
                 // panel, not the app, and it should not start the engine to answer a question

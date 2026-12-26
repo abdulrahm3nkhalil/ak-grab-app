@@ -24,10 +24,6 @@ class UpdateCheckWorker(
     private val context: Context,
     workerParams: WorkerParameters
 ) : CoroutineWorker(context, workerParams) {
-    companion object {
-        private const val TAG = "AKUPDATE"
-    }
-
     override suspend fun doWork(): Result {
         val updateUtil = UpdateUtil(App.instance)
         val notificationUtil = NotificationUtil(App.instance)
@@ -94,6 +90,8 @@ class UpdateCheckWorker(
     }
 
     companion object {
+
+        private const val TAG = "AKUPDATE"
 
         const val WORK_NAME = "ytdlnis_update_check"
 
