@@ -1047,14 +1047,26 @@ for m in re.finditer(r'<node[^>]*>', data):
 ZP9X
 )
 if [ -n "$NOTIF_TAP" ]; then
-  adb shell input tap $NOTIF_TAP >/dev/null 2>&1 || true
+  # A drag, not a tap: the card carries a content intent, and tapping it opens the app and cancels
+  # the notification. The run on 8519c3e tapped, logged that it had tapped, and the frame came back
+  # with only the Android System rows in the shade - the card it claimed to show was already gone.
+  TX=${NOTIF_TAP% *}
+  TY=${NOTIF_TAP#* }
+  adb shell input swipe "$TX" "$TY" "$TX" $((TY + 380)) 400 >/dev/null 2>&1 || true
   sleep 2
-  note "tapped the app's notification row at $NOTIF_TAP to expand it"
+  note "dragged the app's notification row at $NOTIF_TAP down to expand it"
 else
   note "could not find the app's notification row in the dump, so the expanded card was not photographed"
 fi
 shot 12b-notif-downloading-expanded
 dump ui-notif-downloading-expanded
+# the frame has to show the app's card, or it is a picture of the shade and the run must not call it
+# a card: the row carries the download's own title and the destination line
+if grep -qE 'text="[^"]*(AK Grab|Saved to|Downloading|bipbop|Big_Buck)' "$OUT/ui-notif-downloading-expanded.xml" 2>/dev/null; then
+  echo "   the expanded frame carries the app's own card"
+else
+  fail "the expanded frame shows the shade and not the app's card (emulator-out/ui-notif-downloading-expanded.xml)"
+fi
 adb shell cmd statusbar collapse >/dev/null 2>&1 || true
 # and the same card once the download is done
 # the finished card is the app's record with no "Downloading" title in it, not a title called

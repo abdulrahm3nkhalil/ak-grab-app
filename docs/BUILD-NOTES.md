@@ -870,3 +870,11 @@ The About section has a "Send feedback" row. It opens the system chooser with th
 version and the phone already in the message and an empty "What happened:" line, and nothing leaves the
 app until the person picks a destination. No address is invented for it: a made-up inbox would collect
 messages nobody reads, which is worse than a chooser.
+
+## A green run whose frame proved nothing
+
+Run 51914659768 passed every job, and the expanded notification frame it produced shows only the Android
+System rows: the section tapped the app's card, the card carries a content intent, and the tap opened the
+app and cancelled the notification. The log said "tapped the app's notification row", the frame showed the
+shade, and nothing failed. The row is dragged down now instead of tapped, and the case asserts that the
+expanded frame carries the app's own text before it can pass.
