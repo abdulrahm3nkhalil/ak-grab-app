@@ -83,7 +83,7 @@ echo "== the README stills, from the build that ships"
 adb uninstall "$PKG" >/dev/null 2>&1 || true
 adb install -r "$APK" 2>&1 | tail -2 | tee "$OUT/install.txt"
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
-adb shell rm -rf "/sdcard/Movies/AK Grab" >/dev/null 2>&1 || true
+adb shell "rm -rf '/sdcard/Movies/AK Grab'" >/dev/null 2>&1 || true
 adb shell wm size 1080x1920 >/dev/null 2>&1 || true
 adb shell wm density 420 >/dev/null 2>&1 || true
 adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true

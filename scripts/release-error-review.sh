@@ -156,7 +156,7 @@ sleep 2
 echo "== the share intent, from a cold start"
 # A share target is exported, so this is the path another app takes, and it is the one that has to work
 # when the process is not running at all.
-adb shell rm -rf "/sdcard/Movies/AK Grab" >/dev/null 2>&1 || true
+adb shell "rm -rf '/sdcard/Movies/AK Grab'" >/dev/null 2>&1 || true
 DIRECT="https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4"
 adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
 sleep 2
@@ -253,7 +253,7 @@ ls -l "$SLOWDIR/slow.mp4" >> "$OUT/slow-file.txt" 2>&1 || true
 python3 "$SLOWDIR/serve.py" >/dev/null 2>&1 &
 SRV=$!
 sleep 2
-adb shell rm -rf "/sdcard/Movies/AK Grab" >/dev/null 2>&1 || true
+adb shell "rm -rf '/sdcard/Movies/AK Grab'" >/dev/null 2>&1 || true
 adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
 sleep 2
 adb logcat -c >/dev/null 2>&1 || true

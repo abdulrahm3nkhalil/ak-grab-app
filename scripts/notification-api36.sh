@@ -103,7 +103,7 @@ echo "== one download, and the shade while it runs"
 # mid-download with a percentage on it instead of at zero or at a hundred.
 # An earlier download of the same file is still on the device from the previous pass, and Android
 # numbers the second one: the card read "Big Buck Bunny (1)". The folder is emptied first.
-adb shell rm -rf "/sdcard/Movies/AK Grab" >/dev/null 2>&1 || true
+adb shell "rm -rf '/sdcard/Movies/AK Grab'" >/dev/null 2>&1 || true
 PAGEDIR="$OUT/notifpage"
 mkdir -p "$PAGEDIR"
 curl -sSL --max-time 240 -o "$PAGEDIR/bbb.mp4" \

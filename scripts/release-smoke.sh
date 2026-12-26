@@ -142,7 +142,7 @@ fi
 
 echo "== a download, from a link to a file on disk"
 URL="https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4"
-adb shell rm -rf "/sdcard/Movies/AK Grab" >/dev/null 2>&1 || true
+adb shell "rm -rf '/sdcard/Movies/AK Grab'" >/dev/null 2>&1 || true
 adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
 sleep 2
 adb shell am start -a android.intent.action.SEND -t text/plain \
