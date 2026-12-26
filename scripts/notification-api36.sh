@@ -98,6 +98,12 @@ adb shell am start -a android.intent.action.SEND -t text/plain --es android.inte
 # The API 36 emulator is slower to draw the panel than API 34: on cb07ec1 the ten-round loop ran out
 # before DOWNLOAD was on screen, and the run failed on a harness timeout rather than on a card. The
 # poll is longer, and the panel is scrolled on every round so the button comes into view either way.
+# The first two API 36 runs on this script failed with the launcher on screen and no sign of the app
+# at all, and the job log could not say why: everything the script does is redirected into files. So
+# the app's own pid and the last of logcat are captured here, and a missing process or a crash is read
+# from the artifact instead of guessed at.
+adb shell pidof "$PKG" > "$OUT/pid-after-share.txt" 2>&1 || true
+adb logcat -d -t 600 > "$OUT/logcat-after-share.txt" 2>&1 || true
 for i in $(seq 1 20); do
   sleep 4
   dump ui-panel
