@@ -1109,6 +1109,44 @@ for i in $(seq 1 40); do
   fi
 done
 [ "$DONE_AT" != "0" ] && note "the finished card was in the shade $DONE_AT s after the download started"
+echo "== the card at 200% text: it grows, and the path is not drawn"
+# At 200% the path cannot say anything useful in the width that is left, so the card hides it and
+# belongs to the expanded view. The assertion is both halves: the label and the title are there, and
+# the save path is not. The long HLS is used so the download is still running while the text size
+# changes and the card is rebuilt on the next progress update.
+adb shell settings put system font_scale 2.0 >/dev/null 2>&1 || true
+sleep 2
+if open_panel_for "https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8" "bipbop" "large-text-card" && press_download; then
+  LARGE_SEEN=0
+  for i in $(seq 1 18); do
+    sleep 4
+    adb shell dumpsys notification --noredact 2>/dev/null | grep -q "pkg=$PKG" && { LARGE_SEEN=1; break; }
+  done
+  adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
+  sleep 4
+  shot 12d-notif-large-text
+  dump ui-notif-large-text
+  adb shell cmd statusbar collapse >/dev/null 2>&1 || true
+  if [ "$LARGE_SEEN" = "1" ]; then
+    if grep -q 'text="AK GRAB"' "$OUT/ui-notif-large-text.xml" 2>/dev/null && grep -qi 'text="bipbop' "$OUT/ui-notif-large-text.xml" 2>/dev/null; then
+      echo "   at 200% the card still carries its label and the file name"
+    else
+      fail "at 200% the card lost its label or its file name (emulator-out/ui-notif-large-text.xml, 12d-notif-large-text.png)"
+    fi
+    if grep -qi 'text="Saving to' "$OUT/ui-notif-large-text.xml" 2>/dev/null; then
+      fail "at 200% the card still draws the save path, which it should hand to the expanded view (emulator-out/ui-notif-large-text.xml)"
+    else
+      echo "   at 200% the save path is not drawn"
+    fi
+  else
+    note "no notification appeared for the 200% card pass"
+  fi
+else
+  note "the panel did not offer DOWNLOAD for the 200% card pass"
+fi
+adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
+sleep 1
+
 echo "== the notification card, after a download has finished"
 adb shell dumpsys notification --noredact 2>/dev/null > "$OUT/notif-done-dumpsys.txt" || true
 if grep -q "pkg=$PKG" "$OUT/notif-done-dumpsys.txt" 2>/dev/null; then

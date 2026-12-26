@@ -94,6 +94,7 @@ URL="https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bi
 adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
 sleep 2
 adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "$URL" \
+  --ez ak.promote true \
   -n "$PKG/.receiver.ShareActivity" >/dev/null 2>&1 || true
 # The API 36 emulator is slower to draw the panel than API 34: on cb07ec1 the ten-round loop ran out
 # before DOWNLOAD was on screen, and the run failed on a harness timeout rather than on a card. The
@@ -155,6 +156,45 @@ fi
 python3 scripts/assert_card_frame.py "$OUT/card-api36.png" 2.625 380.0 74.0 40 \
   && echo "   the card is the render's 380dp" \
   || note "the card is not the render's 380dp; the number above is the measurement for this device"
+
+echo "== the same card with promotion off: does the platform draw the card when it is not a chip"
+# A promoted ongoing notification is drawn by the platform's own Live Update layout. The frame above
+# shows that layout (the app name and the URL), not the card, so the card and the chip are a choice.
+# This pass asks for no promotion and photographs the same moment.
+adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+sleep 2
+adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "$URL" \
+  --ez ak.promote false \
+  -n "$PKG/.receiver.ShareActivity" >/dev/null 2>&1 || true
+for i in $(seq 1 20); do
+  sleep 4
+  dump ui-panel-nopromo
+  grep -qi "bipbop" "$OUT/ui-panel-nopromo.xml" 2>/dev/null && grep -q 'text="DOWNLOAD"' "$OUT/ui-panel-nopromo.xml" 2>/dev/null && break
+  adb shell input swipe 540 1190 540 920 300 >/dev/null 2>&1 || true
+done
+if tap_text "DOWNLOAD"; then
+  NOPROMO=0
+  for i in $(seq 1 18); do
+    sleep 5
+    adb shell dumpsys notification --noredact 2>/dev/null | grep -q "$PKG" && { NOPROMO=1; break; }
+  done
+  if [ "$NOPROMO" = "1" ]; then
+    adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
+    sleep 4
+    shot card-api36-nopromo
+    adb shell dumpsys notification --noredact > "$OUT/dumpsys-notification-nopromo.txt" 2>&1 || true
+    dump ui-card-nopromo
+    if grep -qE 'text="[^"]*(AK GRAB|Saving to|Big_Buck|bipbop)' "$OUT/ui-card-nopromo.xml" 2>/dev/null; then
+      echo "   with promotion off the shade draws the app's own card"
+    else
+      note "with promotion off the shade still does not show the app's card (ui-card-nopromo.xml)"
+    fi
+  else
+    note "with promotion off no notification appeared, so the second frame is missing"
+  fi
+else
+  note "the panel did not offer DOWNLOAD for the second pass"
+fi
 
 if [ "$FAILURES" -ne 0 ]; then
   echo "API36: $FAILURES assertion(s) failed"

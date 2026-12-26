@@ -123,6 +123,9 @@ class MainActivity : BaseActivity() {
         // own frame timings; every other launch leaves this off.
         com.ak.grab.util.AkTrace.enabled = intent?.getBooleanExtra("ak.trace", false) == true
         com.ak.grab.util.AkNetwork.forcedMetered = intent?.getBooleanExtra("ak.metered", false) == true
+        if (intent?.hasExtra("ak.promote") == true) {
+            com.ak.grab.util.AkPromote.force(intent.getBooleanExtra("ak.promote", true))
+        }
         // first run: the welcome flow asks for permissions and update preferences, then reopens this
         if (WelcomeActivity.isNeeded(PreferenceManager.getDefaultSharedPreferences(this))) {
             startActivity(Intent(this, WelcomeActivity::class.java).putExtra(WelcomeActivity.EXTRA_NEXT_INTENT, intent))

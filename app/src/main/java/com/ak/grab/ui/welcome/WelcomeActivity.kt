@@ -38,6 +38,9 @@ class WelcomeActivity : AppCompatActivity() {
             androidx.core.content.IntentCompat.getParcelableExtra(intent, EXTRA_NEXT_INTENT, Intent::class.java)
                 ?.getBooleanExtra("ak.trace", false) == true
         com.ak.grab.util.AkNetwork.forcedMetered = intent?.getBooleanExtra("ak.metered", false) == true
+        if (intent?.hasExtra("ak.promote") == true) {
+            com.ak.grab.util.AkPromote.force(intent.getBooleanExtra("ak.promote", true))
+        }
         ThemeUtil.updateTheme(this)
         window.navigationBarColor = SurfaceColors.SURFACE_2.getColor(this)
         super.onCreate(savedInstanceState)

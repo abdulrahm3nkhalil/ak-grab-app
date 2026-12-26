@@ -65,6 +65,9 @@ class ShareActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         com.ak.grab.util.AkNetwork.forcedMetered = intent?.getBooleanExtra("ak.metered", false) == true
+        if (intent?.hasExtra("ak.promote") == true) {
+            com.ak.grab.util.AkPromote.force(intent.getBooleanExtra("ak.promote", true))
+        }
         super.onCreate(savedInstanceState)
         ThemeUtil.updateTheme(this)
         WindowCompat.setDecorFitsSystemWindows(window, false)

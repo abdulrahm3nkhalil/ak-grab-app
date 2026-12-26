@@ -1,26 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The notification card, measured off the design renders at 2px per dp:
-     card 380 x 74dp; ring box 48dp whose circle is 44dp across, its left edge 15.5dp in;
-     the text column starts 74.5dp in; the label's cap top is 16dp down, the title's 30.5dp,
-     the detail's 49dp; the right-hand number ends 20dp in from the card's right edge.
+<!-- The notification card, drawn for the width the platform actually gives it.
+
+     Measured on API 34 (docs/BUILD-NOTES.md): the shade hands a decorated custom view 311.2dp of a
+     379.4dp row, so the render's 380dp card cannot be built as drawn. This is the card redesigned for
+     311.2dp, and scripts/card-mockup.py draws it at 1:1 for comparison:
+
+       ring 40dp, 12dp in from the card's edge (the render's 48dp gives 8dp to the text column)
+       the label and the percentage share one line - the percentage used to own a column at the card's
+       right edge, and that column cost the file name its width
+       the title is one line, cut at its end; the path is one line, cut at its start, because a path
+       says where it is going at its end
+       the height follows the text with 74dp as the floor, so 200% text grows the card instead of
+       clipping it; at that size the path is hidden and belongs to the expanded card
 
      The card's own fill and corner radius are not ours to set: the shade draws the row, and this
-     layout is what goes inside it. Everything inside the row is here. -->
+     layout is what goes inside it. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/notif_card_root"
     android:layout_width="match_parent"
-    android:layout_height="74dp"
+    android:layout_height="wrap_content"
+    android:minHeight="74dp"
     android:orientation="horizontal"
     android:background="@drawable/bg_ak_notif_card"
     android:gravity="center_vertical"
-    android:paddingStart="13.5dp"
-    android:paddingEnd="20dp"
+    android:paddingStart="12dp"
+    android:paddingEnd="12dp"
+    android:paddingTop="8dp"
+    android:paddingBottom="8dp"
     android:baselineAligned="false">
 
     <ImageView
         android:id="@+id/notif_ring"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
         android:scaleType="fitCenter"
         android:contentDescription="@null" />
 
@@ -28,58 +40,63 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:layout_marginStart="13dp"
+        android:layout_marginStart="10dp"
         android:orientation="vertical">
 
-        <!-- the render's first line, 16dp down from the card's top edge. It was left out while the
-             decorated template was expected to draw the app's name above the card; the frames show
-             it draws nothing there, so the card carries its own label and the design's three lines
-             are all inside it. -->
-        <TextView
-            android:id="@+id/notif_label"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:includeFontPadding="false"
-            android:fontFamily="@font/ak_pixel"
-            android:maxLines="1"
-            android:text="@string/notification_app_label"
-            android:textColor="@color/ak_dim"
-            android:textSize="9sp" />
+            android:orientation="horizontal"
+            android:baselineAligned="true">
+
+            <TextView
+                android:id="@+id/notif_label"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:includeFontPadding="false"
+                android:fontFamily="@font/ak_pixel"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:text="@string/notification_app_label"
+                android:textColor="@color/ak_dim"
+                android:textSize="9sp" />
+
+            <TextView
+                android:id="@+id/notif_right"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:includeFontPadding="false"
+                android:fontFamily="@font/ak_pixel"
+                android:gravity="center_vertical"
+                android:maxLines="1"
+                android:textColor="@color/ak_yellow"
+                android:textSize="13sp" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/notif_title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="2.5dp"
             android:includeFontPadding="false"
             android:fontFamily="sans-serif"
             android:ellipsize="end"
             android:maxLines="1"
             android:textColor="@color/ak_ink"
-            android:textSize="13sp"
-            android:layout_marginTop="2.5dp" />
+            android:textSize="13sp" />
 
         <TextView
             android:id="@+id/notif_detail"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="3.5dp"
+            android:layout_marginTop="3dp"
             android:includeFontPadding="false"
             android:fontFamily="sans-serif"
-            android:ellipsize="end"
+            android:ellipsize="start"
             android:maxLines="1"
             android:textColor="@color/ak_dim"
             android:textSize="11sp" />
     </LinearLayout>
-
-    <TextView
-        android:id="@+id/notif_right"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
-        android:includeFontPadding="false"
-        android:fontFamily="@font/ak_pixel"
-        android:gravity="center_vertical"
-        android:maxLines="1"
-        android:textColor="@color/ak_yellow"
-        android:textSize="14sp" />
 </LinearLayout>

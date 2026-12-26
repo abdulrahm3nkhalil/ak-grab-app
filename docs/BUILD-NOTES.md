@@ -922,3 +922,35 @@ The info json was never written because the fetch never got a network, and the r
 traffic was on Wi-Fi: the check looked at a connectivity status flag, not at whether a packet comes back.
 The ping result in the same artifact has no reply in it. The run now waits for a ping to come back before
 the first download and fails the run if it does not.
+
+## The card is drawn before it is built
+
+`scripts/card-mockup.py` draws the card at 311.2dp with the real strings at the real size, at the device's
+own 2.625 px/dp, inside the 379.4dp row the shade gives it, at 100% and at 200% text. It is a drawing tool,
+not app code. The four decisions it encodes, and what each gives up:
+
+1. The ring is 40dp instead of the render's 48dp, and the 8dp goes to the text column.
+2. The percentage sits on the app-label line instead of owning a column at the card's right edge; that
+   column was costing the title its width, and with it gone the file name fits whole at 100%.
+3. The save path cuts at its start (`... AK Grab`), because a path says where it is going at its end.
+4. The card's height follows the text with 74dp as the floor, so at 200% it grows to 99.4dp instead of
+   clipping; the ring stays 40dp because it is a drawing, not type.
+
+Nothing of this is in the app: it waits until the drawing has been seen.
+
+## The card built for 311.2dp
+
+The drawn card is the built card: ring 40dp, the label and the percentage on one line, the title cut at
+its end, the path cut at its start, the height following the text with 74dp as the floor. The ring art is
+still drawn in a 48dp box and the view scales it to 40dp; the difference is a 3.33dp stroke instead of the
+drawn 3dp, which no frame will show.
+
+At 200% text the path is not drawn at all (the parent's change, approved by the user): half a path says
+nothing, and at that size the path belongs to the expanded card. The switch is `fontScale >= 1.5`, read
+when the card is built, so a text-size change is picked up on the next progress update.
+
+The percentage moved onto the label line, which is the change that buys the file name its whole width: at
+311.2dp `Big_Buck_Bunny_1080_10s_30MB` fits uncut, where the old layout cut it.
+
+The smoke run photographs the card at 200% (`12d-notif-large-text.png`) and asserts both halves: the label
+and the file name are there, the path is not.

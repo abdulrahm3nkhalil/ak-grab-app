@@ -49,7 +49,14 @@ class NotificationUtil(var context: Context) {
     private val notificationManager: NotificationManagerCompat = NotificationManagerCompat.from(context)
     private val resources: Resources = context.resources
 
-    private val canPostPromotedNotifications = Build.VERSION.SDK_INT >= 36 && notificationManager.canPostPromotedNotifications()
+    // A promoted ongoing notification is drawn by the platform's own Live Update layout, and the
+    // frame the API 36 job takes shows that layout instead of the card. Which of the two a person
+    // gets is a decision, not an accident, so the switch that picks it can be set for a run:
+    // `adb shell am start ... --ez ak.promote false` posts the card without asking for promotion.
+    private val canPostPromotedNotifications =
+        Build.VERSION.SDK_INT >= 36 &&
+            notificationManager.canPostPromotedNotifications() &&
+            AkPromote.enabled(context)
 
 
     /**
@@ -219,19 +226,23 @@ class NotificationUtil(var context: Context) {
         // no label row: the decorated style draws the app's name above the card, and a second
         // copy inside it would read as two names for one app
         views.setTextViewText(R.id.notif_title, displayTitle(title))
+        // At 200% text the path cannot say anything useful in the width that is left, so it is not
+        // drawn at all and belongs to the expanded card: half a path is worse than none, and the
+        // title and the percentage are the two things a person needs at a glance.
+        val largeText = context.resources.configuration.fontScale >= LARGE_TEXT_SCALE
         views.setTextViewText(R.id.notif_detail, detail)
+        views.setViewVisibility(R.id.notif_detail, if (largeText) View.GONE else View.VISIBLE)
         if (right == null) {
             views.setViewVisibility(R.id.notif_right, View.GONE)
         } else {
             views.setViewVisibility(R.id.notif_right, View.VISIBLE)
             views.setTextViewText(R.id.notif_right, right)
-            // the three dots and a percentage are not the same shape: at the number's 14sp the dots
-            // measured 8.8dp wide and 1.1dp tall on the frame against the render's 11.0 and 1.5, so
-            // the preparing state draws them a size up while the number keeps its own
+            // the three dots and a percentage are not the same shape: the dots are a glyph that
+            // needs to fill the number's box, so the preparing state draws them a size up
             views.setTextViewTextSize(
                 R.id.notif_right,
                 android.util.TypedValue.COMPLEX_UNIT_SP,
-                if (right == resources.getString(R.string.notification_dots)) 17.5f else 14f
+                if (right == resources.getString(R.string.notification_dots)) 16.5f else 13f
             )
         }
         applyShift(views, ring.hashCode())
@@ -243,6 +254,9 @@ class NotificationUtil(var context: Context) {
     /** The row's own width in the render: 377dp of a 412dp screen. Asking for it gets 311.2dp on
      *  API 34, which is the row minus the column the decorated template keeps at the left. */
     private val CARD_TARGET_DP = 377f
+
+    /** The font scale at which the path stops being worth drawing in the collapsed row. */
+    private val LARGE_TEXT_SCALE = 1.5f
 
     fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
