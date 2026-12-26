@@ -16,6 +16,11 @@ PKG=com.ak.grab
 adb shell wm size 1080x1920 >/dev/null 2>&1 || true
 adb shell wm density 420 >/dev/null 2>&1 || true
 adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
+# The film is dark end to end, and on API 36 the shade draws the platform's own card in the system's
+# style: in light mode that card is a white slab in the middle of a dark film. Dark mode here is the
+# system's real dark card, captured, not a card composited onto a dark plate.
+adb shell cmd uimode night yes >/dev/null 2>&1 || true
+sleep 3
 APK="${1:?usage: notification-api36.sh <apk>}"
 OUT=emulator-out-api36
 mkdir -p "$OUT"
