@@ -263,6 +263,9 @@ object FileUtil {
             }
             originDir.walk().forEach {
                 if (it.isDirectory && it.absolutePath == originDir.absolutePath) return@forEach
+                // assigned in the copy callback's onCompleted below and read on the next line there;
+                // the review called it unused and it is not
+                var destFile: DocumentFile
                 try {
                     if (
                         it.name.matches("(^config.*.\\.txt\$)|(rList)|(.*.part-Frag.*)|(.*.live_chat)|(.*.ytdl)".toRegex())
