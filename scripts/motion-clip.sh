@@ -161,8 +161,13 @@ fi
 # wait for the beat to actually start rather than for a fixed 20 seconds: fetching the formats and
 # starting the engine on a cold emulator can take longer than that, and the run then filmed nothing and
 # reported the progress beat as missing - which reads as a broken animation
+# and say which of the two failures it was: a press that started no download at all, or a download
+# that started and emitted no progress. Without that the run reports "the animation is broken" for
+# both, and they are different bugs in different places.
 waited=0
+worker=no
 while [ "$waited" -lt 150 ]; do
+  if adb logcat -d 2>/dev/null | grep -q "AKGRAB_WORK: start"; then worker=yes; fi
   if adb logcat -d -s AKMOTION:D 2>/dev/null | grep -q "AKMOTION.*progress "; then
     echo "   the progress beat started after ${waited}s"
     break
@@ -170,6 +175,12 @@ while [ "$waited" -lt 150 ]; do
   sleep 5
   waited=$((waited + 5))
 done
+echo "   worker started=$worker after ${waited}s"
+if [ "$worker" = "no" ]; then
+  echo "   the press started no download, so the missing progress frames are the press, not the bar"
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb shell cat /sdcard/ui.xml > "$OUT/ui-motion-after-press.xml" 2>/dev/null || true
+fi
 # two frames is what the timing check needs, and they arrive with the download's own updates
 sleep 12
 gfx_read progress
