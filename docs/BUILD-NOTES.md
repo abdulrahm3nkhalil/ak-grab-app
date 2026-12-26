@@ -782,25 +782,40 @@ compiler on the machine this code is written on, so a framework API name is only
 compiles it. Every framework call in a diff is now checked against the platform reference before the
 push, not recalled. That is slower per commit and cheaper than a night.
 
-## Every download failing on the emulator has one cause: there is no Python in the engine
+## Why no download landed a file, and what the answer turned out to be
 
-Six assertions in the smoke run fail every night on downloads - the queue section, the HLS file, the gif,
-the duplicate warning, the resumed download finishing - and each was chased as its own defect. The run's
-own engine dump names the one cause:
+This section first said the cause was "there is no Python in the engine", on the strength of the run's
+engine dump (`python binary path: <none>`). That was wrong, and the APK says so: the x86_64 debug build
+bundles `lib/x86_64/libpython.zip.so` (25.5 MB) and `libffmpeg.zip.so`, and the app's own engine probe
+answers `AKGRAB_ENGINE_VERSION=2026.12.12`. yt-dlp runs. The dump's file search is a hint about where a
+separate binary would sit, not a verdict, and the probe - the app's own - is the verdict.
 
-    python binary path: <none>
-    python home: .
-    python binary: <none>
-    yt-dlp file: -rw------- 1 u0_a192 u0_a192 3080686 yt-dlp
-    no python binary found under .
+The real cause was two defects stacked, both in the app:
 
-The yt-dlp script is there and the Python it needs is not. yt-dlp is a Python program, so nothing can
-run: the worker starts, the row goes Active, no output is produced, and the queue empties itself. Every
-"download never landed" failure in these runs is downstream of that one line, and the app-side fixes
-chased against them - the mobile data gate, the resume-after-kill restart - were investigated for
-failures they did not cause.
+1. Opening the app while a download ran made `AkResume` requeue that download's own row. The worker
+   restarted, `destroyProcessById` killed the engine mid-run, and the log read `read interrupted` a
+   second later. The helper this project calls `isRunning` returns true only when **more than one** work
+   is RUNNING, so with one download in flight it answered false. `AkResume` now queries
+   `getWorkInfosByTag("download")` and checks `.any { it.state == RUNNING }` (88ec914).
+2. `FileUtil.moveFile` could not create `Movies/AK Grab` under scoped storage, fell through to
+   `DocumentsContract` with a filesystem path, threw `Unknown authority`, and the worker died before
+   publishing. It now leaves the files staged and returns their paths so `publishToMediaStore` publishes
+   them (ed03e4e).
 
-Where the Python comes from is the third-party package download (`deniscerri/ytdlnis-packages`), which
-is an open decision for the release and is not changed here. What the app should do about it is its own
-question: a download that cannot start because the engine is incomplete should say so, in the words a
-person can act on, instead of failing quietly.
+With both fixed, run 51899201611 on ed03e4e lands a file on all three attempts:
+
+    attempt 1: 71s, link_on_panel=1, file=NA - bipbop_16x9_variant.mp4, size=402079271
+    attempt 2: 71s, link_on_panel=1, file=NA - bipbop_16x9_variant.mp4, size=402079271
+    attempt 3: 71s, link_on_panel=1, file=NA - bipbop_16x9_variant.mp4, size=402079271
+
+402,079,271 bytes, 71 seconds from the press, every time. The `NA - ` prefix is the title coming back
+empty from the extractor on that URL; the file itself is complete.
+
+Three smoke assertions still failed on that run, and none of them was a download: the mobile data case
+assumed the emulator's network is metered (it is not, on this device), the resume case assumed `AkResume`
+must be the one to pick a killed download up (WorkManager can restart the worker itself, and then the
+file lands with no `AKRESUME` line), and the sweep reported `removed=0` without saying which directories
+it looked at. All three are assertions about the harness, not the app, and are fixed in 157e2c7.
+
+Where the Python and ffmpeg binaries come from at release time is still the third-party package download
+(`deniscerri/ytdlnis-packages`), which is the user's decision and is not changed here.
