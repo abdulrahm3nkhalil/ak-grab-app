@@ -954,3 +954,18 @@ The percentage moved onto the label line, which is the change that buys the file
 
 The smoke run photographs the card at 200% (`12d-notif-large-text.png`) and asserts both halves: the label
 and the file name are there, the path is not.
+
+## API 36 gets the platform's progress notification, because the card cannot exist there
+
+Two API 36 frames settled it: with promotion on the shade shows the app name and the URL, with promotion
+off it shows the app name and "Downloading", and neither draws the card. The rule behind it is the target
+SDK: with `targetSdk 36`, Android 16 replaces a fully custom notification with its standard template, and a
+promoted Live Update may only be Standard, BigText, Call, Progress or Metric. A custom view can never be
+promoted.
+
+So API 36 builds `Notification.ProgressStyle` instead of the card, from the same numbers: the file name is
+the title, the save path is the text, the percentage is the tracker with the app's yellow as its segment
+colour and the AK ring as the tracker icon, and the short critical text is the number for the chip.
+Everything below 36 keeps the card. What ProgressStyle cannot carry: the label line, the two-tone ink of
+the card, the ring's own drawing as the layout's left column (it is a tracker icon, not a column), and the
+path at full weight - it is one text line under the title.

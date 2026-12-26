@@ -743,11 +743,12 @@ class NotificationUtil(var context: Context) {
         )
 
         try {
-            // The card is the design, on every Android version. API 36 used to take a different
-            // path here - Notification.ProgressStyle, the platform's own progress UI - and that
-            // path drew no card at all: the API 36 run photographed a shade with nothing in it and
-            // a dump with no promotion in it. The platform's progress layout is not the render, so
-            // the card is what is posted everywhere, and Android 16 is asked to promote that card.
+            // Two shapes, because the platform allows two different things. Up to API 35 the card
+            // is the design and the shade draws it. On API 36 a fully custom notification is
+            // replaced by the platform's template, so the card cannot be drawn there at all; the
+            // style that carries progress, and the only one that can be promoted into the chip, is
+            // ProgressStyle. Both are built here from the same numbers.
+            val cardDetail = progressDetail(desc, progress, queue, type, container)
             val cardViews = if (progress <= 0) {
                 downloadCard(
                     title = resources.getString(R.string.notification_preparing_title),
@@ -763,16 +764,37 @@ class NotificationUtil(var context: Context) {
                     ring = NotificationCardArt.progress(context, progress)
                 )
             }
-            if (canPostPromotedNotifications && Build.VERSION.SDK_INT >= 36) {
-                // The percentage in the status bar is a promoted ongoing notification: the same
-                // card, plus the two platform calls that put it in the chip. The short critical
+            if (Build.VERSION.SDK_INT >= 36) {
+                // The percentage in the status bar is a promoted ongoing notification: the progress
+                // style, plus the two platform calls that put it in the chip. The short critical
                 // text is the number itself, which is the only thing the chip has room for.
+                // Android 16 replaces a fully custom notification with its own template, so the
+                // card cannot be drawn there at all (two API 36 frames, promotion on and off, and
+                // the targetSdk 36 rule: custom notifications get the standard template). What the
+                // platform does allow, and what can be promoted into the status-bar chip, is
+                // ProgressStyle. The design maps onto it as far as it goes: the file name is the
+                // title, the save path is the text, the percentage is the tracker, and the accent
+                // colour is the app's yellow.
+                val progressStyle = Notification.ProgressStyle()
+                    .setProgress(progress.coerceIn(0, 100))
+                    .setProgressIndeterminate(progress <= 0)
+                    .setStyledByProgress(true)
+                    .addProgressSegment(
+                        Notification.ProgressStyle.Segment(100)
+                            .setColor(resources.getColor(R.color.ak_yellow, null))
+                    )
+                runCatching {
+                    progressStyle.setProgressTrackerIcon(
+                        android.graphics.drawable.Icon.createWithBitmap(
+                            NotificationCardArt.progress(context, progress.coerceIn(0, 100))
+                        )
+                    )
+                }
                 val builder = Notification.Builder(context, channel)
                     .setSmallIcon(akSmallIcon)
-                    .setContentTitle(title)
-                    .setCustomContentView(cardViews)
-                    .setCustomBigContentView(cardViews)
-                    .setStyle(Notification.DecoratedCustomViewStyle())
+                    .setContentTitle(displayTitle(title))
+                    .setContentText(cardDetail)
+                    .setStyle(progressStyle)
                     .setOngoing(true)
                     .setOnlyAlertOnce(true)
                     .setProgress(PROGRESS_MAX, progress, progress == 0 || progress == 100)
@@ -795,12 +817,14 @@ class NotificationUtil(var context: Context) {
                 // they are made by name: if the platform has them the chip appears, and if it does
                 // not the card is still posted exactly as before. A build that will not compile is
                 // worse than a chip that might not show.
-                runCatching {
-                    builder.javaClass
-                        .getMethod("setRequestPromotedOngoing", Boolean::class.javaPrimitiveType)
-                        .invoke(builder, true)
+                if (canPostPromotedNotifications) {
+                    runCatching {
+                        builder.javaClass
+                            .getMethod("setRequestPromotedOngoing", Boolean::class.javaPrimitiveType)
+                            .invoke(builder, true)
+                    }
                 }
-                if (progress in 1..99) {
+                if (canPostPromotedNotifications && progress in 1..99) {
                     runCatching {
                         builder.javaClass
                             .getMethod("setShortCriticalText", CharSequence::class.java)
