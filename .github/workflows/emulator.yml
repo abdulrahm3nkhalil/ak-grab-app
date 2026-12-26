@@ -48,11 +48,16 @@ jobs:
       # files the build reads, and is deleted again in the step after the build. If the secret is not
       # set the build still runs and signs with the runner's own debug key - an APK that installs but
       # cannot update over the last one, which is why the certificate is printed either way.
+      # A secret cannot be read in an `if:` - GitHub refuses the whole workflow - so the secret comes
+      # in as an environment variable and the condition reads that. The first version of this step
+      # used the secret directly and the run failed before a single job started.
       - name: Write the release key, if this repository has one
-        if: ${{ secrets.AK_KEYSTORE_B64 != '' }}
+        if: ${{ env.AK_KEYSTORE_B64 != '' }}
+        env:
+          AK_KEYSTORE_B64: ${{ secrets.AK_KEYSTORE_B64 }}
         run: |
           mkdir -p signing
-          printf '%s' "${{ secrets.AK_KEYSTORE_B64 }}" | base64 -d > signing/ak-release.jks
+          printf '%s' "$AK_KEYSTORE_B64" | base64 -d > signing/ak-release.jks
           {
             echo "signingConfig.storeFile=../signing/ak-release.jks"
             echo "signingConfig.storePassword=${{ secrets.AK_KEYSTORE_PASSWORD }}"
