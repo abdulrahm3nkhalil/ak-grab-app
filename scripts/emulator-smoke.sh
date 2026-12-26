@@ -547,11 +547,21 @@ echo "== engine check: run the bundled yt-dlp directly, as the app's own uid"
 BASE=/data/data/$PKG/no_backup/ytdlnis
 # the package lays the interpreter out under packages/python/<dir>/bin/python3, and on this build
 # <dir> is literally "usr", so resolve it by searching for the binary instead of assuming a layout
-PYBIN=$(adb shell "run-as $PKG find $BASE/packages/python -maxdepth 4 -type f -name 'python3*' 2>/dev/null" | tr -d '\r' | head -1)
+# The app's own verdict goes first, because the file search below is a hint and not the assertion:
+# it looked under packages/python and found nothing while yt-dlp was demonstrably answering
+# --version, and that contradiction sent a night chasing a Python that was there all along.
+adb logcat -d -s AKGrabEngine AKENGINE PKGINIT > "$OUT/engine-app-log.txt" 2>/dev/null || true
+{
+  echo "the app's own engine verdict (authoritative):"
+  grep -E "AKGRAB_ENGINE_VERSION=|AKGRAB_ENGINE_ERROR=|AKENGINE |PKGINIT " "$OUT/engine-app-log.txt" | tail -6 || echo "  none in the log"
+  echo "file search below is a hint only - it does not decide anything:"
+} > "$OUT/engine.txt"
+# the interpreter can be unpacked under any of the package roots, so search the whole tree
+PYBIN=$(adb shell "run-as $PKG find $BASE -maxdepth 6 -type f -name 'python3*' 2>/dev/null" | tr -d '\r' | head -1)
 PYVER=""
 if [ -n "$PYBIN" ]; then PYVER=${PYBIN#$BASE/packages/python/}; fi
 PYHOME=$(dirname "$(dirname "$PYBIN")")
-echo "python binary path: ${PYBIN:-<none>}" | tee "$OUT/engine.txt"
+echo "python binary path: ${PYBIN:-<none>}" | tee -a "$OUT/engine.txt"
 echo "python home: ${PYHOME:-<none>}" | tee -a "$OUT/engine.txt"
 echo "python binary: ${PYBIN:-<none>}" | tee -a "$OUT/engine.txt"
 echo "yt-dlp file:" | tee -a "$OUT/engine.txt"
