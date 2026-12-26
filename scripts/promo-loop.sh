@@ -215,7 +215,10 @@ dump take-home
 texts take-home | grep -qi "paste a link" || note "   note: the take does not start on the home screen"
 animations 1
 adb shell rm -f /sdcard/promo.mp4 >/dev/null 2>&1 || true
-adb shell screenrecord --size 1080x1920 --bit-rate 8000000 --time-limit 180 /sdcard/promo.mp4 &
+# 60 seconds of ceiling and a take that stops itself around thirty: the first two takes at 1080x1920
+# with a 180-second limit took the emulator down with them ("device not found" on the pull, and every
+# dump after it empty). A short take at the same size is the same clip with a fraction of the buffer.
+adb shell screenrecord --size 1080x1920 --bit-rate 8000000 --time-limit 60 /sdcard/promo.mp4 &
 REC=$!
 sleep 3
 stamp "recording started"
@@ -229,19 +232,22 @@ adb shell input keyevent 4 >/dev/null 2>&1 || true
 sleep 1
 adb shell input tap $HOME_DL >/dev/null 2>&1
 stamp "pressed DOWNLOAD on home"
-sleep $((SHEET_WAIT + 3))
+sleep $((SHEET_WAIT + 2))
 adb shell input tap $ROW >/dev/null 2>&1
 stamp "chose the 1080p row"
 sleep 2
 adb shell input tap $SHEET_DL >/dev/null 2>&1
 stamp "pressed DOWNLOAD on the sheet"
-sleep 14
+sleep 12
 if [ -n "$LIB" ]; then adb shell input tap $LIB >/dev/null 2>&1; fi
 stamp "on the library"
-sleep 10
+sleep 7
 stamp "stopping"
 adb shell pkill -INT screenrecord >/dev/null 2>&1 || true
 sleep 4
+if ! adb shell ls -l /sdcard/promo.mp4 > "$OUT/recorded-file.txt" 2>&1; then
+  note "PROMO FAIL: the emulator was gone before the recording could be read back (emulator-out/recorded-file.txt)"
+fi
 adb pull /sdcard/promo.mp4 "$OUT/promo.mp4" > "$OUT/pull.txt" 2>&1 || true
 if [ -s "$OUT/promo.mp4" ]; then
   note "PROMO CLIP: recorded $(stat -c %s "$OUT/promo.mp4") bytes"
