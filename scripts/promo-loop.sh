@@ -193,10 +193,12 @@ for i in $(seq 1 40); do
   sleep 2
   SHEET_WAIT=$((SHEET_WAIT + 2))
   dump sheet
-  if texts sheet | grep -qE "1080|2160|720"; then break; fi
+  # not by a resolution number: the link itself carries "1080" in its file name, so the first take
+  # "found" a 1080p row in the text field it had just typed into and tapped the field again
+  if texts sheet | grep -qE "AUTO · BEST|AUDIO ONLY|More options"; then break; fi
 done
 note "   the sheet carries: $(texts sheet | paste -sd'|')"
-ROW=$(find_xy sheet "1080") || ROW=$(find_xy sheet "video") || ROW=""
+ROW=$(find_xy sheet "1080p") || ROW=$(find_xy sheet "mp4") || ROW=$(find_xy sheet "video with audio") || ROW=""
 SHEET_DL=$(find_xy sheet "download") || SHEET_DL=""
 note "   the sheet took ${SHEET_WAIT}s, the 1080p row is at ${ROW:-none}, its DOWNLOAD at ${SHEET_DL:-none}"
 if [ -z "$ROW" ] || [ -z "$SHEET_DL" ]; then
@@ -218,7 +220,10 @@ adb shell rm -f /sdcard/promo.mp4 >/dev/null 2>&1 || true
 # 60 seconds of ceiling and a take that stops itself around thirty: the first two takes at 1080x1920
 # with a 180-second limit took the emulator down with them ("device not found" on the pull, and every
 # dump after it empty). A short take at the same size is the same clip with a fraction of the buffer.
-adb shell screenrecord --size 1080x1920 --bit-rate 8000000 --time-limit 60 /sdcard/promo.mp4 &
+# 720x1280, which is the size the motion-clip job records at on this same emulator and survives. Two
+# takes at 1080x1920 took the emulator down with them - "device not found" on the read-back both times -
+# and a clip that exists at 720x1280 beats a perfect one that never gets written.
+adb shell screenrecord --size 720x1280 --bit-rate 16000000 --time-limit 60 /sdcard/promo.mp4 &
 REC=$!
 sleep 3
 stamp "recording started"
@@ -238,10 +243,10 @@ stamp "chose the 1080p row"
 sleep 2
 adb shell input tap $SHEET_DL >/dev/null 2>&1
 stamp "pressed DOWNLOAD on the sheet"
-sleep 12
+sleep 10
 if [ -n "$LIB" ]; then adb shell input tap $LIB >/dev/null 2>&1; fi
 stamp "on the library"
-sleep 7
+sleep 6
 stamp "stopping"
 adb shell pkill -INT screenrecord >/dev/null 2>&1 || true
 sleep 4
