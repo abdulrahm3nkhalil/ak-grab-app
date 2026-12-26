@@ -258,39 +258,7 @@
                 android:textSize="11sp" />
         </LinearLayout>
 
-        <!-- The credit sits at the very bottom of the screen, out of the content's way. -->
-        <LinearLayout
-            android:id="@+id/home_credit"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_alignParentBottom="true"
-            android:layout_centerHorizontal="true"
-            android:layout_marginBottom="6dp"
-            android:background="?android:attr/selectableItemBackground"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="12dp"
-            android:paddingVertical="6dp">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/ak_pixel"
-                android:letterSpacing="0.12"
-                android:text="@string/home_credit_by"
-                android:textColor="@color/ak_dim"
-                android:textSize="9sp" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="7dp"
-                android:text="@string/home_credit_name"
-                android:textColor="@color/ak_ink"
-                android:textSize="12sp" />
-        </LinearLayout>
 
     </RelativeLayout>
 
@@ -451,5 +419,42 @@
             app:srcCompat="@drawable/ic_music"/>
 
     </LinearLayout>
+
+    <!-- The credit sits at the very bottom of the screen, and it is a child of the CoordinatorLayout
+         rather than of the scrolling content: inside the scrolling view its bottom was the bottom of a
+         view that the app bar offsets downwards, so the line was laid out below the visible area and
+         never appeared in any frame - the More page, whose credit is in a plain scrolling list, drew it
+         the whole time. -->
+    <LinearLayout
+            android:id="@+id/home_credit"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginBottom="6dp"
+            android:background="?android:attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="6dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/ak_pixel"
+                android:letterSpacing="0.12"
+                android:text="@string/home_credit_by"
+                android:textColor="@color/ak_dim"
+                android:textSize="9sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="7dp"
+                android:text="@string/home_credit_name"
+                android:textColor="@color/ak_ink"
+                android:textSize="12sp" />
+        </LinearLayout>
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>
