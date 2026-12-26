@@ -420,6 +420,13 @@ for POS in 17 50 83; do
   shot "04-tab-$POS"
 done
 
+# the More tab is the third of those, and its header is where the draft drew a red padlock
+if python3 scripts/assert_header_mark.py "$OUT/04-tab-83.png" 2.625; then
+  note "the More header carries the app's mark and no padlock"
+else
+  fail "the More header is not the app's mark (emulator-out/04-tab-83.png)"
+fi
+
 echo "== the nav's unselected ink, measured on the frame"
 # The glass shipped with #B9C2DE in its drawables and drew #CAC4D0: the platform was tinting the
 # glyphs and the labels still used the old dim colour. The frame is the test now.
