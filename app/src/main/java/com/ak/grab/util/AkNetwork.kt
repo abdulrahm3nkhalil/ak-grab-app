@@ -63,7 +63,9 @@ object AkNetwork {
         val network = manager.activeNetwork ?: return false
         val capabilities = manager.getNetworkCapabilities(network) ?: return false
         val metered = !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
-        Log.d(TAG, "metered=$metered transport=${capabilities.transports().joinToString(",")}")
+        // the capability is the whole answer; the transport list is not worth an API that this
+        // project's compile SDK does not expose under this name
+        Log.d(TAG, "metered=$metered")
         return metered
     }
 
