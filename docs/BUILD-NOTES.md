@@ -871,6 +871,9 @@ version and the phone already in the message and an empty "What happened:" line,
 app until the person picks a destination. No address is invented for it: a made-up inbox would collect
 messages nobody reads, which is worse than a chooser.
 
+**Approved by the user** (relayed 26 December, 10:17am): he is fine with the chooser and no fixed address,
+and asked for it kept exactly as built. This is his decision, not a gap filled by the build.
+
 ## A green run whose frame proved nothing
 
 Run 51914659768 passed every job, and the expanded notification frame it produced shows only the Android
@@ -878,3 +881,17 @@ System rows: the section tapped the app's card, the card carries a content inten
 app and cancelled the notification. The log said "tapped the app's notification row", the frame showed the
 shade, and nothing failed. The row is dragged down now instead of tapped, and the case asserts that the
 expanded frame carries the app's own text before it can pass.
+
+## Two gigabytes of test video trips the emulator's own data warning
+
+Run 51918451761 failed the duplicate case and the expanded card frame for one reason that has nothing to
+do with the app: the shade carried "Data warning - You've used 2.08 GB of data", Android's own notification
+about the emulator's mobile data cap. It sat above the app's card, so the drag reached the wrong row, and
+later in the run it left the duplicate case's first download without a history entry to duplicate. The run
+now disables mobile data and keeps Wi-Fi on, and the mobile data case forces the app's own metered flag
+instead of depending on the network.
+
+The card evidence is also the right frame now: the collapsed row is what a person sees, and that frame does
+carry the app's card (`Big_Buck_Bunny_1080_10s_30MB`, `Saved to Movies/AK Grab`, `Open file`, `Share`). The
+expanded picture is a second shot of the same card and is noted as covered when a system notification sits
+above it, instead of failing on something the run cannot move.
