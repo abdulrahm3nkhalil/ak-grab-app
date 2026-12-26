@@ -910,3 +910,15 @@ the frame says so and the number it clamps to is the answer.
 The card also carries its own "AK GRAB" line again. It was left out while the decorated template was
 expected to draw the app's name above the card; the frames show it draws nothing there, and the render has
 that line inside the card, 16dp down from its top edge.
+
+## The first download of a run failed because the harness had cut the network
+
+Run 51927583490 left row 1 at Error with yt-dlp's own traceback in `queue-empty.txt`:
+
+    FileNotFoundError: [Errno 2] No such file or directory:
+    .../ytdlnis_cache/infojsons/d7e9a2c11798277567238video.info.json
+
+The info json was never written because the fetch never got a network, and the run had already said its
+traffic was on Wi-Fi: the check looked at a connectivity status flag, not at whether a packet comes back.
+The ping result in the same artifact has no reply in it. The run now waits for a ping to come back before
+the first download and fails the run if it does not.

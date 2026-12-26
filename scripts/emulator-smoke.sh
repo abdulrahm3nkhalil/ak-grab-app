@@ -260,13 +260,19 @@ assert_card() {
 # over Wi-Fi; the mobile data case forces the app's own metered flag instead.
 adb shell svc data disable >/dev/null 2>&1 || true
 adb shell svc wifi enable >/dev/null 2>&1 || true
+# a live check, not a status flag: the first download of the run failed with yt-dlp's
+# FileNotFoundError on its own info json because the network was not up yet, and the run had said it was
 NET_UP=0
-for i in $(seq 1 30); do
-  if adb shell "dumpsys connectivity | grep -m1 'NetworkAgentInfo.*WIFI'" >/dev/null 2>&1; then NET_UP=1; break; fi
+for i in $(seq 1 45); do
+  if adb shell "ping -c 1 -W 2 8.8.8.8" > "$OUT/net-check.txt" 2>&1 && grep -q "1 packets received\|1 received" "$OUT/net-check.txt"; then
+    NET_UP=1; break
+  fi
   sleep 2
 done
-echo "   the run's traffic is on Wi-Fi (network up after ${i} checks: $NET_UP)"
-adb shell "ping -c 1 -W 2 8.8.8.8" > "$OUT/net-check.txt" 2>&1 || true
+echo "   the run's traffic is on Wi-Fi (a ping came back after ${i} checks: $NET_UP)"
+if [ "$NET_UP" != "1" ]; then
+  fail "the emulator had no network before the first download (emulator-out/net-check.txt)"
+fi
 
 echo "== auto cleanup: a stale staged file does not survive the launch"
 # A publish that refuses a file leaves the staged copy behind, and until this pass nothing ever
