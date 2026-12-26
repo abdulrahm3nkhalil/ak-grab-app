@@ -118,10 +118,14 @@ sleep 2
 # 83% = 896) landed beside the bar and changed nothing. The AKMOTION log proved it: the only travel it
 # recorded had from == to, a move to the tab that was already selected. The labels are tapped where
 # the dump says they are, and any sheet covering the bar is dismissed first.
-adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
-sleep 1
-adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
-sleep 2
+# No blind BACK: on the main screen BACK leaves the app, and the recording that followed two BACK
+# presses started on the launcher with the app nowhere on it. A sheet is only worth dismissing if the
+# dump says one is there, and the tab labels are what actually decides it.
+dump ui-before-tabs
+if ! grep -q 'content-desc="Library"' "$OUT/ui-before-tabs.xml" 2>/dev/null && ! grep -q 'text="Library"' "$OUT/ui-before-tabs.xml" 2>/dev/null; then
+  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+  sleep 2
+fi
 gfx_reset
 for TAB in "Library" "More" "Home" "Library" "Home"; do
   tap_text "$TAB" >/dev/null 2>&1 || true
