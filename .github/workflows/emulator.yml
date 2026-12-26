@@ -186,6 +186,63 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  legacy-frames:
+    # Frames of the shipped 3.0.71 build for the promo video: home, the share panel, a download in the
+    # queue, and settings - one device, one text scale, no annotation, so they cut together.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Put adb on PATH
+        run: |
+          set -euo pipefail
+          for d in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" /usr/local/lib/android/sdk "$HOME/Android/Sdk"; do
+            [ -n "$d" ] || continue
+            if [ -x "$d/platform-tools/adb" ]; then
+              echo "$d/platform-tools" >> "$GITHUB_PATH"
+              "$d/platform-tools/adb" version
+              exit 0
+            fi
+          done
+          echo "::error::adb is not on this runner image at all"
+          exit 1
+
+      - name: Fetch the shipped 3.0.71 build
+        run: |
+          curl -sL --max-time 240 -o legacy.apk \
+            "https://github.com/abdulrahm3nkhalil/ak-grab/releases/download/v3.0.71/AK-Grab-3.0.71-universal.apk"
+          ls -l legacy.apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Boot the emulator and capture the four screens
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            chmod +x scripts/legacy-frames.sh
+            scripts/legacy-frames.sh legacy.apk
+
+      - name: Upload the frames
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: legacy-frames
+          path: emulator-out-legacy-frames/**
+          if-no-files-found: warn
+          retention-days: 14
+
   smoke:
     runs-on: ubuntu-24.04
     needs: apk
