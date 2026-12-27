@@ -6,11 +6,14 @@ import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
+import android.view.View
 import android.widget.EditText
 import androidx.preference.PreferenceManager
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso
 import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.Root
+import androidx.test.espresso.ViewInteraction
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.closeSoftKeyboard
 import androidx.test.espresso.action.ViewActions.replaceText
@@ -23,7 +26,10 @@ import androidx.test.espresso.matcher.ViewMatchers.withTagValue
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import org.hamcrest.BaseMatcher
 import org.hamcrest.CoreMatchers.allOf
+import org.hamcrest.Description
+import org.hamcrest.Matcher
 import org.hamcrest.CoreMatchers.equalTo
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -79,17 +85,15 @@ class TagsFlowTest {
             openCard()
 
             // an audio download is what carries album; the row's label is the engine's format note
-            onView(withText("audio only")).inRoot(isDialog()).perform(click())
+            clickInSheet(withText("audio only"))
 
             openTagsSheet()
             typeTag("album", album)
             // the header holds Save and sits at the top of the sheet, which has not been scrolled
-            onView(withId(R.id.metadata_done)).inRoot(isDialog()).perform(click())
+            clickInSheet(withId(R.id.metadata_done))
 
-            waitFor("Start download") {
-                onView(withId(R.id.mo_start_download)).inRoot(isDialog()).check(matches(isDisplayed()))
-            }
-            onView(withId(R.id.mo_start_download)).inRoot(isDialog()).perform(click())
+            waitFor("Start download") { checkInSheet(withId(R.id.mo_start_download)) }
+            clickInSheet(withId(R.id.mo_start_download))
 
             val file = waitForAudio(7 * 60_000)
             val tags = tagsOf(file)
@@ -105,11 +109,9 @@ class TagsFlowTest {
      * pressed a second time if the sheet did not stay.
      */
     private fun openTagsSheet() {
-        waitFor("More options") {
-            onView(withId(R.id.mo_rows)).inRoot(isDialog()).check(matches(isDisplayed()))
-        }
+        waitFor("More options") { checkInSheet(withId(R.id.mo_rows)) }
         repeat(2) {
-            onView(withText("Tags")).inRoot(isDialog()).perform(click())
+            clickInSheet(withText("Tags"))
             if (waitForTagsSheet(20_000)) return
         }
         throw AssertionError("the Tags sheet never stayed open after two presses of its row")
@@ -119,9 +121,9 @@ class TagsFlowTest {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
             try {
-                onView(withId(R.id.metadata_fields)).inRoot(isDialog()).check(matches(isDisplayed()))
-                onView(withId(R.id.metadata_scroll)).inRoot(isDialog()).check(matches(isDisplayed()))
-                onView(withId(R.id.metadata_done)).inRoot(isDialog()).check(matches(isDisplayed()))
+                checkInSheet(withId(R.id.metadata_fields))
+                checkInSheet(withId(R.id.metadata_scroll))
+                checkInSheet(withId(R.id.metadata_done))
                 return true
             } catch (notYet: Throwable) {
                 Thread.sleep(300)
@@ -130,10 +132,46 @@ class TagsFlowTest {
         return false
     }
 
+
+    /**
+     * The sheet on top is the dialog that has the focus. `isDialog()` matches every dialog window,
+     * and with the card and More options stacked it resolves to the wrong one - which is how a run
+     * reported "no views matching More options" while the dump it printed was full of that sheet.
+     */
+    private val focusedSheet: Matcher<Root> = object : BaseMatcher<Root>() {
+        override fun matches(item: Any?): Boolean {
+            val root = item as? Root ?: return false
+            return root.isDialog && root.isFocused
+        }
+
+        override fun describeTo(description: Description) {
+            description.appendText("the sheet that has focus")
+        }
+    }
+
+    private fun inSheet(matcher: Matcher<View>): ViewInteraction = onView(matcher).inRoot(focusedSheet)
+
+    private fun checkInSheet(matcher: Matcher<View>) {
+        try {
+            inSheet(matcher).check(matches(isDisplayed()))
+        } catch (notInFocus: Throwable) {
+            // a sheet that is up but does not report focus still has to be found
+            onView(matcher).inRoot(isDialog()).check(matches(isDisplayed()))
+        }
+    }
+
+    private fun clickInSheet(matcher: Matcher<View>) {
+        try {
+            inSheet(matcher).perform(click())
+        } catch (notInFocus: Throwable) {
+            onView(matcher).inRoot(isDialog()).perform(click())
+        }
+    }
+
     /** Types into the field the dialog tagged with this key. */
     private fun typeTag(key: String, value: String) {
         val field = allOf(withTagValue(equalTo(key as Any)), isAssignableFrom(EditText::class.java))
-        onView(field).inRoot(isDialog()).perform(click(), replaceText(value), closeSoftKeyboard())
+        inSheet(field).perform(click(), replaceText(value), closeSoftKeyboard())
     }
 
     /**
@@ -170,7 +208,7 @@ class TagsFlowTest {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
             try {
-                onView(withText("More options")).inRoot(isDialog()).check(matches(isDisplayed()))
+                checkInSheet(withText("More options"))
                 return true
             } catch (notYet: Throwable) {
                 Thread.sleep(300)
