@@ -119,6 +119,48 @@ if [ -n "$APK" ]; then
   note "installed"
 fi
 
+# The app opens on its welcome pages, and the search field only exists after them: the first run of
+# this job photographed "WELCOME TO AK GRAB" and then failed looking for a field that was not there
+# yet. The notification permission is granted rather than tapped, and the pages are walked.
+adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
+adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
+sleep 8
+for i in $(seq 1 10); do
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb shell cat /sdcard/ui.xml > "$OUT/ui-onboarding-$i.xml" 2>/dev/null
+  TAPPED=0
+  for label in "Get started" "GET STARTED" "Continue" "CONTINUE" "Next" "NEXT" "Done" "DONE" "Finish" "FINISH"; do
+    BOUNDS=$(python3 - "$OUT/ui-onboarding-$i.xml" "$label" <<'ZQ7'
+import re, sys
+try:
+    data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(0)
+want = sys.argv[2].lower()
+for m in re.finditer(r'<node[^>]*>', data):
+    tag = m.group(0)
+    t = re.search(r'text="([^"]*)"', tag)
+    if not t or t.group(1).strip().lower() != want:
+        continue
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+    if b:
+        x1, y1, x2, y2 = map(int, b.groups())
+        print(f"{(x1 + x2) // 2} {(y1 + y2) // 2}")
+        break
+ZQ7
+)
+    if [ -n "$BOUNDS" ]; then
+      adb shell input tap $BOUNDS >/dev/null 2>&1
+      echo "   onboarding: tapped $label"
+      TAPPED=1
+      sleep 4
+      break
+    fi
+  done
+  [ "$TAPPED" = "1" ] || break
+done
+sleep 3
+
 echo "== a small audio file for the device to download"
 ffmpeg -v error -y -f lavfi -i "sine=frequency=440:duration=3" -c:a aac -b:a 64k /tmp/tag-test.m4a \
   || fail "could not make the test file"
