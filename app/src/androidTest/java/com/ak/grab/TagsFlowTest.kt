@@ -141,7 +141,10 @@ class TagsFlowTest {
     private val focusedSheet: Matcher<Root> = object : BaseMatcher<Root>() {
         override fun matches(item: Any?): Boolean {
             val root = item as? Root ?: return false
-            return root.isDialog && root.isFocused
+            // isDialog() is a matcher over roots rather than a property of one, and a root reports
+            // its focus through its decor view - the two fields the first version of this read do
+            // not exist on Root, which is what stopped the test compiling.
+            return isDialog().matches(root) && root.decorView.hasWindowFocus()
         }
 
         override fun describeTo(description: Description) {
