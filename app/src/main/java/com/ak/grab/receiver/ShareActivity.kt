@@ -28,6 +28,7 @@ import androidx.navigation.fragment.findNavController
 import androidx.preference.PreferenceManager
 import com.ak.grab.MainActivity
 import com.ak.grab.R
+import com.ak.grab.core.RuntimeManager
 import com.ak.grab.database.enums.DownloadType
 import com.ak.grab.database.models.ResultItem
 import com.ak.grab.database.viewmodel.CookieViewModel
@@ -223,6 +224,20 @@ class ShareActivity : BaseActivity() {
                     Toast.makeText(this@ShareActivity, "${getString(R.string.downloading)} $inputQuery", Toast.LENGTH_SHORT).show()
 
                     lifecycleScope.launch(Dispatchers.IO){
+                        // Sharing from another app is one of the two ways a new install starts its
+                        // first download, and the engine is still being copied out of the APK for
+                        // the first seconds after install. Queueing into that window is what
+                        // produced a zipimport traceback instead of a download.
+                        if (!RuntimeManager.awaitReady()) {
+                            withContext(Dispatchers.Main) {
+                                Toast.makeText(
+                                    this@ShareActivity,
+                                    R.string.ak_engine_missing,
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                            return@launch
+                        }
                         val downloadItem = downloadViewModel.createDownloadItemFromResult(
                             result = result,
                             givenType = downloadType)
