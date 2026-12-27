@@ -92,10 +92,22 @@ if [ -n "$APK" ]; then
   # the reason a failed install failed is the only useful thing in the line, so it is kept
   adb install -r -g "$APK" > "$OUT/install.txt" 2>&1 || { cat "$OUT/install.txt"; fail "could not install $APK (see install.txt)"; }
   adb shell dumpsys package "$PKG" 2>/dev/null | grep -E "versionName|firstInstallTime" | head -3 > "$OUT/package.txt" 2>&1 || true
-  if ! adb shell pm list packages | tr -d '\r' | grep -qx "package:$PKG"; then
+  # The install answered "Success" and this check still failed 140ms later on run 52049299224: the
+  # package manager had not listed it yet. It is asked again, a few times, before that is called a
+  # failure - a check that races the thing it checks is a harness fault, not an app fault.
+  INSTALLED=0
+  for attempt in 1 2 3 4 5 6; do
+    if adb shell pm list packages | tr -d '\r' | grep -qx "package:$PKG"; then
+      INSTALLED=1
+      echo "   the package manager lists the app (attempt $attempt)"
+      break
+    fi
+    sleep 3
+  done
+  if [ "$INSTALLED" != "1" ]; then
     cat "$OUT/install.txt" 2>/dev/null || true
-    adb shell pm list packages | tr -d '\r' | grep -c . > "$OUT/package-count.txt" 2>&1 || true
-    fail "the app is not installed after install (install.txt, package-count.txt)"
+    adb shell pm list packages | tr -d '\r' > "$OUT/package-list.txt" 2>&1 || true
+    fail "the app is not installed after install (install.txt, package-list.txt)"
   fi
   note "installed"
 fi
