@@ -1,9 +1,8 @@
 name: tags test
 
-# The tags instrumented test on its own. Inside the smoke suite it shared a runner with fifteen other
-# emulator jobs and the last attempt died on "Timeout waiting for emulator to boot" before the test
-# ran a line. Its own workflow builds the two APKs it needs and boots one emulator, so a failure here
-# is about the test.
+# The tags instrumented test, on its own emulator. Inside the smoke suite it shared a runner with
+# fifteen other emulator jobs and died on "Timeout waiting for emulator to boot" before the test ran.
+# It builds the two APKs it needs here, so it depends on nothing but this branch.
 on:
   workflow_dispatch:
 
@@ -14,7 +13,7 @@ concurrency:
 jobs:
   tags-test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
 
     steps:
       - uses: actions/checkout@v4
@@ -70,7 +69,7 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          # one command: this block's lines each run in their own shell
+          # One command, because the action runs each line of this block in its own shell.
           script: |
             chmod +x scripts/tags-test.sh && scripts/tags-test.sh "$(find app/build/outputs/apk/github/debug -name '*x86_64*.apk' | head -1)" "$(find app/build/outputs/apk/androidTest/github/debug -name '*.apk' | head -1)"
 
