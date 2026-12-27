@@ -175,11 +175,15 @@ PY
 
 wait_for_file() {
   # $1 extension, $2 seconds. Audio lands in Music/AK Grab, video in Movies/AK Grab.
-  local ext="$1" limit="${2:-300}" waited=0 found=""
+  # The full path is what comes back: `ls` over two folders prints bare names, and a bare name is
+  # not something `adb pull` can fetch - the run that returned one found the file and then failed
+  # with "could not pull tag-test.m4a off the device".
+  local ext="$1" limit="${2:-300}" waited=0 found="" dir
   while [ "$waited" -lt "$limit" ]; do
-    found=$(adb shell "ls -t '/sdcard/Music/AK Grab' '/sdcard/Movies/AK Grab' 2>/dev/null" \
-      | tr -d '\r' | grep -i "\.$ext$" | head -1)
-    if [ -n "$found" ]; then echo "$found"; return 0; fi
+    for dir in '/sdcard/Music/AK Grab' '/sdcard/Movies/AK Grab'; do
+      found=$(adb shell "ls -t '$dir' 2>/dev/null" | tr -d '\r' | grep -i "\.$ext$" | head -1)
+      if [ -n "$found" ]; then echo "$dir/$found"; return 0; fi
+    done
     sleep 5
     waited=$((waited + 5))
   done
@@ -458,7 +462,11 @@ fi
 note "landed: $FILE"
 
 echo "== read the tags out of the file itself"
-adb pull "$FILE" "$OUT/landed.m4a" >/dev/null 2>&1 || fail "could not pull $FILE off the device"
+adb pull "$FILE" "$OUT/landed.m4a" >/dev/null 2>&1 || {
+  adb shell "ls -l '/sdcard/Music/AK Grab'" > "$OUT/landed-listing.txt" 2>&1 || true
+  cat "$OUT/landed-listing.txt"
+  fail "could not pull $FILE off the device"
+}
 [ -s "$OUT/landed.m4a" ] || fail "the pulled file is empty"
 ffprobe -v error -show_entries format_tags -of json "$OUT/landed.m4a" > "$OUT/landed-tags.json" 2>&1
 cat "$OUT/landed-tags.json"
