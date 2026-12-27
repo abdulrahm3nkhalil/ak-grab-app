@@ -2,35 +2,19 @@ package com.ak.grab
 
 import android.content.ContentUris
 import android.content.Context
+import android.content.Intent
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
-import android.view.View
-import android.widget.EditText
 import androidx.preference.PreferenceManager
-import androidx.test.core.app.ActivityScenario
-import androidx.test.espresso.Espresso
-import androidx.test.espresso.Espresso.onView
-import androidx.test.espresso.Root
-import androidx.test.espresso.ViewInteraction
-import androidx.test.espresso.action.ViewActions.click
-import androidx.test.espresso.action.ViewActions.closeSoftKeyboard
-import androidx.test.espresso.action.ViewActions.replaceText
-import androidx.test.espresso.assertion.ViewAssertions.matches
-import androidx.test.espresso.matcher.RootMatchers.isDialog
-import androidx.test.espresso.matcher.ViewMatchers.isAssignableFrom
-import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
-import androidx.test.espresso.matcher.ViewMatchers.withId
-import androidx.test.espresso.matcher.ViewMatchers.withTagValue
-import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import org.hamcrest.BaseMatcher
-import org.hamcrest.CoreMatchers.allOf
-import org.hamcrest.Description
-import org.hamcrest.Matcher
-import org.hamcrest.CoreMatchers.equalTo
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
+import androidx.test.uiautomator.Until
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
@@ -41,11 +25,16 @@ import org.junit.runner.RunWith
  * is opened from More options, one tag is typed, the download starts, and that tag is read back out
  * of the file the app wrote - not out of the app's own state.
  *
+ * UiAutomator, not Espresso. This screen stacks two bottom sheets, and Espresso's roots made the
+ * matcher look in the wrong dialog twice in a row while the dump showed the view it wanted.
+ * UiAutomator searches every window and takes the top match, which is the sheet a person is looking
+ * at. It finds views by resource id wherever the app gives one.
+ *
  * One tag, deliberately. Album is the first field on the sheet, so it is on screen without any
- * scrolling; the sheet is taller than this emulator, and every attempt to scroll to a lower field
- * lost the header or the sheet itself on the way. The mapping of the other fields is covered by the
- * unit tests, and the arguments they build were proven against real yt-dlp; what needs a device is
- * that a value typed here reaches the file.
+ * scrolling; the sheet is taller than this emulator and every attempt to reach a lower field lost
+ * the header or the sheet on the way. The other fields' mapping is covered by the unit tests, and
+ * the arguments they build were proven against real yt-dlp; what a device has to prove is that a
+ * value typed here reaches the file.
  *
  * The link is served by the job on the host at 10.0.2.2; pass another with -e url http://host/name.m4a.
  */
@@ -54,6 +43,8 @@ class TagsFlowTest {
 
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context: Context = instrumentation.targetContext
+    private val device: UiDevice = UiDevice.getInstance(instrumentation)
+    private val pkg = "com.ak.grab"
 
     private val url = InstrumentationRegistry.getArguments().getString("url")
         ?: "http://10.0.2.2:8766/tag-test.m4a"
@@ -73,120 +64,68 @@ class TagsFlowTest {
 
     @Test
     fun aTypedTagIsInsideTheDownloadedFile() {
-        ActivityScenario.launch(MainActivity::class.java).use {
-            waitFor("the home screen") {
-                onView(withId(R.id.home_link_input)).check(matches(isDisplayed()))
-            }
-            // A fresh install copies the yt-dlp zip out of the APK on the first launch, and a
-            // download started during that copy dies on a half-written zip. The app logs the engine
-            // version once it answers, so the link is only pasted after that line exists.
-            waitForEngine()
-            onView(withId(R.id.home_link_input)).perform(replaceText(url), closeSoftKeyboard())
-            openCard()
+        context.startActivity(
+            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+        must(By.res(pkg, "home_link_input"), "the home screen")
 
-            // an audio download is what carries album; the row's label is the engine's format note
-            clickInSheet(withText("audio only"))
+        // A fresh install copies the yt-dlp zip out of the APK on the first launch, and a download
+        // started during that copy dies on a half-written zip. The app logs the engine version once
+        // it answers, so the link is only pasted after that line exists.
+        waitForEngine()
 
-            openTagsSheet()
-            typeTag("album", album)
-            // the header holds Save and sits at the top of the sheet, which has not been scrolled
-            clickInSheet(withId(R.id.metadata_done))
+        must(By.res(pkg, "home_link_input"), "the link field").text = url
+        openCard()
 
-            waitFor("Start download") { checkInSheet(withId(R.id.mo_start_download)) }
-            clickInSheet(withId(R.id.mo_start_download))
+        // an audio download is what carries album; the row's label is the engine's format note
+        must(By.textContains("audio only"), "the audio row").click()
 
-            val file = waitForAudio(7 * 60_000)
-            val tags = tagsOf(file)
-            assertEquals("album in the file", album, tags["album"])
-        }
+        openTagsSheet()
+        typeAlbum(album)
+        // Save is in the sheet's header, which is at the top of an unscrolled sheet
+        must(By.res(pkg, "metadata_done"), "Save tags").click()
+
+        must(By.res(pkg, "mo_start_download"), "Start download", 60_000).click()
+
+        val file = waitForAudio(7 * 60_000)
+        assertEquals("album in the file", album, tagsOf(file)["album"])
     }
 
     /**
-     * Opens the Tags sheet from More options and refuses to continue until the sheet is really up.
-     *
-     * The run before this one waited for the sheet, saw it, and then found it gone when it went to
-     * use it - so the wait now checks the three views the work needs in one pass, and the row is
-     * pressed a second time if the sheet did not stay.
+     * Opens the Tags sheet from More options and refuses to continue until the sheet is really up:
+     * the fields container, the scroll view and Save, all three, in one pass.
      */
     private fun openTagsSheet() {
-        waitFor("More options") { checkInSheet(withId(R.id.mo_rows)) }
+        must(By.textContains("More options"), "the More options row").click()
         repeat(2) {
-            clickInSheet(withText("Tags"))
-            if (waitForTagsSheet(20_000)) return
+            must(By.text("Tags"), "the Tags row").click()
+            if (tagsSheetIsUp(20_000)) return
         }
         throw AssertionError("the Tags sheet never stayed open after two presses of its row")
     }
 
-    private fun waitForTagsSheet(timeoutMs: Long): Boolean {
-        val deadline = System.currentTimeMillis() + timeoutMs
-        while (System.currentTimeMillis() < deadline) {
-            try {
-                checkInSheet(withId(R.id.metadata_fields))
-                checkInSheet(withId(R.id.metadata_scroll))
-                checkInSheet(withId(R.id.metadata_done))
-                return true
-            } catch (notYet: Throwable) {
-                Thread.sleep(300)
-            }
-        }
-        return false
+    private fun tagsSheetIsUp(timeoutMs: Long): Boolean {
+        if (device.wait(Until.findObject(By.res(pkg, "metadata_fields")), timeoutMs) == null) return false
+        return device.findObject(By.res(pkg, "metadata_scroll")) != null &&
+            device.findObject(By.res(pkg, "metadata_done")) != null
     }
 
-
-    /**
-     * The sheet on top is the dialog that has the focus. `isDialog()` matches every dialog window,
-     * and with the card and More options stacked it resolves to the wrong one - which is how a run
-     * reported "no views matching More options" while the dump it printed was full of that sheet.
-     */
-    private val focusedSheet: Matcher<Root> = object : BaseMatcher<Root>() {
-        override fun matches(item: Any?): Boolean {
-            val root = item as? Root ?: return false
-            // isDialog() is a matcher over roots rather than a property of one, and a root reports
-            // its focus through its decor view - the two fields the first version of this read do
-            // not exist on Root, which is what stopped the test compiling.
-            return isDialog().matches(root) && root.decorView.hasWindowFocus()
-        }
-
-        override fun describeTo(description: Description) {
-            description.appendText("the sheet that has focus")
-        }
-    }
-
-    private fun inSheet(matcher: Matcher<View>): ViewInteraction = onView(matcher).inRoot(focusedSheet)
-
-    private fun checkInSheet(matcher: Matcher<View>) {
-        try {
-            inSheet(matcher).check(matches(isDisplayed()))
-        } catch (notInFocus: Throwable) {
-            // a sheet that is up but does not report focus still has to be found
-            onView(matcher).inRoot(isDialog()).check(matches(isDisplayed()))
-        }
-    }
-
-    private fun clickInSheet(matcher: Matcher<View>) {
-        try {
-            inSheet(matcher).perform(click())
-        } catch (notInFocus: Throwable) {
-            onView(matcher).inRoot(isDialog()).perform(click())
-        }
-    }
-
-    /** Types into the field the dialog tagged with this key. */
-    private fun typeTag(key: String, value: String) {
-        val field = allOf(withTagValue(equalTo(key as Any)), isAssignableFrom(EditText::class.java))
-        inSheet(field).perform(click(), replaceText(value), closeSoftKeyboard())
+    /** Album is the first field the sheet draws, and the only one this test needs. */
+    private fun typeAlbum(value: String) {
+        val container = must(By.res(pkg, "metadata_fields"), "the tag fields")
+        val fields = container.findObjects(By.clazz("android.widget.EditText"))
+        val first = fields.firstOrNull() ?: throw AssertionError("the Tags sheet drew no fields")
+        first.setText(value)
     }
 
     /**
      * Waits for the engine to answer once, by the line the app itself logs when it does. This is the
-     * app's own readiness signal, not a sleep: on a cold install the copy takes tens of seconds and
-     * on a warm one it is already done.
+     * app's own readiness signal, not a sleep.
      */
     private fun waitForEngine(timeoutMs: Long = 180_000) {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
-            val log = shellText("logcat -d -s AKGrabEngine:I '*:S'")
-            if (log.contains("AKGRAB_ENGINE_VERSION=")) return
+            if (shellText("logcat -d -s AKGrabEngine:I '*:S'").contains("AKGRAB_ENGINE_VERSION=")) return
             Thread.sleep(1000)
         }
         throw AssertionError("the engine never reported a version within ${timeoutMs / 1000}s")
@@ -198,41 +137,18 @@ class TagsFlowTest {
      * the engine copy under a link that arrived too early.
      */
     private fun openCard() {
-        onView(withId(R.id.home_download_button)).perform(click())
-        if (waitForCard(120_000)) return
-        Espresso.pressBack()
+        must(By.res(pkg, "home_download_button"), "the DOWNLOAD button").click()
+        if (device.wait(Until.findObject(By.textContains("More options")), 120_000) != null) return
+        device.pressBack()
         Thread.sleep(1_000)
-        onView(withId(R.id.home_download_button)).perform(click())
-        if (waitForCard(180_000)) return
+        must(By.res(pkg, "home_download_button"), "the DOWNLOAD button").click()
+        if (device.wait(Until.findObject(By.textContains("More options")), 180_000) != null) return
         throw AssertionError("the card never came, even on the second press of DOWNLOAD")
     }
 
-    private fun waitForCard(timeoutMs: Long): Boolean {
-        val deadline = System.currentTimeMillis() + timeoutMs
-        while (System.currentTimeMillis() < deadline) {
-            try {
-                checkInSheet(withText("More options"))
-                return true
-            } catch (notYet: Throwable) {
-                Thread.sleep(300)
-            }
-        }
-        return false
-    }
-
-    private fun waitFor(what: String, timeoutMs: Long = 60_000, block: () -> Unit) {
-        val deadline = System.currentTimeMillis() + timeoutMs
-        var last: Throwable? = null
-        while (System.currentTimeMillis() < deadline) {
-            try {
-                block()
-                return
-            } catch (notYet: Throwable) {
-                last = notYet
-                Thread.sleep(300)
-            }
-        }
-        throw AssertionError("waited ${timeoutMs / 1000}s for $what and it never came", last)
+    private fun must(selector: BySelector, what: String, timeoutMs: Long = 30_000): UiObject2 {
+        val found = device.wait(Until.findObject(selector), timeoutMs)
+        return found ?: throw AssertionError("$what never appeared within ${timeoutMs / 1000}s")
     }
 
     /** The file the app wrote, found where the app publishes it. */
