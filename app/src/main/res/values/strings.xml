@@ -784,4 +784,27 @@
     <string name="notification_saving_to">Saving to %1$s</string>
     <string name="notification_finishing">Finishing up</string>
     <string name="notification_downloading_to">Downloading to %1$s</string>
+
+    <!-- Tags sheet: the tags written into the downloaded file -->
+    <string name="tags">Tags</string>
+    <string name="metadata">Tags</string>
+    <string name="metadata_subtitle">Written into the file. A field left empty removes that tag.</string>
+    <string name="metadata_save">Save tags</string>
+    <string name="metadata_autofill">Fill from the link</string>
+    <string name="metadata_not_embedded">Embedding metadata is off in Settings. Setting a tag here turns it on for this download, so the tag is written into the file.</string>
+    <string name="metadata_album">Album</string>
+    <string name="metadata_album_artist">Album artist</string>
+    <string name="metadata_track">Track number</string>
+    <string name="metadata_disc">Disc number</string>
+    <string name="metadata_composer">Composer</string>
+    <string name="metadata_show">Show</string>
+    <string name="metadata_season">Season</string>
+    <string name="metadata_episode_number">Episode number</string>
+    <string name="metadata_episode">Episode title</string>
+    <string name="metadata_year">Year</string>
+    <string name="metadata_genre">Genre</string>
+    <string name="metadata_language">Language</string>
+    <string name="metadata_network">Network</string>
+    <string name="metadata_keywords">Keywords</string>
+    <string name="download_not_saved">The file could not be added to your files, so this download is marked failed. Check %1$s.</string>
 </resources>
