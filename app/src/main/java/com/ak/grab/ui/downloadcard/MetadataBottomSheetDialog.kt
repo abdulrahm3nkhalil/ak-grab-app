@@ -90,6 +90,9 @@ class MetadataBottomSheetDialog(
         layout.hint = getString(tag.label)
         layout.editText?.inputType = tag.inputType
         layout.editText?.setText(value)
+        // the automated run finds a field by what it holds, not by where it happens to sit on a
+        // screen that is shorter than the sheet: this tag is the field's key
+        layout.editText?.tag = tag.key
         fieldsContainer.addView(layout)
         inputs[tag] = layout
     }
