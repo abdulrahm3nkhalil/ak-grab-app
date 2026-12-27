@@ -24,6 +24,9 @@ NUMBERED=0
 if [ -n "$APK" ]; then
   [ -f "$APK" ] || { echo "FAIL: no apk at $APK"; exit 1; }
   adb install -r -g "$APK" > "$OUT/install.txt" 2>&1 || { echo "FAIL: could not install $APK"; cat "$OUT/install.txt"; exit 1; }
+  # adb exits non-zero on a refused install, so this is belt and braces - and it costs nothing to
+  # require the installer's own word as well.
+  grep -q "Success" "$OUT/install.txt" || { echo "FAIL: the installer did not say Success"; cat "$OUT/install.txt"; exit 1; }
   note "installed $APK"
 fi
 
@@ -44,39 +47,40 @@ sleep 2
 curl -sf "http://127.0.0.1:$PORT/page.html" >/dev/null || { echo "FAIL: the page is not being served"; exit 1; }
 curl -sf "http://127.0.0.1:$PORT/name_probe.mp4" >/dev/null || { echo "FAIL: the video is not being served"; exit 1; }
 
-tap_download() {
-  local label="$1" i bounds
-  for i in $(seq 1 12); do
-    sleep 4
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-    adb shell cat /sdcard/ui.xml > "$OUT/ui-panel-$label-$i.xml" 2>/dev/null
-    bounds=$(python3 - "$OUT/ui-panel-$label-$i.xml" <<'PY'
+press_lowest_download() {
+  # One dump, the DOWNLOAD that sits lowest on the screen, one tap. The panel's DOWNLOAD opens the
+  # download sheet and the sheet has its own DOWNLOAD, so "the first one found" is not the one that
+  # starts anything: the lowest one is.
+  local label="$1" bounds
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb shell cat /sdcard/ui.xml > "$OUT/ui-$label.xml" 2>/dev/null
+  bounds=$(python3 - "$OUT/ui-$label.xml" <<'XY9'
 import re, sys
 try:
     data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
 except OSError:
     sys.exit(0)
+best = None
 for m in re.finditer(r'<node[^>]*>', data):
     tag = m.group(0)
     text = re.search(r'text="([^"]*)"', tag)
-    if text and text.group(1).strip().upper() == 'DOWNLOAD':
-        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
-        if b:
-            x1, y1, x2, y2 = map(int, b.groups())
-            print(f"{(x1 + x2) // 2} {(y1 + y2) // 2}")
-            break
-PY
+    if not text or 'DOWNLOAD' not in text.group(1).upper():
+        continue
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+    if not b:
+        continue
+    x1, y1, x2, y2 = map(int, b.groups())
+    if best is None or y1 > best[1]:
+        best = (x1, y1, x2, y2)
+if best:
+    x1, y1, x2, y2 = best
+    print(f"{(x1 + x2) // 2} {(y1 + y2) // 2}")
+XY9
 )
-    if [ -n "$bounds" ]; then
-      # shellcheck disable=SC2086
-      adb shell input tap $bounds >/dev/null 2>&1
-      note "pressed DOWNLOAD at $bounds on pass $i"
-      return 0
-    fi
-    # the button sits below the fold on this sheet; nudge it into view and look again
-    adb shell input swipe 540 1500 540 1050 300 >/dev/null 2>&1 || true
-  done
-  return 1
+  [ -n "$bounds" ] || return 1
+  adb shell input tap $bounds >/dev/null 2>&1
+  note "pressed DOWNLOAD at $bounds"
+  return 0
 }
 
 probe_one() {
@@ -91,17 +95,22 @@ probe_one() {
   adb logcat -c >/dev/null 2>&1 || true
   adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "$url" \
     -n "$PKG/.receiver.ShareActivity" >/dev/null 2>&1 || true
-  if ! tap_download "$label"; then
+  if ! press_lowest_download "$label"; then
     echo "FAIL: $label never showed a DOWNLOAD button"
     FAILED=1
     return 0
   fi
 
   echo "== $label: wait for a file to land"
+  # The first press opens the sheet; the sheet's own button starts the download. So while nothing has
+  # landed, a DOWNLOAD still on screen is pressed again - that is the second press, not an app change.
   for i in $(seq 1 60); do
     sleep 5
     found=$(adb shell "ls '/sdcard/Movies/AK Grab' 2>/dev/null" | tr -d '\r' | grep -i '\.mp4$' | head -1)
     [ -n "$found" ] && break
+    if [ $((i % 2)) -eq 0 ]; then
+      press_lowest_download "$label-wait-$i" || true
+    fi
   done
   adb shell "ls -la '/sdcard/Movies/AK Grab' 2>&1" | tr -d '\r' > "$OUT/folder-after-$label.txt" 2>&1 || true
   echo "--- the folder after the $label download"
@@ -119,8 +128,10 @@ probe_one() {
     return 0
   fi
   echo "   landed: $found"
+  # Only the duplicate suffixes count. "Big Buck Bunny (2008).mp4" is a title, not a defect, and a
+  # check that called it one would be wrong on every real video with a year in its name.
   case "$found" in
-    *" ("*")"*)
+    *" (1)."*|*" (2)."*|*" (3)."*|*" (4)."*|*" (5)."*|*" (6)."*|*" (7)."*|*" (8)."*|*" (9)."*)
       echo "RESULT: $label landed as '$found' - numbered"
       NUMBERED=1
       ;;
