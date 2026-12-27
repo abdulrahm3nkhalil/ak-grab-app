@@ -13,29 +13,38 @@ class FormatKindsTest {
         Format(format_id = "0", container = container, vcodec = vcodec, acodec = acodec)
 
     @Test
-    fun `a direct audio link with no codec names is audio`() {
-        // what yt-dlp returns for http://host/tag-test.m4a: one format, nothing named
-        val direct = format(container = "m4a")
+    fun `a direct audio link is audio`() {
+        // exactly what the engine returns for http://host/tag-test.m4a:
+        // {"ext": "m4a", "vcodec": "none", "acodec": null}
+        val direct = format(container = "m4a", vcodec = "none")
         assertTrue(FormatKinds.isAudio(direct))
         assertFalse(FormatKinds.isVideo(direct))
     }
 
     @Test
-    fun `a direct video link with no codec names is video`() {
+    fun `a direct video link is video`() {
+        // {"ext": "mp4", "vcodec": null, "acodec": null}
         val direct = format(container = "mp4")
         assertTrue(FormatKinds.isVideo(direct))
         assertFalse(FormatKinds.isAudio(direct))
     }
 
     @Test
-    fun `a format that names its codecs is placed by them, not the extension`() {
-        val audio = format(container = "m4a", acodec = "aac", vcodec = "none")
+    fun `a named audio codec with no video is audio`() {
+        val audio = format(container = "webm", acodec = "opus", vcodec = "none")
         assertTrue(FormatKinds.isAudio(audio))
         assertFalse(FormatKinds.isVideo(audio))
 
-        val video = format(container = "mp4", vcodec = "h264", acodec = "aac")
-        assertTrue(FormatKinds.isVideo(video))
-        assertFalse(FormatKinds.isAudio(video))
+        val unnamedVideo = format(container = "m4a", acodec = "aac")
+        assertTrue(FormatKinds.isAudio(unnamedVideo))
+        assertFalse(FormatKinds.isVideo(unnamedVideo))
+    }
+
+    @Test
+    fun `a format that carries both is video`() {
+        val muxed = format(container = "mp4", vcodec = "h264", acodec = "aac")
+        assertTrue(FormatKinds.isVideo(muxed))
+        assertFalse(FormatKinds.isAudio(muxed))
     }
 
     @Test
@@ -55,8 +64,8 @@ class FormatKindsTest {
     }
 
     @Test
-    fun `a card splits a direct audio link into the audio group only`() {
-        val formats = listOf(format(container = "m4a"))
+    fun `a direct audio link fills the audio group and leaves the video group empty`() {
+        val formats = listOf(format(container = "m4a", vcodec = "none"))
         assertEquals(1, formats.count { FormatKinds.isAudio(it) })
         assertEquals(0, formats.count { FormatKinds.isVideo(it) })
     }
