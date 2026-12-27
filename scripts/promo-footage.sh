@@ -123,8 +123,16 @@ PY
 python3 /tmp/serve.py >/dev/null 2>&1 &
 SRV_PID=$!
 sleep 2
-curl -sf "$URL" -o /dev/null || fail "the page server is not answering on $PORT"
+# checked on the host's own loopback: 10.0.2.2 is the emulator's name for this machine and means
+# nothing from the runner itself, which is how the first attempt failed while the server was up
+UP=0
+for i in $(seq 1 10); do
+  if curl -sf "http://127.0.0.1:$PORT/page.html" -o /dev/null; then UP=1; break; fi
+  sleep 1
+done
+[ "$UP" = "1" ] || fail "the page server is not answering on 127.0.0.1:$PORT"
 note "   serving $URL"
+note "   the clips: $(stat -c%s /tmp/bb720.mp4) bytes of 720p, $(stat -c%s /tmp/bb360.mp4) bytes of 360p"
 
 # --- install, and get past the welcome flow with the camera off -------------------------------
 note "== install"
