@@ -197,7 +197,13 @@ class TagsFlowTest {
     private fun tagsOf(file: Uri): Map<String, String> {
         val retriever = MediaMetadataRetriever()
         try {
-            retriever.setDataSource(context, file)
+            // a file:// uri from the folder listing is not a content uri; setDataSource(context, uri)
+            // only understands content:// and would throw for this one
+            if (file.scheme == "file") {
+                retriever.setDataSource(file.path)
+            } else {
+                retriever.setDataSource(context, file)
+            }
             fun read(key: Int) = retriever.extractMetadata(key).orEmpty()
             return mapOf(
                 "album" to read(MediaMetadataRetriever.METADATA_KEY_ALBUM),
