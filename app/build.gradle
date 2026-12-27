@@ -224,7 +224,6 @@ dependencies {
     // UiAutomator sees every window on the screen, not one Espresso root: the tags test needs it
     // because two stacked bottom sheets cannot be told apart by root.
     androidTestImplementation "androidx.test.uiautomator:uiautomator:2.3.0"
-    androidTestImplementation "androidx.test.uiautomator:uiautomator:2.3.0"
 
     implementation 'io.reactivex.rxjava2:rxandroid:2.1.1'
     implementation 'com.devbrackets.android:exomedia:5.2.0'
