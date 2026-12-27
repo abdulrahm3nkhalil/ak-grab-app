@@ -1,0 +1,206 @@
+#!/usr/bin/env bash
+# AK Grab tags smoke: a tag typed into the Tags sheet really ends up inside the downloaded file.
+#
+# This is not a screenshot pass. The file that lands on the device is pulled off it and read with
+# ffprobe, so the claim "the tag is written into the file" is checked against the bytes rather than
+# against the app's own opinion of what it did.
+#
+# The download is a plain audio file served from the runner over 10.0.2.2, because a YouTube link
+# fails from a datacenter IP and the point here is the tag, not the extractor.
+#
+# Usage: scripts/metadata-smoke.sh   (run on an emulator with the debug APK installed)
+set -uo pipefail
+
+PKG=com.ak.grab
+PORT=8766
+OUT=emulator-out-metadata
+URL="http://10.0.2.2:$PORT/tag-test.m4a"
+ALBUM="Smoke Album"
+TRACK="4"
+YEAR="2026"
+mkdir -p "$OUT"
+
+adb() { command timeout 90 adb "$@"; }
+
+# $1, when given, is the APK to install first (the emulator job passes the x86_64 debug split).
+APK="${1:-}"
+
+fail() {
+  echo "FAIL: $*"
+  echo "--- the dumps from this run are in $OUT"
+  exit 1
+}
+
+note() { echo "   $*"; }
+
+shot() {
+  adb exec-out screencap -p > "$OUT/$1.png" 2>/dev/null || true
+  echo "   screenshot $OUT/$1.png"
+}
+
+dump() {
+  local name="$1"
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb shell cat /sdcard/ui.xml > "$OUT/ui-$name.xml" 2>/dev/null
+  [ -s "$OUT/ui-$name.xml" ] || fail "uiautomator produced no dump ($name)"
+}
+
+# Tap the first node whose text or content-desc matches, by reading a dump. The bounds come from the
+# dump rather than a guess, so a layout change cannot silently tap empty space.
+tap_text() {
+  local label="$1" name="$2" bounds x y
+  dump "$name"
+  bounds=$(python3 - "$OUT/ui-$name.xml" "$label" <<'PY'
+import re, sys
+data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+want = sys.argv[2].lower()
+for m in re.finditer(r'<node[^>]*>', data):
+    tag = m.group(0)
+    text = re.search(r'text="([^"]*)"', tag)
+    desc = re.search(r'content-desc="([^"]*)"', tag)
+    value = ((text.group(1) if text else '') + ' ' + (desc.group(1) if desc else '')).lower()
+    if want in value:
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+        if b:
+            x1, y1, x2, y2 = map(int, b.groups())
+            print(f"{(x1 + x2) // 2} {(y1 + y2) // 2}")
+            break
+PY
+)
+  [ -n "$bounds" ] || return 1
+  read -r x y <<< "$bounds"
+  adb shell input tap "$x" "$y" >/dev/null 2>&1
+  return 0
+}
+
+wait_for_file() {
+  # $1 extension, $2 seconds. Audio lands in Music/AK Grab, video in Movies/AK Grab.
+  local ext="$1" limit="${2:-300}" waited=0 found=""
+  while [ "$waited" -lt "$limit" ]; do
+    found=$(adb shell "ls -t '/sdcard/Music/AK Grab' '/sdcard/Movies/AK Grab' 2>/dev/null" \
+      | tr -d '\r' | grep -i "\.$ext$" | head -1)
+    if [ -n "$found" ]; then echo "$found"; return 0; fi
+    sleep 5
+    waited=$((waited + 5))
+  done
+  return 1
+}
+
+if [ -n "$APK" ]; then
+  echo "== install $APK"
+  [ -f "$APK" ] || fail "the APK to install is not there: $APK"
+  adb install -r -g "$APK" >/dev/null 2>&1 || fail "could not install $APK"
+  adb shell pm list packages | tr -d '\r' | grep -qx "package:$PKG" || fail "the app is not installed after install"
+  note "installed"
+fi
+
+echo "== a small audio file for the device to download"
+ffmpeg -v error -y -f lavfi -i "sine=frequency=440:duration=3" -c:a aac -b:a 64k /tmp/tag-test.m4a \
+  || fail "could not make the test file"
+ls -l /tmp/tag-test.m4a
+( cd /tmp && python3 -m http.server "$PORT" >/dev/null 2>&1 ) &
+SERVER=$!
+trap 'kill "$SERVER" 2>/dev/null' EXIT
+sleep 2
+curl -sf "http://127.0.0.1:$PORT/tag-test.m4a" -o /tmp/served.m4a || fail "the test server is not answering"
+
+echo "== clear the folders the download could land in"
+adb shell "rm -rf '/sdcard/Music/AK Grab' '/sdcard/Movies/AK Grab'" >/dev/null 2>&1 || true
+
+echo "== paste the link on the home screen"
+adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+sleep 2
+adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
+sleep 8
+shot 01-home
+# the search field is the only EditText on the home screen
+dump 01-home
+FIELD=$(python3 - "$OUT/ui-01-home.xml" <<'PY'
+import re, sys
+data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+for m in re.finditer(r'<node[^>]*>', data):
+    tag = m.group(0)
+    if 'class="android.widget.EditText"' in tag:
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+        if b:
+            x1, y1, x2, y2 = map(int, b.groups())
+            print(f"{(x1 + x2) // 2} {(y1 + y2) // 2}")
+            break
+PY
+)
+[ -n "$FIELD" ] || fail "no search field on the home screen"
+read -r FX FY <<< "$FIELD"
+adb shell input tap "$FX" "$FY" >/dev/null 2>&1
+sleep 1
+adb shell input text "$URL" >/dev/null 2>&1
+adb shell input keyevent 66 >/dev/null 2>&1
+sleep 10
+shot 02-card
+
+echo "== open the audio group, then the Tags sheet"
+# the card shows a VIDEO group and an AUDIO group; the audio one carries the tags chip
+if tap_text "AUDIO" 02-card; then sleep 4; else note "no AUDIO group header found; the card may already show it"; fi
+shot 03-audio-tab
+if ! tap_text "Tags" 03-audio-tab; then
+  # the adjust chips sit under "More options" when the card is collapsed
+  note "no Tags chip yet; opening More options"
+  tap_text "More options" 03-audio-tab || true
+  sleep 3
+  shot 03b-more-options
+  tap_text "Tags" 03b-more-options || fail "the Tags chip is not on the card (dumps in $OUT)"
+fi
+sleep 4
+shot 04-tags-sheet
+dump 04-tags-sheet
+grep -q 'Album' "$OUT/ui-04-tags-sheet.xml" || fail "the Tags sheet has no Album field"
+grep -q 'Genre' "$OUT/ui-04-tags-sheet.xml" || fail "the Tags sheet has no Genre field"
+note "the sheet shows the audio tags"
+
+echo "== type the tags"
+# the fields are TextInputLayouts: tap the field by its hint text, then type into it
+for pair in "Album:$ALBUM" "Track number:$TRACK" "Year:$YEAR"; do
+  label="${pair%%:*}"; value="${pair#*:}"
+  if tap_text "$label" 04-tags-sheet; then
+    sleep 1
+    adb shell input text "$(echo "$value" | sed 's/ /%s/g')" >/dev/null 2>&1
+    sleep 1
+  else
+    fail "could not find the $label field to type into"
+  fi
+done
+shot 05-tags-typed
+tap_text "Save tags" 05-tags-typed || fail "no Save button on the Tags sheet"
+sleep 3
+shot 06-saved
+
+echo "== download it"
+if tap_text "DOWNLOAD" 06-saved; then sleep 3; else
+  # the card's own button says DOWNLOAD too; fall back to the one on the card
+  tap_text "DOWNLOAD" 02-card || fail "no DOWNLOAD button anywhere"
+  sleep 3
+fi
+shot 07-downloading
+
+FILE=$(wait_for_file m4a 420 || true)
+[ -n "$FILE" ] || fail "no audio file landed in Music/AK Grab within seven minutes"
+note "landed: $FILE"
+
+echo "== read the tags out of the file itself"
+adb pull "$FILE" "$OUT/landed.m4a" >/dev/null 2>&1 || fail "could not pull $FILE off the device"
+[ -s "$OUT/landed.m4a" ] || fail "the pulled file is empty"
+ffprobe -v error -show_entries format_tags -of json "$OUT/landed.m4a" > "$OUT/landed-tags.json" 2>&1
+cat "$OUT/landed-tags.json"
+
+python3 - "$OUT/landed-tags.json" "$ALBUM" "$TRACK" "$YEAR" <<'PY' || fail "the tags in the file are not the tags that were typed"
+import json, sys
+tags = json.load(open(sys.argv[1])).get("format", {}).get("tags", {})
+tags = {k.lower(): str(v) for k, v in tags.items()}
+want = {"album": sys.argv[2], "track": sys.argv[3], "date": sys.argv[4]}
+bad = {k: (v, tags.get(k)) for k, v in want.items() if tags.get(k) != v}
+if bad:
+    print("mismatched tags:", bad)
+    sys.exit(1)
+print("album, track and year are in the file exactly as typed")
+PY
+
+echo "== PASS: a typed tag is written into the downloaded file"

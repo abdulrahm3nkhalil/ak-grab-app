@@ -1150,3 +1150,138 @@ jobs:
           path: |
             emulator-out-motion/**
           if-no-files-found: warn
+  # A tag typed into the sheet, in the file that lands. The file is pulled off the emulator and read
+  # with ffprobe, so the pass is the bytes, not the app's own account of what it did.
+  metadata:
+    runs-on: ubuntu-24.04
+    needs: apk
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Put adb on PATH
+        run: |
+          set -euo pipefail
+          for d in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" /usr/local/lib/android/sdk "$HOME/Android/Sdk"; do
+            [ -n "$d" ] || continue
+            if [ -x "$d/platform-tools/adb" ]; then
+              echo "$d/platform-tools" >> "$GITHUB_PATH"
+              "$d/platform-tools/adb" version
+              exit 0
+            fi
+          done
+          echo "::error::adb is not on this runner image"
+          exit 1
+
+      - name: Download the debug APK built once by the apk job
+        uses: actions/download-artifact@v4
+        with:
+          name: ak-debug-apk
+          path: apk
+
+      - name: Locate APK
+        id: apk
+        run: |
+          APK=$(find apk -name "*x86_64*.apk" | head -1)
+          [ -n "$APK" ] || APK=$(find apk -name "*.apk" | head -1)
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+          test -n "$APK"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Boot the emulator and type a tag
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set -x
+            chmod +x scripts/metadata-smoke.sh
+            scripts/metadata-smoke.sh "${{ steps.apk.outputs.path }}"
+
+      - name: Upload what the run saw
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: metadata-smoke-output
+          path: |
+            emulator-out-metadata/**
+          if-no-files-found: warn
+
+  # Does the first download of a title keep its own name? One download, one empty folder, and the
+  # folder listing plus the worker's own lines kept as evidence.
+  name-probe:
+    runs-on: ubuntu-24.04
+    needs: apk
+    timeout-minutes: 25
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Put adb on PATH
+        run: |
+          set -euo pipefail
+          for d in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" /usr/local/lib/android/sdk "$HOME/Android/Sdk"; do
+            [ -n "$d" ] || continue
+            if [ -x "$d/platform-tools/adb" ]; then
+              echo "$d/platform-tools" >> "$GITHUB_PATH"
+              "$d/platform-tools/adb" version
+              exit 0
+            fi
+          done
+          echo "::error::adb is not on this runner image"
+          exit 1
+
+      - name: Download the debug APK built once by the apk job
+        uses: actions/download-artifact@v4
+        with:
+          name: ak-debug-apk
+          path: apk
+
+      - name: Locate APK
+        id: apk
+        run: |
+          APK=$(find apk -name "*x86_64*.apk" | head -1)
+          [ -n "$APK" ] || APK=$(find apk -name "*.apk" | head -1)
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+          test -n "$APK"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Boot the emulator and download one file
+        id: probe
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set -x
+            chmod +x scripts/name-probe.sh
+            scripts/name-probe.sh "${{ steps.apk.outputs.path }}"
+
+      - name: Upload what the run saw
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: name-probe-output
+          path: |
+            emulator-out-name/**
+          if-no-files-found: warn
