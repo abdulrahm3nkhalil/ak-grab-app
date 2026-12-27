@@ -192,9 +192,10 @@ else
 fi
 
 # back to the button, and press it: the queue row is what the home frame is about
-# The queue comes from the home field, not from the sheet: the field and its DOWNLOAD button are at
-# fixed places on this device (381 and 536 on a 1080x1920 screen, the same numbers the promo take
-# used), and the press that was aimed at the sheet's button kept landing in the gesture bar.
+# The queue comes from the home screen: the field takes the link, the home button reads it, and the
+# app answers with its sheet - which is where the download is actually started. The sheet's button is
+# the LAST node on screen carrying that label (the home screen has one too), so the press goes to the
+# one furthest down the screen.
 adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
 sleep 2
 adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1
@@ -205,10 +206,43 @@ adb shell input text "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/1080/
 sleep 2
 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
 sleep 2
-dump "03-home-field"
-shot "03-home-field"
 adb shell input tap 540 536 >/dev/null 2>&1 || true
-echo "   pressed the home screen's DOWNLOAD"
+echo "   pressed the home screen's DOWNLOAD; the app answers with its sheet"
+sleep 8
+adb shell input swipe 540 1600 540 1150 400 >/dev/null 2>&1 || true
+sleep 3
+dump "03-sheet-ready"
+press_lowest_download() {
+  local label="$1"
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb shell cat /sdcard/ui.xml > "$OUT/ui-$label.xml" 2>/dev/null
+  local bounds
+  bounds=$(python3 - "$OUT/ui-$label.xml" <<'PY3'
+import re, sys
+data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+best = None
+for node in re.finditer(r'<node[^>]*>', data):
+    tag = node.group(0)
+    t = re.search(r'text="([^"]*)"', tag)
+    if not t or 'DOWNLOAD' not in t.group(1).upper():
+        continue
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+    if not b:
+        continue
+    x1, y1, x2, y2 = map(int, b.groups())
+    if best is None or y1 > best[1]:
+        best = ((x1 + x2) // 2, y1, (y1 + y2) // 2)
+if best:
+    print(best[0], best[2])
+PY3
+)
+  [ -n "$bounds" ] || return 1
+  echo "   pressing the sheet's DOWNLOAD at $bounds"
+  adb shell input tap $bounds
+  return 0
+}
+press_lowest_download "03-sheet-press" || adb shell input tap 540 1860 >/dev/null 2>&1 || true
+sleep 6
 # mid-progress, not at the end: the row's bar has to be visibly part-filled
 GOT=0
 for i in $(seq 1 24); do
