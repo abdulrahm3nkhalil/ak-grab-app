@@ -238,18 +238,60 @@ for i in $(seq 1 12); do
 done
 shot 02-card
 
-echo "== open the audio group, then the Tags sheet"
-# the card shows a VIDEO group and an AUDIO group; the audio one carries the tags chip
-if tap_text "AUDIO" 02-card; then sleep 4; else note "no AUDIO group header found; the card may already show it"; fi
-shot 03-audio-tab
-if ! tap_text "Tags" 03-audio-tab; then
-  # the adjust chips sit under "More options" when the card is collapsed
-  note "no Tags chip yet; opening More options"
-  tap_text "More options" 03-audio-tab || true
+echo "== select the audio row, which is what brings the adjust panel and its chips"
+# The Tags chip is not on the card: it lives in the adjust panel, and that panel is inflated only once
+# a format row is chosen. Every run before this one looked for a chip on a card where nothing was
+# selected and failed on a label that could not exist yet.
+ROW=$(python3 - "$OUT/ui-02-card.xml" <<'ZW7'
+import re, sys
+try:
+    data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(0)
+for m in re.finditer(r'<node[^>]*>', data):
+    tag = m.group(0)
+    t = re.search(r'text="([^"]*)"', tag)
+    if not t or 'audio only' not in t.group(1).lower():
+        continue
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+    if b:
+        x1, y1, x2, y2 = map(int, b.groups())
+        print(f"{(x1 + x2) // 2} {(y1 + y2) // 2}")
+        break
+ZW7
+)
+if [ -n "$ROW" ]; then
+  adb shell input tap $ROW >/dev/null 2>&1
+  note "selected the audio row at $ROW"
+else
+  note "no 'audio only' row on the card; trying the AUDIO group header"
+  tap_text "AUDIO" 02-card || true
+fi
+# wait for the adjust panel by waiting for a chip that only exists there, not for a fixed sleep
+CHIP=0
+for i in $(seq 1 10); do
+  sleep 3
+  dump "03-adjust-$i"
+  if grep -qiE 'text="(Tags|Thumbnail|Audio format|Subtitles)"' "$OUT/ui-03-adjust-$i.xml" 2>/dev/null; then
+    CHIP=1
+    note "the adjust panel is up (pass $i)"
+    break
+  fi
+done
+shot 03-adjust
+if [ "$CHIP" != "1" ]; then
+  note "no adjust chip appeared; opening More options as a fallback"
+  tap_text "More options" 03-adjust || true
   sleep 3
   shot 03b-more-options
-  tap_text "Tags" 03b-more-options || fail "the Tags chip is not on the card (dumps in $OUT)"
 fi
+if [ "$CHIP" != "1" ]; then
+  fail "the adjust panel never appeared after selecting the audio row (dumps in $OUT)"
+fi
+if ! tap_text "Tags" "03-tags-tap"; then
+  fail "the Tags chip is not in the adjust panel (dumps in $OUT)"
+fi
+note "opened the Tags sheet"
 sleep 4
 shot 04-tags-sheet
 dump 04-tags-sheet
