@@ -81,6 +81,14 @@ class DownloadWorker(
     @OptIn(ExperimentalStdlibApi::class)
     @SuppressLint("RestrictedApi")
     override suspend fun runWork(): Result {
+        // Every download ends here, whatever started it: the card, a re-download from history, a
+        // queue resumed at boot, a scheduled start. The engine is copied out of the APK on first
+        // launch, and waiting here is what makes the guarantee true for all of them - retrying
+        // rather than failing, so a slow first copy costs a few seconds and shows nobody an error.
+        if (!RuntimeManager.awaitReady()) {
+            android.util.Log.i("AKGRAB_WORK", "the engine is not ready yet; retrying")
+            return Result.retry()
+        }
         val workManager = WorkManager.Companion.getInstance(context)
         if (workManager.isOtherDownloadRunning("download") || isStopped) {
             android.util.Log.i("AKGRAB_WORK", "start refused running=${workManager.isOtherDownloadRunning("download")} stopped=$isStopped")
