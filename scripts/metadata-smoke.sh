@@ -45,6 +45,60 @@ dump() {
   [ -s "$OUT/ui-$name.xml" ] || fail "uiautomator produced no dump ($name)"
 }
 
+# Tap a label in a dump that is already on disk, without taking a new one.
+tap_text_in() {
+  local file="$1" label="$2" bounds
+  [ -s "$file" ] || return 1
+  bounds=$(python3 - "$file" "$label" <<'ZS3'
+import re, sys
+data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+want = sys.argv[2].lower()
+for m in re.finditer(r'<node[^>]*>', data):
+    tag = m.group(0)
+    text = re.search(r'text="([^"]*)"', tag)
+    desc = re.search(r'content-desc="([^"]*)"', tag)
+    value = ((text.group(1) if text else '') + ' ' + (desc.group(1) if desc else '')).lower()
+    if want in value:
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+        if b:
+            x1, y1, x2, y2 = map(int, b.groups())
+            print(f"{(x1 + x2) // 2} {(y1 + y2) // 2}")
+            break
+ZS3
+)
+  [ -n "$bounds" ] || return 1
+  adb shell input tap $bounds >/dev/null 2>&1
+  return 0
+}
+
+# A swipe inside the largest scrollable view in a dump, from 80% of its height to 20% of it. Taken
+# from the dump so it lands on the list rather than on a drag handle or a pinned button.
+scroll_swipe() {
+  python3 - "$1" <<'ZS4'
+import re, sys
+try:
+    data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(0)
+best = None
+for m in re.finditer(r'<node[^>]*>', data):
+    tag = m.group(0)
+    if 'scrollable="true"' not in tag:
+        continue
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+    if not b:
+        continue
+    x1, y1, x2, y2 = map(int, b.groups())
+    area = (x2 - x1) * (y2 - y1)
+    if best is None or area > best[0]:
+        best = (area, x1, y1, x2, y2)
+if best:
+    _, x1, y1, x2, y2 = best
+    h = y2 - y1
+    print(f"{(x1 + x2) // 2} {y1 + int(h * 0.8)} {(x1 + x2) // 2} {y1 + int(h * 0.2)}")
+ZS4
+}
+
 # Tap the first node whose text or content-desc matches, by reading a dump. The bounds come from the
 # dump rather than a guess, so a layout change cannot silently tap empty space.
 tap_text() {
@@ -304,15 +358,24 @@ note "the sheet shows the audio tags"
 
 echo "== type the tags"
 # the fields are TextInputLayouts: tap the field by its hint text, then type into it
+# The sheet's fields are longer than the screen: Year and everything after it are below the fold, so
+# each label is looked for, the fields list scrolled when it is not there, and the label tapped once
+# it is. The keyboard stays up between fields, so the scroll happens under it.
 for pair in "Album:$ALBUM" "Track number:$TRACK" "Year:$YEAR"; do
   label="${pair%%:*}"; value="${pair#*:}"
-  if tap_text "$label" 04-tags-sheet; then
+  FOUND=0
+  for i in $(seq 1 6); do
+    dump "04-field-$i"
+    if tap_text_in "$OUT/ui-04-field-$i.xml" "$label"; then FOUND=1; break; fi
+    SWIPE=$(scroll_swipe "$OUT/ui-04-field-$i.xml")
+    [ -n "$SWIPE" ] || SWIPE="160 330 160 110"
+    adb shell input swipe $SWIPE 350 >/dev/null 2>&1
     sleep 1
-    adb shell input text "$(echo "$value" | sed 's/ /%s/g')" >/dev/null 2>&1
-    sleep 1
-  else
-    fail "could not find the $label field to type into"
-  fi
+  done
+  [ "$FOUND" = "1" ] || fail "could not find the $label field to type into (dumps in $OUT)"
+  sleep 1
+  adb shell input text "$(echo "$value" | sed 's/ /%s/g')" >/dev/null 2>&1
+  sleep 1
 done
 shot 05-tags-typed
 tap_text "Save tags" 05-tags-typed || fail "no Save button on the Tags sheet"
