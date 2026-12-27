@@ -17,6 +17,7 @@ import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -96,6 +97,41 @@ class TagsFlowTest {
     }
 
     /**
+     * Fill from the link asks the engine for the fields this sheet reads and writes the answers into
+     * the fields nobody has typed in.
+     *
+     * No download and no MediaStore in this one: what it asserts is the sheet's own state right
+     * after the press, which is what a person sees. The download half of the feature is the other
+     * test's job, and it fails on a step this test never reaches.
+     */
+    @Test
+    fun fillFromTheLinkPrefillsAnEmptyField() {
+        context.startActivity(
+            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+        must(By.res(pkg, "home_link_input"), "the home screen")
+        waitForEngine()
+
+        must(By.res(pkg, "home_link_input"), "the link field").text = url
+        openCard()
+
+        // an audio download is what carries album; the row's label is the engine's format note
+        must(By.textContains("audio only"), "the audio row").click()
+
+        openTagsSheet()
+
+        val before = filledFields()
+        // Fill sits under the fields, so on this emulator it starts below the fold
+        scrollSheetTo(By.res(pkg, "metadata_autofill"), "Fill from the link").click()
+
+        val after = waitForFilledField(180_000)
+        assertTrue(
+            "Fill from the link left every field as it was (before: $before, after: $after)",
+            after.isNotEmpty() && after != before
+        )
+    }
+
+    /**
      * Opens the Tags sheet from More options and refuses to continue until the sheet is really up:
      * the fields container, the scroll view and Save, all three, in one pass.
      */
@@ -120,6 +156,41 @@ class TagsFlowTest {
         val fields = container.findObjects(By.clazz("android.widget.EditText"))
         val first = fields.firstOrNull() ?: throw AssertionError("the Tags sheet drew no fields")
         first.setText(value)
+    }
+
+    /**
+     * Finds a view in the tags sheet, swiping the sheet up when it is not on the screen yet. The
+     * sheet is taller than this emulator, so anything under the first five fields - Fill from the
+     * link, and Save once the sheet is scrolled - has to be brought into view before it is pressed.
+     */
+    private fun scrollSheetTo(selector: BySelector, what: String, attempts: Int = 4): UiObject2 {
+        device.wait(Until.findObject(selector), 2_000)?.let { return it }
+        val sheet = must(By.res(pkg, "metadata_scroll"), "the tags sheet")
+        repeat(attempts) {
+            val bounds = sheet.visibleBounds
+            device.swipe(bounds.centerX(), bounds.bottom - 40, bounds.centerX(), bounds.top + 40, 20)
+            device.wait(Until.findObject(selector), 3_000)?.let { return it }
+        }
+        throw AssertionError("$what never came into view in the tags sheet")
+    }
+
+    /** The text of the sheet's fields that hold something, in the order the sheet draws them. */
+    private fun filledFields(): List<String> {
+        val container = device.findObject(By.res(pkg, "metadata_fields")) ?: return emptyList()
+        return container.findObjects(By.clazz("android.widget.EditText"))
+            .map { it.text?.toString()?.trim().orEmpty() }
+            .filter { it.isNotEmpty() }
+    }
+
+    /** Waits for the engine's answer to reach the sheet. */
+    private fun waitForFilledField(timeoutMs: Long): List<String> {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            val filled = filledFields()
+            if (filled.isNotEmpty()) return filled
+            Thread.sleep(2_000)
+        }
+        return emptyList()
     }
 
     /**
