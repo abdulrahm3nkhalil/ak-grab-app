@@ -418,6 +418,12 @@ class DownloadAudioFragment(private var resultItem: ResultItem? = null, private 
                                     val bottomSheet = LyricsBottomSheetDialog(downloadItem, resultItem?.urls ?: "", changed)
                                     bottomSheet.show(parentFragmentManager, "lyricsSheet")
                                 }
+                            },
+                            metadataClicked = { changed ->
+                                if (parentFragmentManager.findFragmentByTag("metadataSheet") == null) {
+                                    val bottomSheet = MetadataBottomSheetDialog(downloadItem, changed)
+                                    bottomSheet.show(parentFragmentManager, "metadataSheet")
+                                }
                             }
                         )
                     }

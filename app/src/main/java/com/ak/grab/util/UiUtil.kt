@@ -59,6 +59,7 @@ import com.afollestad.materialdialogs.utils.MDUtil.textChanged
 import com.ak.grab.R
 import com.ak.grab.core.packages.PackageBase
 import com.ak.grab.database.enums.DownloadType
+import com.ak.grab.database.enums.MetadataTag
 import com.ak.grab.database.models.CommandTemplate
 import com.ak.grab.database.models.DownloadItem
 import com.ak.grab.database.models.Format
@@ -1362,8 +1363,24 @@ object UiUtil {
         extraCommandsClicked: (changed: (newExtraCommandString: String) -> Unit) -> Unit,
         liveFromStart: (Boolean) -> Unit,
         waitForVideo: (Boolean, Int) -> Unit,
+        metadataClicked: ((changed: () -> Unit) -> Unit)? = null
     ){
         val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
+
+        val tagsChip = view.findViewById<Chip>(R.id.tags)
+        // the sheet edits one download's tags; with several selected there is nothing honest to show
+        tagsChip.visibility = if (items.size == 1 && metadataClicked != null) View.VISIBLE else View.GONE
+        fun updateTagsBadge() {
+            if (items.size == 1) {
+                val edited = MetadataTag.tagsOf(items.first())
+                tagsChip.createBadge(context, if (edited.isNullOrEmpty()) 0 else 1)
+            }
+        }
+        updateTagsBadge()
+        tagsChip.setOnClickListener {
+            // one item only: the sheet edits the tags of a single download
+            if (items.size == 1 && metadataClicked != null) metadataClicked { updateTagsBadge() }
+        }
 
         val adjustThumbnail = view.findViewById<Chip>(R.id.thumbnail)
         fun calculateAdjustThumbnailChangeCount() {
@@ -1913,7 +1930,8 @@ object UiUtil {
         mergeCutsChanged: (Boolean) -> Unit,
         extraCommandsClicked: (changed: (newExtraCommandString: String) -> Unit) -> Unit,
         lyricsClicked: ((changed: () -> Unit) -> Unit)? = null,
-        lyricsChanged: (() -> Unit)? = null
+        lyricsChanged: (() -> Unit)? = null,
+        metadataClicked: ((changed: () -> Unit) -> Unit)? = null
     ){
         val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
 
@@ -1954,6 +1972,21 @@ object UiUtil {
                 .setIcon(R.drawable.ic_lyrics)
                 .setNegativeButton(context.resources.getString(R.string.dismiss)) { _: DialogInterface?, _: Int -> }
                 .show()
+        }
+
+        val tagsChip = view.findViewById<Chip>(R.id.tags)
+        // the sheet edits one download's tags; with several selected there is nothing honest to show
+        tagsChip.visibility = if (items.size == 1 && metadataClicked != null) View.VISIBLE else View.GONE
+        fun updateTagsBadge() {
+            if (items.size == 1) {
+                val edited = MetadataTag.tagsOf(items.first())
+                tagsChip.createBadge(context, if (edited.isNullOrEmpty()) 0 else 1)
+            }
+        }
+        updateTagsBadge()
+        tagsChip.setOnClickListener {
+            // one item only: the sheet edits the tags of a single download
+            if (items.size == 1 && metadataClicked != null) metadataClicked { updateTagsBadge() }
         }
 
         val adjustThumbnail = view.findViewById<Chip>(R.id.thumbnail)

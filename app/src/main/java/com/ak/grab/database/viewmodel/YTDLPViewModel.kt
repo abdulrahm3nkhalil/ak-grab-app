@@ -31,4 +31,9 @@ class YTDLPViewModel(private val application: Application) : AndroidViewModel(ap
     fun getFilenameTemplatePreview(item: DownloadItem, filenameTemplate: String) : String {
         return ytdlpUtil.getFilenameTemplatePreview(item, filenameTemplate)
     }
+
+    /** Values to prefill the tags sheet with, by tag key */
+    suspend fun getMetadata(item: DownloadItem) : Map<String, String> {
+        return ytdlpUtil.getMetadata(item)
+    }
 }

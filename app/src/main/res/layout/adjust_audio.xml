@@ -48,6 +48,19 @@
                 app:cornerRadius="10dp" />
 
             <com.google.android.material.chip.Chip
+                android:id="@+id/tags"
+                style="@style/Widget.Material3.Chip.Assist.Elevated"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:outlineProvider="none"
+                android:text="@string/tags"
+                android:minWidth="30dp"
+                app:chipIconVisible="true"
+                app:chipIcon="@drawable/ic_edit"
+                app:cornerRadius="10dp" />
+
+            <com.google.android.material.chip.Chip
                 android:id="@+id/split_by_chapters"
                 style="@style/Widget.Material3.Chip.Filter.Elevated"
                 android:layout_width="wrap_content"

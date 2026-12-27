@@ -16,6 +16,7 @@ import com.ak.grab.core.RuntimeManager
 import com.ak.grab.core.models.YTDLRequest
 import com.ak.grab.database.dao.CommandTemplateDao
 import com.ak.grab.database.enums.DownloadType
+import com.ak.grab.database.enums.MetadataTag
 import com.ak.grab.database.models.ChapterItem
 import com.ak.grab.database.models.DownloadItem
 import com.ak.grab.database.models.Format
@@ -36,6 +37,7 @@ import com.ak.grab.util.Extensions.toStringDuration
 import com.ak.grab.util.FileUtil
 import com.ak.grab.util.FormatUtil
 import com.google.gson.Gson
+import com.google.gson.JsonParser
 import com.google.gson.Strictness
 import com.google.gson.reflect.TypeToken
 import com.google.gson.stream.JsonReader
@@ -516,6 +518,37 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
         }
 
         return Result.success(formatCollection)
+    }
+
+    /**
+     * Values to prefill the tags sheet with, by tag key. Asks yt-dlp for the handful of fields the
+     * sheet reads instead of the whole info dict, and answers an empty map when the link cannot be
+     * read: a sheet that opens with empty fields is better than one that cannot open.
+     */
+    suspend fun getMetadata(item: DownloadItem): Map<String, String> {
+        val url = item.url
+        if (url.isBlank()) return emptyMap()
+        val request = YTDLRequest(url)
+        request.addOption("--print", MetadataTag.printTemplate())
+        request.applyDefaultOptionsForFetchingData(url)
+        if (url.isYoutubeURL()) {
+            request.setYoutubeExtractorArgs(url)
+        }
+        if (!request.hasOption("--no-check-certificates")) request.addOption("--no-check-certificates")
+
+        val json = try {
+            val out = RuntimeManager.getInstance().runKillable { processId ->
+                RuntimeManager.getInstance().execute(request, processId)
+            }.out
+            out.lines().lastOrNull { it.trimStart().startsWith("{") }
+                ?.let { JsonParser.parseString(it).asJsonObject }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Log.w("AKMETA", "could not read metadata for $url: ${e.message}")
+            null
+        } ?: return emptyMap()
+
+        return MetadataTag.pickValues(json, item.type)
     }
 
     suspend fun getFormats(url: String, ignoreInfoJSON: Boolean) : List<Format> {
@@ -1369,6 +1402,16 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
                         }
                     }
 
+                    // tags typed into the sheet. They are only worth anything if the file gets
+                    // metadata, so asking for tags turns embedding on for this download.
+                    val audioTags = downloadItem.audioPreferences.metadataTags
+                    if (audioTags.isNotEmpty()) {
+                        if (!embedMetadata) metadataCommands.addOption("--embed-metadata")
+                        MetadataTag.parseMetadataArgs(audioTags, DownloadType.audio).forEach {
+                            metadataCommands.addOption("--parse-metadata", it)
+                        }
+                    }
+
                     val cropThumb = downloadItem.audioPreferences.cropThumb ?: sharedPreferences.getBoolean("crop_thumbnail", true)
                     if (downloadItem.audioPreferences.embedThumb){
                         metadataCommands.addOption("--embed-thumbnail")
@@ -1427,6 +1470,14 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
 
                 if (embedMetadata) {
                     metadataCommands.add("--embed-metadata")
+                }
+
+                val videoTags = downloadItem.videoPreferences.metadataTags
+                if (videoTags.isNotEmpty()) {
+                    if (!embedMetadata) metadataCommands.add("--embed-metadata")
+                    MetadataTag.parseMetadataArgs(videoTags, DownloadType.video).forEach {
+                        metadataCommands.addOption("--parse-metadata", it)
+                    }
                 }
 
                 if (downloadItem.videoPreferences.writeSubs){
