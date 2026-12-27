@@ -2359,7 +2359,7 @@ object UiUtil {
         val preferences = PreferenceManager.getDefaultSharedPreferences(context)
 
         val filenameTemplatePresets = setOf(
-            "%(uploader).30B - %(title).170B"
+            FileNameTemplate.DEFAULT
         )
 
         val myTemplates = preferences.getStringSet("filename_templates", filenameTemplatePresets)!!.toMutableSet()

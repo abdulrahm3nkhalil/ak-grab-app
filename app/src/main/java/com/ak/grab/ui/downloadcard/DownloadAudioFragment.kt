@@ -35,6 +35,7 @@ import com.ak.grab.database.viewmodel.YTDLPViewModel
 import com.ak.grab.util.Extensions.applyFilenameTemplateForCuts
 import com.ak.grab.util.Extensions.createBadge
 import com.ak.grab.util.DestinationDialog
+import com.ak.grab.util.FileNameTemplate
 import com.ak.grab.util.FileUtil
 import com.ak.grab.util.FormatUtil
 import com.ak.grab.util.UiUtil
@@ -394,7 +395,7 @@ class DownloadAudioFragment(private var resultItem: ResultItem? = null, private 
                                     downloadItem.customFileNameTemplate = downloadItem.customFileNameTemplate.applyFilenameTemplateForCuts()
                                 }else{
                                     downloadItem.customFileNameTemplate = downloadViewModel.applySubdirectoryPreferences(
-                                        sharedPreferences.getString("file_name_template_audio", "%(uploader).30B - %(title).170B")!!
+                                        sharedPreferences.getString("file_name_template_audio", FileNameTemplate.DEFAULT)!!
                                     )
                                 }
 

@@ -15,6 +15,7 @@ import com.ak.grab.R
 import com.ak.grab.ui.more.settings.SettingHost
 import com.ak.grab.ui.more.settings.SettingModule
 import com.ak.grab.util.DestinationDialog
+import com.ak.grab.util.FileNameTemplate
 import com.ak.grab.util.FileUtil
 import com.ak.grab.util.TemporaryFilesUtil
 import com.ak.grab.util.UiUtil
@@ -111,7 +112,7 @@ object FolderSettingsModule: SettingModule {
             "file_name_template" -> {
                 pref.apply {
                     title = "${context.getString(R.string.file_name_template)} [${context.getString(R.string.video)}]"
-                    summary = preferences.getString(pref.key, "%(uploader).30B - %(title).170B")
+                    summary = preferences.getString(pref.key, FileNameTemplate.DEFAULT)
 
                     setOnPreferenceClickListener {
                         UiUtil.showFilenameTemplateDialog(host.getHostContext(),pref.summary.toString(), "${context.getString(
@@ -129,7 +130,7 @@ object FolderSettingsModule: SettingModule {
             "file_name_template_audio" -> {
                 pref.apply {
                     title = "${context.getString(R.string.file_name_template)} [${context.getString(R.string.audio)}]"
-                    summary = preferences.getString(pref.key, "%(uploader).30B - %(title).170B")
+                    summary = preferences.getString(pref.key, FileNameTemplate.DEFAULT)
 
                     setOnPreferenceClickListener {
                         UiUtil.showFilenameTemplateDialog(host.getHostContext(), pref.summary.toString(), "${context.getString(
