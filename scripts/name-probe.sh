@@ -48,13 +48,15 @@ curl -sf "http://127.0.0.1:$PORT/page.html" >/dev/null || { echo "FAIL: the page
 curl -sf "http://127.0.0.1:$PORT/name_probe.mp4" >/dev/null || { echo "FAIL: the video is not being served"; exit 1; }
 
 press_lowest_download() {
-  # One dump, the DOWNLOAD that sits lowest on the screen, one tap. The panel's DOWNLOAD opens the
-  # download sheet and the sheet has its own DOWNLOAD, so "the first one found" is not the one that
-  # starts anything: the lowest one is.
-  local label="$1" bounds
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  adb shell cat /sdcard/ui.xml > "$OUT/ui-$label.xml" 2>/dev/null
-  bounds=$(python3 - "$OUT/ui-$label.xml" <<'XY9'
+  # The panel's DOWNLOAD opens the download sheet, and the sheet's own DOWNLOAD sits below the fold
+  # until the sheet is scrolled: a single dump that finds nothing is not a sheet without a button.
+  # The sheet is nudged up between attempts, and the lowest DOWNLOAD on screen is the one that starts
+  # the download.
+  local label="$1" attempt bounds
+  for attempt in 1 2 3 4 5; do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb shell cat /sdcard/ui.xml > "$OUT/ui-$label-$attempt.xml" 2>/dev/null
+    bounds=$(python3 - "$OUT/ui-$label-$attempt.xml" <<'XY9'
 import re, sys
 try:
     data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
@@ -77,10 +79,15 @@ if best:
     print(f"{(x1 + x2) // 2} {(y1 + y2) // 2}")
 XY9
 )
-  [ -n "$bounds" ] || return 1
-  adb shell input tap $bounds >/dev/null 2>&1
-  note "pressed DOWNLOAD at $bounds"
-  return 0
+    if [ -n "$bounds" ]; then
+      adb shell input tap $bounds >/dev/null 2>&1
+      note "pressed DOWNLOAD at $bounds (attempt $attempt)"
+      return 0
+    fi
+    adb shell input swipe 540 1500 540 1050 300 >/dev/null 2>&1 || true
+    sleep 3
+  done
+  return 1
 }
 
 probe_one() {
