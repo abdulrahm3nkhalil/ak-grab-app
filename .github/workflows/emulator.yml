@@ -1262,6 +1262,15 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      # The probe builds its own sample video with ffmpeg, and this runner image has none: the first
+      # run died at "could not build the sample video" before it touched the app, and the emulator
+      # action still reported the step as successful. Installed here, the way the debug smoke does.
+      - name: Install ffmpeg for the sample video
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          ffmpeg -version | head -1
+
       - name: Boot the emulator and download one file
         id: probe
         continue-on-error: true

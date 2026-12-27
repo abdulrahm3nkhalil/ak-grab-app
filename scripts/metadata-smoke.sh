@@ -89,8 +89,14 @@ wait_for_file() {
 if [ -n "$APK" ]; then
   echo "== install $APK"
   [ -f "$APK" ] || fail "the APK to install is not there: $APK"
-  adb install -r -g "$APK" >/dev/null 2>&1 || fail "could not install $APK"
-  adb shell pm list packages | tr -d '\r' | grep -qx "package:$PKG" || fail "the app is not installed after install"
+  # the reason a failed install failed is the only useful thing in the line, so it is kept
+  adb install -r -g "$APK" > "$OUT/install.txt" 2>&1 || { cat "$OUT/install.txt"; fail "could not install $APK (see install.txt)"; }
+  adb shell dumpsys package "$PKG" 2>/dev/null | grep -E "versionName|firstInstallTime" | head -3 > "$OUT/package.txt" 2>&1 || true
+  if ! adb shell pm list packages | tr -d '\r' | grep -qx "package:$PKG"; then
+    cat "$OUT/install.txt" 2>/dev/null || true
+    adb shell pm list packages | tr -d '\r' | grep -c . > "$OUT/package-count.txt" 2>&1 || true
+    fail "the app is not installed after install (install.txt, package-count.txt)"
+  fi
   note "installed"
 fi
 
