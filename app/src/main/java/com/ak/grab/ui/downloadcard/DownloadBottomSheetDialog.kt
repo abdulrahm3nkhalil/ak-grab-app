@@ -35,6 +35,7 @@ import com.ak.grab.util.Extensions.loadThumbnail
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import com.ak.grab.R
+import com.ak.grab.core.RuntimeManager
 import com.ak.grab.database.enums.DownloadType
 import com.ak.grab.database.models.DownloadItem
 import com.ak.grab.database.models.ResultItem
@@ -1055,6 +1056,21 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             resultViewModel.cancelUpdateFormatsItemData()
             scheduleButton?.isEnabled = false
             downloadButton?.isEnabled = false
+            // The engine is copied out of the APK on first launch and the sheet can be used before
+            // that copy finishes. Waiting here is what keeps a new install's first press from
+            // failing with a zipimport error; the button says what it is waiting for.
+            val buttonText = downloadButton?.text
+            if (!RuntimeManager.initialized) {
+                downloadButton?.text = getString(R.string.ak_engine_preparing)
+            }
+            val ready = RuntimeManager.awaitReady()
+            downloadButton?.text = buttonText
+            if (!ready) {
+                downloadButton?.isEnabled = true
+                scheduleButton?.isEnabled = true
+                Toast.makeText(requireContext(), R.string.ak_engine_missing, Toast.LENGTH_LONG).show()
+                return@launch
+            }
             val item: DownloadItem = getDownloadItem()
             if (item.videoPreferences.alsoDownloadAsAudio){
                 val itemsToQueue = mutableListOf<DownloadItem>()
