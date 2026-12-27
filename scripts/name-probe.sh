@@ -53,7 +53,9 @@ press_lowest_download() {
   # The sheet is nudged up between attempts, and the lowest DOWNLOAD on screen is the one that starts
   # the download.
   local label="$1" attempt bounds
-  for attempt in 1 2 3 4 5; do
+  # A page has to be read before its formats exist, so the button can take most of a minute to
+  # appear; a direct link answers in a second. Fifteen attempts at five seconds covers both.
+  for attempt in $(seq 1 15); do
     adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
     adb shell cat /sdcard/ui.xml > "$OUT/ui-$label-$attempt.xml" 2>/dev/null
     bounds=$(python3 - "$OUT/ui-$label-$attempt.xml" <<'XY9'
@@ -85,7 +87,7 @@ XY9
       return 0
     fi
     adb shell input swipe 540 1500 540 1050 300 >/dev/null 2>&1 || true
-    sleep 3
+    sleep 5
   done
   return 1
 }

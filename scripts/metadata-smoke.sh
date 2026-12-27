@@ -95,13 +95,20 @@ if [ -n "$APK" ]; then
   # The install answered "Success" and this check still failed 140ms later on run 52049299224: the
   # package manager had not listed it yet. It is asked again, a few times, before that is called a
   # failure - a check that races the thing it checks is a harness fault, not an app fault.
+  # Every attempt says what it saw and when, because this check failed 20ms after a successful
+  # install once and the log could not say whether the loop had run at all.
+  adb wait-for-device >/dev/null 2>&1 || true
   INSTALLED=0
   for attempt in 1 2 3 4 5 6; do
-    if adb shell pm list packages | tr -d '\r' | grep -qx "package:$PKG"; then
+    packages=$(adb shell pm list packages 2>&1 | tr -d '\r')
+    count=$(printf '%s\n' "$packages" | grep -c . || true)
+    echo "   attempt $attempt at $(date +%H:%M:%S): $count packages listed"
+    if printf '%s\n' "$packages" | grep -qx "package:$PKG"; then
       INSTALLED=1
       echo "   the package manager lists the app (attempt $attempt)"
       break
     fi
+    printf '%s\n' "$packages" | head -5
     sleep 3
   done
   if [ "$INSTALLED" != "1" ]; then
