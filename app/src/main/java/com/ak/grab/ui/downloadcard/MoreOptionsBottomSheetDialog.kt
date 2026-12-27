@@ -181,7 +181,10 @@ class MoreOptionsBottomSheetDialog(
                 }
             }).show(parentFragmentManager, "extraCommands")
         }
-    )
+    ).filter { row ->
+        // a command download has no tags to write, and the sheet would open with no fields at all
+        row.title != R.string.mo_tags || MetadataTag.forType(item.type).isNotEmpty()
+    }
 
     private fun buildRows() {
         rowsContainer.removeAllViews()
