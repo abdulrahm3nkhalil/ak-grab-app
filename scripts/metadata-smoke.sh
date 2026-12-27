@@ -200,8 +200,42 @@ read -r FX FY <<< "$FIELD"
 adb shell input tap "$FX" "$FY" >/dev/null 2>&1
 sleep 1
 adb shell input text "$URL" >/dev/null 2>&1
-adb shell input keyevent 66 >/dev/null 2>&1
-sleep 10
+sleep 1
+adb shell input keyevent 4 >/dev/null 2>&1 || true   # put the keyboard away
+sleep 2
+# ENTER in the field does nothing on this build: the home screen's DOWNLOAD button is what reads the
+# link and answers with the card. The run before this one typed the link, sent ENTER, and then looked
+# for a Tags chip on a card that had never been asked for.
+dump 02-home-with-link
+BOUNDS=$(python3 - "$OUT/ui-02-home-with-link.xml" <<'ZX2'
+import re, sys
+try:
+    data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(0)
+for m in re.finditer(r'<node[^>]*>', data):
+    tag = m.group(0)
+    t = re.search(r'text="([^"]*)"', tag)
+    if not t or t.group(1).strip().upper() != 'DOWNLOAD':
+        continue
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+    if b:
+        x1, y1, x2, y2 = map(int, b.groups())
+        print(f"{(x1 + x2) // 2} {(y1 + y2) // 2}")
+        break
+ZX2
+)
+if [ -n "$BOUNDS" ]; then
+  adb shell input tap $BOUNDS >/dev/null 2>&1
+  echo "   pressed the home screen's DOWNLOAD at $BOUNDS"
+else
+  note "no DOWNLOAD button in the dump after typing the link"
+fi
+for i in $(seq 1 12); do
+  sleep 4
+  dump "02-card-$i"
+  grep -qiE "AUTO|1080p|720p|video with audio|AUDIO ONLY" "$OUT/ui-02-card-$i.xml" 2>/dev/null && break
+done
 shot 02-card
 
 echo "== open the audio group, then the Tags sheet"
