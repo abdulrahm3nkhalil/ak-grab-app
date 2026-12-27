@@ -87,6 +87,29 @@ enum class MetadataTag(
             return edits.isNotEmpty()
         }
 
+        /**
+         * What the sheet's fields mean when Save is pressed.
+         *
+         * A field with text means that text. A field the person emptied is an explicit clear when it
+         * held something while the sheet was open - when the sheet opened, or after Fill from the
+         * link wrote into it - because that is what the sheet promises the person clearing it. A
+         * field that was empty the whole time is no edit at all, so the site keeps its own tag.
+         *
+         * [opened] is what each field held when the sheet opened, [filled] the tags Fill from the
+         * link wrote into, and [fields] what every field holds now.
+         */
+        fun editsFromSheet(
+            opened: Map<String, String>,
+            filled: Set<String>,
+            fields: Map<String, String>
+        ): Map<String, String?> = fields.mapValues { (key, text) ->
+            when {
+                text.isNotEmpty() -> text
+                !opened[key].isNullOrBlank() || key in filled -> ""
+                else -> null
+            }
+        }
+
         /** Only the fields autofill reads, because the full info dict can be megabytes */
         fun printTemplate() = "%(.{${entries.flatMap { it.sources }.distinct().joinToString(",")}})j"
 

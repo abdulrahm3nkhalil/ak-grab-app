@@ -3,6 +3,7 @@ package com.ak.grab
 import com.ak.grab.database.enums.DownloadType
 import com.ak.grab.database.enums.MetadataTag
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -87,5 +88,65 @@ class MetadataTagTest {
         // the sheet sends null for a field nobody typed in
         MetadataTag.applyEdits(listOf(item), mapOf("album" to "Old"), mapOf("album" to null))
         assertEquals(mapOf("album" to "Old"), item)
+    }
+
+    @Test
+    fun a_field_emptied_by_the_person_clears_the_tag_it_held() {
+        // what the sheet sends when a person clears an album the sheet opened with
+        val edits = MetadataTag.editsFromSheet(
+            opened = mapOf("album" to "Old"),
+            filled = emptySet(),
+            fields = mapOf("album" to "", "genre" to "")
+        )
+        assertEquals("", edits["album"])
+        // genre was empty when the sheet opened and is still empty: nothing to do about it
+        assertNull(edits["genre"])
+    }
+
+    @Test
+    fun a_field_emptied_after_fill_clears_the_tag_fill_brought() {
+        val edits = MetadataTag.editsFromSheet(
+            opened = emptyMap(),
+            filled = setOf("date"),
+            fields = mapOf("date" to "")
+        )
+        assertEquals("", edits["date"])
+    }
+
+    @Test
+    fun clearing_a_tag_that_was_there_reaches_the_command_as_a_clear() {
+        val item = hashMapOf("album" to "Old", "track" to "4")
+        val opened = HashMap(item)
+        val edits = MetadataTag.editsFromSheet(opened, emptySet(), mapOf("album" to "", "track" to "4"))
+        assertTrue(MetadataTag.applyEdits(listOf(item), opened, edits))
+
+        assertEquals("", item["album"])
+        assertEquals("4", item["track"])
+        val args = MetadataTag.parseMetadataArgs(item, DownloadType.audio)
+        assertEquals(listOf(MetadataTag.disableArg("album")), args)
+    }
+
+    @Test
+    fun what_fill_put_in_a_field_is_saved_as_a_tag() {
+        val item = hashMapOf<String, String>()
+        val edits = MetadataTag.editsFromSheet(
+            opened = emptyMap(),
+            filled = setOf("album"),
+            fields = mapOf("album" to "From the link")
+        )
+        assertTrue(MetadataTag.applyEdits(listOf(item), emptyMap(), edits))
+        assertEquals("From the link", item["album"])
+    }
+
+    @Test
+    fun an_untouched_sheet_still_changes_nothing() {
+        val item = hashMapOf<String, String>()
+        val edits = MetadataTag.editsFromSheet(
+            opened = emptyMap(),
+            filled = emptySet(),
+            fields = mapOf("album" to "", "track" to "")
+        )
+        assertTrue(!MetadataTag.applyEdits(listOf(item), emptyMap(), edits))
+        assertEquals(emptyMap<String, String>(), item)
     }
 }

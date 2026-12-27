@@ -30,8 +30,10 @@ import kotlinx.coroutines.withContext
  * The tags that get written into the downloaded file: album, track, year, genre and the rest,
  * depending on whether the download is audio or video.
  *
- * A field left empty clears the tag from the file. A field nobody touches is left to the site, so
- * opening this sheet and pressing Save changes nothing on its own.
+ * A field the person empties clears the tag from the file, whether the value it held came from the
+ * site, from Fill from the link, or from the tags this item already carried. A field that was empty
+ * the whole time is left to the site, so opening this sheet and pressing Save changes nothing on
+ * its own.
  */
 class MetadataBottomSheetDialog(
     private val item: DownloadItem,
@@ -43,6 +45,9 @@ class MetadataBottomSheetDialog(
     private lateinit var autofillButton: Button
     private val inputs = mutableMapOf<MetadataTag, TextInputLayout>()
     private var initialValues: Map<String, String> = emptyMap()
+
+    /** Tags Fill from the link wrote into a field, so emptying that field clears it too */
+    private val filledFromLink = mutableSetOf<String>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         ytdlpViewModel = ViewModelProvider(requireActivity())[YTDLPViewModel::class.java]
@@ -112,7 +117,10 @@ class MetadataBottomSheetDialog(
             values.forEach { (key, value) ->
                 val tag = MetadataTag.forType(item.type).firstOrNull { it.key == key } ?: return@forEach
                 val field = inputs[tag] ?: return@forEach
-                if (field.editText?.text.isNullOrBlank()) field.editText?.setText(value)
+                if (field.editText?.text.isNullOrBlank()) {
+                    field.editText?.setText(value)
+                    filledFromLink.add(tag.key)
+                }
             }
             autofillButton.isEnabled = true
         }
@@ -120,12 +128,12 @@ class MetadataBottomSheetDialog(
 
     private fun save() {
         val target = MetadataTag.tagsOf(item) ?: return
-        val current = MetadataTag.forType(item.type).associate { tag ->
-            val text = inputs[tag]?.editText?.text?.toString()?.trim().orEmpty()
-            // empty means "remove this tag", unless it was never set and the person just left it alone
-            tag.key to (text.ifEmpty { if (initialValues.containsKey(tag.key)) "" else null })
+        val fields = MetadataTag.forType(item.type).associate { tag ->
+            tag.key to inputs[tag]?.editText?.text?.toString()?.trim().orEmpty()
         }
-        if (MetadataTag.applyEdits(listOf(target), initialValues, current)) onChanged?.invoke()
+        // an empty field is a clear only when it held something while this sheet was open
+        val edits = MetadataTag.editsFromSheet(initialValues, filledFromLink, fields)
+        if (MetadataTag.applyEdits(listOf(target), initialValues, edits)) onChanged?.invoke()
         dismiss()
     }
 }

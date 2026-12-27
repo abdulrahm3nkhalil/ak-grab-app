@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# AK Grab tags smoke: a tag typed into the Tags sheet really ends up inside the downloaded file.
+# AK Grab tags smoke: a tag typed into the Tags sheet really ends up inside the downloaded file, and
+# a tag the person clears in that sheet is gone from the file it writes.
 #
 # This is not a screenshot pass. The file that lands on the device is pulled off it and read with
 # ffprobe, so the claim "the tag is written into the file" is checked against the bytes rather than
@@ -216,9 +217,13 @@ done
 sleep 3
 
 echo "== a small audio file for the device to download"
-ffmpeg -v error -y -f lavfi -i "sine=frequency=440:duration=3" -c:a aac -b:a 64k /tmp/tag-test.m4a \
+# The file carries an album and an artist of its own: the second phase clears a tag and has to show
+# that the file comes out with no album at all, the typed one and the site's own.
+ffmpeg -v error -y -f lavfi -i "sine=frequency=440:duration=3" -c:a aac -b:a 64k \
+  -metadata album="Original Album" -metadata artist="Original Artist" /tmp/tag-test.m4a \
   || fail "could not make the test file"
 ls -l /tmp/tag-test.m4a
+ffprobe -v error -show_entries format_tags -of json /tmp/tag-test.m4a
 ( cd /tmp && python3 -m http.server "$PORT" >/dev/null 2>&1 ) &
 SERVER=$!
 trap 'kill "$SERVER" 2>/dev/null' EXIT
@@ -412,4 +417,174 @@ if bad:
 print("album, track and year are in the file exactly as typed")
 PY
 
-echo "== PASS: a typed tag is written into the downloaded file"
+echo "== PASS so far: a typed tag is written into the downloaded file"
+
+echo "== a tag the person clears is gone from the file"
+# The sheet promises that a field the person empties removes that tag. The proof has to start from a
+# value the sheet opened with, so the album is typed and saved on this card, the sheet is opened
+# again - with that album in the field - and then cleared. The file that lands must have no album at
+# all: not the typed one and not the "Original Album" the served file carries.
+adb shell "rm -rf '/sdcard/Music/AK Grab'" >/dev/null 2>&1 || true
+adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+sleep 2
+adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
+sleep 8
+shot 08-home
+dump 08-home
+FIELD=$(python3 - "$OUT/ui-08-home.xml" <<'PY'
+import re, sys
+data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+for m in re.finditer(r'<node[^>]*>', data):
+    tag = m.group(0)
+    if 'class="android.widget.EditText"' in tag:
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+        if b:
+            x1, y1, x2, y2 = map(int, b.groups())
+            print(f"{(x1 + x2) // 2} {(y1 + y2) // 2}")
+            break
+PY
+)
+[ -n "$FIELD" ] || fail "no search field on the home screen (clear phase)"
+read -r FX FY <<< "$FIELD"
+adb shell input tap "$FX" "$FY" >/dev/null 2>&1
+sleep 1
+adb shell input text "$URL" >/dev/null 2>&1
+sleep 1
+adb shell input keyevent 4 >/dev/null 2>&1 || true
+sleep 2
+dump 08-home-with-link
+BOUNDS=$(python3 - "$OUT/ui-08-home-with-link.xml" <<'ZX9'
+import re, sys
+try:
+    data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(0)
+for m in re.finditer(r'<node[^>]*>', data):
+    tag = m.group(0)
+    t = re.search(r'text="([^"]*)"', tag)
+    if not t or t.group(1).strip().upper() != 'DOWNLOAD':
+        continue
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+    if b:
+        x1, y1, x2, y2 = map(int, b.groups())
+        print(f"{(x1 + x2) // 2} {(y1 + y2) // 2}")
+        break
+ZX9
+)
+[ -n "$BOUNDS" ] || fail "no DOWNLOAD button after typing the link (clear phase)"
+adb shell input tap $BOUNDS >/dev/null 2>&1
+CARD2=""
+for i in $(seq 1 12); do
+  sleep 4
+  dump "08-card-$i"
+  if grep -qiE "AUTO|1080p|720p|video with audio|AUDIO ONLY" "$OUT/ui-08-card-$i.xml" 2>/dev/null; then
+    CARD2="$OUT/ui-08-card-$i.xml"
+    break
+  fi
+done
+[ -n "$CARD2" ] || fail "the card never showed a format list in the clear phase (dumps in $OUT)"
+ROW2=$(python3 - "$CARD2" <<'ZW9'
+import re, sys
+try:
+    data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(0)
+for m in re.finditer(r'<node[^>]*>', data):
+    tag = m.group(0)
+    t = re.search(r'text="([^"]*)"', tag)
+    if not t or 'audio only' not in t.group(1).lower():
+        continue
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+    if b:
+        x1, y1, x2, y2 = map(int, b.groups())
+        print(f"{(x1 + x2) // 2} {(y1 + y2) // 2}")
+        break
+ZW9
+)
+[ -n "$ROW2" ] || fail "the card has no 'audio only' row in the clear phase"
+adb shell input tap $ROW2 >/dev/null 2>&1
+sleep 3
+
+tap_text "More options" 08-more-options || fail "no More options row in the clear phase"
+sleep 3
+tap_text "Tags" 08-tags-tap || fail "could not tap the Tags row in the clear phase"
+sleep 4
+dump 08-tags-sheet
+grep -q 'Album' "$OUT/ui-08-tags-sheet.xml" || fail "the clear phase sheet has no Album field"
+
+# type the album and save it: the sheet now has a value of its own to open with next time
+TYPED=0
+for i in $(seq 1 6); do
+  dump "08-field-$i"
+  if tap_text_in "$OUT/ui-08-field-$i.xml" "Album"; then TYPED=1; break; fi
+  SWIPE=$(scroll_swipe "$OUT/ui-08-field-$i.xml")
+  [ -n "$SWIPE" ] || SWIPE="160 330 160 110"
+  adb shell input swipe $SWIPE 350 >/dev/null 2>&1
+  sleep 1
+done
+[ "$TYPED" = "1" ] || fail "could not find the Album field in the clear phase"
+sleep 1
+adb shell input text "$(echo "$ALBUM" | sed 's/ /%s/g')" >/dev/null 2>&1
+sleep 1
+tap_text "Save tags" 08-tags-saved || fail "no Save button on the clear phase sheet"
+sleep 3
+
+# open the sheet again: it must come back holding that album, which is the value about to be cleared
+tap_text "More options" 08-more-options-again || fail "no More options row after saving"
+sleep 3
+tap_text "Tags" 08-tags-tap-again || fail "could not tap the Tags row again"
+sleep 4
+dump 08-tags-reopened
+grep -q "$ALBUM" "$OUT/ui-08-tags-reopened.xml" \
+  || fail "the sheet did not open with the album it had saved (dump: $OUT/ui-08-tags-reopened.xml)"
+note "the sheet opened with the album in the field"
+
+# clear it: put the cursor at the end of the field and delete every character
+REACHED=0
+for i in $(seq 1 6); do
+  dump "08-clear-$i"
+  if tap_text_in "$OUT/ui-08-clear-$i.xml" "$ALBUM"; then REACHED=1; break; fi
+  SWIPE=$(scroll_swipe "$OUT/ui-08-clear-$i.xml")
+  [ -n "$SWIPE" ] || SWIPE="160 330 160 110"
+  adb shell input swipe $SWIPE 350 >/dev/null 2>&1
+  sleep 1
+done
+[ "$REACHED" = "1" ] || fail "could not reach the album field to clear it"
+sleep 1
+adb shell input keyevent 123 >/dev/null 2>&1 || true
+for i in $(seq 1 40); do adb shell input keyevent 67 >/dev/null 2>&1; done
+sleep 2
+shot 08-cleared
+dump 08-cleared
+if grep -q "$ALBUM" "$OUT/ui-08-cleared.xml"; then
+  fail "the album field still holds its text after clearing (dump: $OUT/ui-08-cleared.xml)"
+fi
+note "the album field is empty"
+
+tap_text "Save tags" 08-cleared-saved || fail "no Save button after clearing"
+sleep 3
+if tap_text "Start download" 08-cleared-saved; then sleep 3; else
+  tap_text "DOWNLOAD" 08-cleared-saved || fail "no button to start the cleared download"
+  sleep 3
+fi
+shot 09-cleared-download
+
+FILE2=$(wait_for_file m4a 420 || true)
+[ -n "$FILE2" ] || fail "the cleared download never landed in Music/AK Grab"
+note "landed: $FILE2"
+adb pull "$FILE2" "$OUT/cleared.m4a" >/dev/null 2>&1 || fail "could not pull $FILE2 off the device"
+[ -s "$OUT/cleared.m4a" ] || fail "the pulled file is empty"
+ffprobe -v error -show_entries format_tags -of json "$OUT/cleared.m4a" > "$OUT/cleared-tags.json" 2>&1
+cat "$OUT/cleared-tags.json"
+
+python3 - "$OUT/cleared-tags.json" <<'PY' || fail "the album the person cleared is still in the file"
+import json, sys
+tags = json.load(open(sys.argv[1])).get("format", {}).get("tags", {})
+tags = {k.lower(): str(v) for k, v in tags.items()}
+if "album" in tags:
+    print("album is still in the file:", tags["album"])
+    sys.exit(1)
+print("no album in the file: the typed one was cleared and the site's own went with it")
+PY
+
+echo "== PASS: a typed tag is written into the file, and a tag the person clears is gone from it"
