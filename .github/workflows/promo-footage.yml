@@ -72,13 +72,11 @@ jobs:
           arch: x86_64
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          # One command, because the action runs each line of this block in its own shell: a variable
+          # set on one line is empty on the next, which is how the first attempt reported "the debug
+          # build produced no APK" with five APKs sitting in the directory.
           script: |
-            set -x
-            APK=$(find app/build/outputs/apk/github/debug -name "*x86_64*.apk" | head -1)
-            [ -n "$APK" ] || APK=$(find app/build/outputs/apk/github/debug -name "*.apk" | head -1)
-            [ -n "$APK" ] || { echo "::error::the debug build produced no APK"; exit 1; }
-            chmod +x scripts/promo-footage.sh
-            scripts/promo-footage.sh "$APK"
+            chmod +x scripts/promo-footage.sh && scripts/promo-footage.sh "$(find app/build/outputs/apk/github/debug -name '*x86_64*.apk' | head -1)"
 
       - name: Upload the clips
         if: always()
