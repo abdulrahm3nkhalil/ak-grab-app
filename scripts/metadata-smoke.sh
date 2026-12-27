@@ -100,6 +100,51 @@ if best:
 ZS4
 }
 
+# A swipe inside the largest scrollable view in a dump, from 20% of its height to 80% of it: the
+# way back to the top, where the sheet's header (and its Save button) sits.
+scroll_back_swipe() {
+  python3 - "$1" <<'ZS5'
+import re, sys
+try:
+    data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(0)
+best = None
+for m in re.finditer(r'<node[^>]*>', data):
+    tag = m.group(0)
+    if 'scrollable="true"' not in tag:
+        continue
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+    if not b:
+        continue
+    x1, y1, x2, y2 = map(int, b.groups())
+    area = (x2 - x1) * (y2 - y1)
+    if best is None or area > best[0]:
+        best = (area, x1, y1, x2, y2)
+if best:
+    _, x1, y1, x2, y2 = best
+    h = y2 - y1
+    print(f"{(x1 + x2) // 2} {y1 + int(h * 0.2)} {(x1 + x2) // 2} {y1 + int(h * 0.8)}")
+ZS5
+}
+
+# Save is an icon button in the sheet's header, and the header scrolls with the fields: typing the
+# lower tags leaves it above the screen. This scrolls the sheet back to the top and taps it, and it
+# fails loudly rather than pressing empty space. The run that only looked once for the label failed
+# with "no Save button on the Tags sheet" while the dump showed the sheet scrolled to Track number.
+tap_save() {
+  local name="$1" i
+  for i in $(seq 1 6); do
+    dump "$name-$i"
+    if tap_text_in "$OUT/ui-$name-$i.xml" "Save tags"; then return 0; fi
+    SWIPE=$(scroll_back_swipe "$OUT/ui-$name-$i.xml")
+    [ -n "$SWIPE" ] || SWIPE="160 110 160 330"
+    adb shell input swipe $SWIPE 350 >/dev/null 2>&1
+    sleep 1
+  done
+  return 1
+}
+
 # Tap the first node whose text or content-desc matches, by reading a dump. The bounds come from the
 # dump rather than a guess, so a layout change cannot silently tap empty space.
 tap_text() {
@@ -383,7 +428,7 @@ for pair in "Album:$ALBUM" "Track number:$TRACK" "Year:$YEAR"; do
   sleep 1
 done
 shot 05-tags-typed
-tap_text "Save tags" 05-tags-typed || fail "no Save button on the Tags sheet"
+tap_save 05-tags-typed || fail "no Save button on the Tags sheet"
 sleep 3
 shot 06-saved
 
@@ -526,7 +571,7 @@ done
 sleep 1
 adb shell input text "$(echo "$ALBUM" | sed 's/ /%s/g')" >/dev/null 2>&1
 sleep 1
-tap_text "Save tags" 08-tags-saved || fail "no Save button on the clear phase sheet"
+tap_save 08-tags-saved || fail "no Save button on the clear phase sheet"
 sleep 3
 
 # open the sheet again: it must come back holding that album, which is the value about to be cleared
@@ -561,7 +606,7 @@ if grep -q "$ALBUM" "$OUT/ui-08-cleared.xml"; then
 fi
 note "the album field is empty"
 
-tap_text "Save tags" 08-cleared-saved || fail "no Save button after clearing"
+tap_save 08-cleared-saved || fail "no Save button after clearing"
 sleep 3
 if tap_text "Start download" 08-cleared-saved; then sleep 3; else
   tap_text "DOWNLOAD" 08-cleared-saved || fail "no button to start the cleared download"
