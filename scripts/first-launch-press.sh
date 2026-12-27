@@ -107,6 +107,64 @@ if [ -n "$TRACEBACK" ]; then
 fi
 [ -n "$CARD" ] || fail "no card came up after the first press (dumps in $OUT)"
 note "   the card came up: $(texts "$(basename "$CARD" .xml)")"
-note "== PASS: a press ${PRESS_AT}s after a fresh launch opened the card"
+note "== case 1 PASS: a press ${PRESS_AT}s after a fresh launch opened the card"
+
+# --- case 2: the same race through the share sheet -------------------------------------------
+# Sharing a link into the app from another app is the other way a new install starts its first
+# download, and it starts the engine copy the same way. Here the evidence is a file that lands, not
+# a card that opens, because this path downloads without the card.
+note "== case 2: a share intent on a fresh install, and the file has to land"
+adb uninstall "$PKG" >/dev/null 2>&1 || true
+adb install -r "$APK" > "$OUT/install2.txt" 2>&1 || fail "second install failed"
+adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
+adb shell "rm -rf '/sdcard/Music/AK Grab'" >/dev/null 2>&1 || true
+adb logcat -c >/dev/null 2>&1 || true
+
+T0=$(date +%s)
+adb shell am start -a android.intent.action.SEND -t text/plain \
+  --es android.intent.extra.TEXT "$URL" -n "$PKG/.receiver.ShareActivity" >/dev/null 2>&1 \
+  || fail "the share intent did not reach the app"
+SHARE_AT=$(( $(date +%s) - T0 ))
+note "   the share landed ${SHARE_AT}s after the app was asked for it"
+
+SHARE_CARD=""
+TRACEBACK=""
+for i in $(seq 1 40); do
+  sleep 3
+  dump "share-$i"
+  grep -q 'Traceback' "$OUT/share-$i.xml" 2>/dev/null && TRACEBACK="$OUT/share-$i.xml"
+  if [ -n "$(find_node "share-$i" bottomsheet_download_button)" ] || [ -n "$(find_node "share-$i" "download")" ]; then
+    SHARE_CARD="$OUT/share-$i.xml"
+    break
+  fi
+  [ -n "$TRACEBACK" ] && adb shell input keyevent 4 >/dev/null 2>&1
+done
+[ -n "$SHARE_CARD" ] || fail "the share panel never came up (dumps in $OUT)"
+note "   the share panel carries: $(texts "$(basename "$SHARE_CARD" .xml)")"
+SDL=$(find_node "$(basename "$SHARE_CARD" .xml)" bottomsheet_download_button)
+[ -n "$SDL" ] || SDL=$(find_node "$(basename "$SHARE_CARD" .xml)" "download")
+adb shell input tap $SDL
+note "   pressed the share panel's DOWNLOAD at $SDL"
+
+LANDED=""
+for i in $(seq 1 60); do
+  sleep 3
+  dump "share-after-$i"
+  grep -q 'Traceback' "$OUT/share-after-$i.xml" 2>/dev/null && TRACEBACK="$OUT/share-after-$i.xml"
+  if adb shell "ls -1 '/sdcard/Music/AK Grab' 2>/dev/null" | grep -qiE '\.(m4a|mp4|mkv|webm)$'; then
+    LANDED=$(adb shell "ls -1 '/sdcard/Music/AK Grab' 2>/dev/null" | tr -d '\r' | grep -iE '\.(m4a|mp4|mkv|webm)$' | head -1)
+    break
+  fi
+done
+adb logcat -d -s AKGrabEngine:I '*:S' > "$OUT/engine2.txt" 2>&1 || true
+note "   the engine said: $(grep -o 'AKGRAB_ENGINE_VERSION=[^ ]* attempt=[0-9]*' "$OUT/engine2.txt" | tail -1)"
+if [ -n "$TRACEBACK" ]; then
+  note "   a traceback dialog was on screen: $(texts "$(basename "$TRACEBACK" .xml)")"
+  fail "the share-panel press still hit the half-copied engine (dump: $TRACEBACK)"
+fi
+[ -n "$LANDED" ] || fail "nothing landed from the share-panel press (dumps in $OUT)"
+note "   landed: $LANDED"
+note "== case 2 PASS: a share-panel press ${SHARE_AT}s into a fresh install downloaded a file"
+
 kill $SRV 2>/dev/null || true
 exit 0
