@@ -277,18 +277,36 @@ object RuntimeManager {
         }
     }
 
+    /**
+     * Waits for the engine to finish initialising. The UI is live before it is: the copy of the
+     * bundled yt-dlp out of the APK happens on a background coroutine, and a download started in
+     * that window used to read a half-written zip and fail with a zipimport error on the first
+     * thing a new install does.
+     */
+    suspend fun awaitReady(timeoutSeconds: Long = 90): Boolean = withContext(Dispatchers.IO) {
+        initLatch.await(timeoutSeconds, TimeUnit.SECONDS) && initialized
+    }
+
     @Throws(ExecuteException::class)
     fun initYTDLP(appContext: Context, ytdlpDir: File) {
         if (!ytdlpDir.exists()) ytdlpDir.mkdirs()
         val ytdlpBinary = File(ytdlpDir, ytdlpBin)
-        if (!ytdlpBinary.exists()) {
-            try {
-                val inputStream = appContext.resources.openRawResource(R.raw.ytdlp)
-                FileUtils.copyInputStreamToFile(inputStream, ytdlpBinary)
-            } catch (e: Exception) {
-                FileUtils.deleteQuietly(ytdlpDir)
-                throw ExecuteException("failed to initialize", e)
+        if (ytdlpBinary.exists()) return
+        // Copied beside the real path and renamed onto it. A rename on the same filesystem is
+        // atomic, so anything reading the engine sees either no file or the complete one - never a
+        // partial zip, which is what a download started during the copy was getting.
+        val staged = File(ytdlpDir, "$ytdlpBin.tmp")
+        try {
+            FileUtils.deleteQuietly(staged)
+            appContext.resources.openRawResource(R.raw.ytdlp).use { inputStream ->
+                FileUtils.copyInputStreamToFile(inputStream, staged)
             }
+            if (!staged.renameTo(ytdlpBinary)) {
+                throw java.io.IOException("could not move the engine into place")
+            }
+        } catch (e: Exception) {
+            FileUtils.deleteQuietly(staged)
+            throw ExecuteException("failed to initialize", e)
         }
     }
 
