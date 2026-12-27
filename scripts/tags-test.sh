@@ -51,6 +51,18 @@ timeout 900 adb shell am instrument -w -r \
 
 kill $SRV 2>/dev/null || true
 
+# A test that fails on "no audio landed" has to say where the download went, not only that it did
+# not arrive: the app's own log, anything new anywhere on the disk, and the state of its job.
+note "== what the app logged"
+adb shell "logcat -d -v time" 2>/dev/null | grep -iE 'akgrab|akengine|ytdlp|workmanager|wm-|downloadworker|runtimemanager' > "$OUT/app-log.txt" 2>&1 || true
+tail -40 "$OUT/app-log.txt"
+note "== what is new on the disk"
+adb shell "find /sdcard -newermt '-20 minutes' -type f" 2>/dev/null | head -40 > "$OUT/disk.txt" 2>&1 || true
+cat "$OUT/disk.txt"
+note "== the app's job"
+adb shell "dumpsys jobscheduler" 2>/dev/null | grep -i -A6 'com.ak.grab' | head -40 > "$OUT/jobs.txt" 2>&1 || true
+head -20 "$OUT/jobs.txt"
+
 if grep -q "OK (" "$OUT/instrument.txt"; then
   note "== PASS: the tags are in the file the app wrote"
   exit 0

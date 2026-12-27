@@ -441,7 +441,20 @@ fi
 shot 07-downloading
 
 FILE=$(wait_for_file m4a 420 || true)
-[ -n "$FILE" ] || fail "no audio file landed in Music/AK Grab within seven minutes"
+if [ -z "$FILE" ]; then
+  # A download that does not land has to say where it went: the app's own log, anything new on the
+  # disk, and the state of its job. The run that only said "no file" left nothing to read.
+  echo "== nothing landed; what the app logged"
+  adb shell "logcat -d -v time" 2>/dev/null | grep -iE 'akgrab|akengine|ytdlp|workmanager|wm-|downloadworker|runtimemanager' > "$OUT/app-log.txt" 2>&1 || true
+  tail -40 "$OUT/app-log.txt"
+  echo "== what is new on the disk"
+  adb shell "find /sdcard -newermt '-20 minutes' -type f" 2>/dev/null | head -40 > "$OUT/disk.txt" 2>&1 || true
+  cat "$OUT/disk.txt"
+  echo "== the app's job"
+  adb shell "dumpsys jobscheduler" 2>/dev/null | grep -i -A6 'com.ak.grab' | head -40 > "$OUT/jobs.txt" 2>&1 || true
+  head -20 "$OUT/jobs.txt"
+  fail "no audio file landed in Music/AK Grab within seven minutes"
+fi
 note "landed: $FILE"
 
 echo "== read the tags out of the file itself"
