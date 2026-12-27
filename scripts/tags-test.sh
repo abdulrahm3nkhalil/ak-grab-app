@@ -42,7 +42,9 @@ adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 
 adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
 
 note "== the test"
-adb shell am instrument -w -r \
+# no 90-second wrapper here: the instrumentation runs for minutes, and the first attempt was killed
+# by the adb() timeout mid-test, which is why its output stops at the first status line
+timeout 900 adb shell am instrument -w -r \
   -e class com.ak.grab.TagsFlowTest \
   -e url "http://10.0.2.2:$PORT/tag-test.m4a" \
   "$PKG.test/androidx.test.runner.AndroidJUnitRunner" | tee "$OUT/instrument.txt"
