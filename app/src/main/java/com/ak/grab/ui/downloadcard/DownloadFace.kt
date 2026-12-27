@@ -8,6 +8,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import com.ak.grab.R
 import com.ak.grab.database.models.Format
+import com.ak.grab.util.FormatKinds
 
 
 /**
@@ -19,14 +20,9 @@ import com.ak.grab.database.models.Format
  */
 object DownloadFace {
 
-    fun videoFormats(formats: List<Format>): List<Format> =
-        formats.filter { it.vcodec.isNotBlank() && !it.vcodec.equals("none", true) }
+    fun videoFormats(formats: List<Format>): List<Format> = formats.filter { FormatKinds.isVideo(it) }
 
-    fun audioFormats(formats: List<Format>): List<Format> =
-        formats.filter {
-            it.acodec.isNotBlank() && !it.acodec.equals("none", true) &&
-                (it.vcodec.isBlank() || it.vcodec.equals("none", true))
-        }
+    fun audioFormats(formats: List<Format>): List<Format> = formats.filter { FormatKinds.isAudio(it) }
 
     /** A label a person reads, not a format id. */
     fun label(format: Format?): String {
