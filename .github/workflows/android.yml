@@ -122,3 +122,51 @@ jobs:
           path: ${{ env.main_project_module }}/build/outputs/mapping/${{ matrix.flavor }}Release/mapping.txt
           if-no-files-found: ignore
           retention-days: 14
+
+  # The decisions a download's last second depends on are pure Kotlin, so they are checked here on
+  # every push instead of only on an emulator: whether a file that could not be saved counts as a
+  # failure, and what exactly a typed tag turns into on the yt-dlp command line.
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: 'gradle'
+
+      - name: Set up Android SDK
+        run: |
+          SDK_ROOT="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
+          SDKM="$(ls -d "$SDK_ROOT"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1)"
+          [ -n "$SDKM" ] || { echo "sdkmanager not found under $SDK_ROOT"; exit 1; }
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" --install "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+
+      - name: Prepare local.properties
+        run: |
+          chmod +x gradlew
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
+
+      - name: Run the unit tests
+        run: ./gradlew --no-daemon testGithubDebugUnitTest --stacktrace
+
+      - name: Upload the test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-report
+          path: app/build/reports/tests/testGithubDebugUnitTest
+          if-no-files-found: ignore
+          retention-days: 14
