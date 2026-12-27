@@ -192,27 +192,23 @@ else
 fi
 
 # back to the button, and press it: the queue row is what the home frame is about
-PRESSED=0
-for i in $(seq 1 6); do
-  dump "03-panel-$i"
-  if grep -q 'text="DOWNLOAD"' "$OUT/03-panel-$i.xml" 2>/dev/null && tap_text "DOWNLOAD"; then
-    PRESSED=1; break
-  fi
-  # The button is drawn from about y=1820 to y=1908 on a 1080x1920 screen. A press at 1915 - the
-  # number the 720x1280 promo take used - lands in the gesture bar, which sent the app to the
-  # launcher and produced a screenshot of the home screen with the app's icon on it.
-  adb shell input tap 540 1860 >/dev/null 2>&1 || true
-  sleep 3
-  PRESSED=1; break
-done
-[ "$PRESSED" = "1" ] || note "the DOWNLOAD press was not confirmed"
-# The queue lives in the app, so the app has to be in front of the camera: if the press sent it
-# anywhere else, it is brought back before the frame is taken.
-sleep 4
-if ! adb shell dumpsys activity activities 2>/dev/null | grep -q "$PKG/"; then
-  adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
-  sleep 4
-fi
+# The queue comes from the home field, not from the sheet: the field and its DOWNLOAD button are at
+# fixed places on this device (381 and 536 on a 1080x1920 screen, the same numbers the promo take
+# used), and the press that was aimed at the sheet's button kept landing in the gesture bar.
+adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+sleep 2
+adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1
+sleep 5
+adb shell input tap 540 381 >/dev/null 2>&1 || true
+sleep 2
+adb shell input text "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/1080/Big_Buck_Bunny_1080_10s_30MB.mp4" >/dev/null 2>&1 || true
+sleep 2
+adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+sleep 2
+dump "03-home-field"
+shot "03-home-field"
+adb shell input tap 540 536 >/dev/null 2>&1 || true
+echo "   pressed the home screen's DOWNLOAD"
 # mid-progress, not at the end: the row's bar has to be visibly part-filled
 GOT=0
 for i in $(seq 1 24); do
