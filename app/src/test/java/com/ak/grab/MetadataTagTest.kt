@@ -122,8 +122,11 @@ class MetadataTagTest {
 
         assertEquals("", item["album"])
         assertEquals("4", item["track"])
+        // the clear and the untouched track both reach the command, in the sheet's own order
         val args = MetadataTag.parseMetadataArgs(item, DownloadType.audio)
-        assertEquals(listOf(MetadataTag.disableArg("album")), args)
+        assertEquals(2, args.size)
+        assertEquals(MetadataTag.disableArg("album"), args[0])
+        assertTrue(args[1].contains("meta_track"))
     }
 
     @Test
