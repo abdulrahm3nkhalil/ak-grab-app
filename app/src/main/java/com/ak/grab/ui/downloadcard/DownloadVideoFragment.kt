@@ -36,6 +36,7 @@ import com.ak.grab.ui.downloadcard.crop.CropVideoBottomSheetDialog
 import com.ak.grab.util.Extensions.applyFilenameTemplateForCuts
 import com.ak.grab.util.Extensions.createBadge
 import com.ak.grab.util.DestinationDialog
+import com.ak.grab.util.FileNameTemplate
 import com.ak.grab.util.FileUtil
 import com.ak.grab.util.FormatUtil
 import com.ak.grab.util.UiUtil
@@ -432,7 +433,7 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
                                 if (it.isNotBlank()){
                                     downloadItem.customFileNameTemplate = downloadItem.customFileNameTemplate.applyFilenameTemplateForCuts()
                                 }else{
-                                    downloadItem.customFileNameTemplate = downloadViewModel.applySubdirectoryPreferences(sharedPreferences.getString("file_name_template", "%(uploader).30B - %(title).170B")!!)
+                                    downloadItem.customFileNameTemplate = downloadViewModel.applySubdirectoryPreferences(sharedPreferences.getString("file_name_template", FileNameTemplate.DEFAULT)!!)
                                 }
                             },
                             mergeCutsChanged = { mergeCuts ->

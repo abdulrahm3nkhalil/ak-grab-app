@@ -24,6 +24,7 @@ import com.ak.grab.database.models.YoutubeGeneratePoTokenItem
 import com.ak.grab.database.models.YoutubePlayerClientItem
 import com.ak.grab.database.viewmodel.ResultViewModel
 import com.ak.grab.util.BgUtilsPoTokenGeneratorUtil
+import com.ak.grab.util.ExtractorTitle
 import com.ak.grab.util.Extensions.getIDFromYoutubeURL
 import com.ak.grab.util.Extensions.getIntByAny
 import com.ak.grab.util.Extensions.getStringByAny
@@ -220,6 +221,9 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
             if (result.isNullOrBlank()) continue
             val jsonObject = JSONObject(result)
             var title = jsonObject.getStringByAny("alt_title", "title", "webpage_url_basename")
+            // a page with more than one media candidate comes back with numbered entry titles, and
+            // the card would show "Title (1)" for a video the download names "Title"
+            title = ExtractorTitle.stripEntryNumber(title, jsonObject.getStringByAny("id"))
             if (title == "[Private video]" || title == "[Deleted video]") continue
 
 
@@ -553,6 +557,7 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
                 // what the app believed it had is logged at the moment it decides to load it.
                 Log.d("AKINFO", "load url=$url path=${infoJsonFile.absolutePath} exists=${infoJsonFile.exists()} " +
                     "size=${infoJsonFile.length()} ageMs=${System.currentTimeMillis() - infoJsonFile.lastModified()}")
+                cleanInfoJsonFile(infoJsonFile)
                 request.addOption("--load-info-json", infoJsonFile.absolutePath)
             }else {
                 Log.d("AKINFO", "write url=$url found=${infoJsonFile?.absolutePath ?: "none"}")
@@ -573,6 +578,9 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
             if (e is CancellationException) throw e
             arrayListOf()
         }
+
+        // the fetch just wrote the file the download will name its output from
+        writtenInfoJson?.let { cleanInfoJsonFile(File(it)) }
 
         if (formats.isEmpty()) {
             // Only what this run wrote is deleted. This used to call getInfoJsonFile(url), which is
@@ -764,6 +772,24 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
         Log.d("AKINFO", "print-to-file path=$written dirExists=${File(cachePath).isDirectory}")
         this.addCommands(listOf("--print-to-file", "video:%()j", written))
         return written
+    }
+
+    /**
+     * The info json is written by this app's own --print-to-file and read back by the download with
+     * --load-info-json, so the title a file is named from can be corrected at the file the engine
+     * will actually use. A file an older build wrote is corrected when it is loaded, which is why
+     * the same call sits on both paths.
+     */
+    private fun cleanInfoJsonFile(file: File?) {
+        if (file == null || !file.isFile) return
+        runCatching {
+            val raw = file.readText()
+            val clean = ExtractorTitle.cleanInfoJson(raw) ?: return@runCatching
+            file.writeText(clean)
+            Log.d("AKINFO", "title-unnumbered path=${file.absolutePath}")
+        }.onFailure {
+            Log.w("AKINFO", "could not clean info json ${file?.name}: ${it.message}")
+        }
     }
 
     fun hash(text: String): String {
@@ -1211,6 +1237,7 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
                         "exists=${infoJsonFile.exists()} size=${infoJsonFile.length()} " +
                         "ageMs=${System.currentTimeMillis() - infoJsonFile.lastModified()} " +
                         "dir=${File(FileUtil.getInfoJsonPath(context)).listFiles()?.joinToString(",") { it.name }}")
+                    cleanInfoJsonFile(infoJsonFile)
                     request.addOption("--load-info-json", infoJsonFile.absolutePath)
                 }else {
                     Log.d("AKINFO", "download-write url=$infoJsonURL found=${infoJsonFile?.absolutePath ?: "none"}")

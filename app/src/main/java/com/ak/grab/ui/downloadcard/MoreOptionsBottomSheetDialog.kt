@@ -11,6 +11,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import com.ak.grab.R
 import com.ak.grab.database.models.DownloadItem
+import com.ak.grab.util.FileNameTemplate
 import com.ak.grab.util.FileUtil
 import com.ak.grab.util.UiUtil
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -39,7 +40,7 @@ class MoreOptionsBottomSheetDialog(
     }
 
     private companion object {
-        const val DEFAULT_TEMPLATE = "%(uploader).30B - %(title).170B"
+        const val DEFAULT_TEMPLATE = FileNameTemplate.DEFAULT
     }
 
     private class Row(

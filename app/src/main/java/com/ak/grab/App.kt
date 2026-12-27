@@ -23,6 +23,7 @@ import com.ak.grab.util.AkCleanup
 import com.ak.grab.util.ApkInstallUtil
 import com.ak.grab.util.BgUtilsPoTokenGeneratorUtil
 import com.ak.grab.util.Extensions.hasReachedEnd
+import com.ak.grab.util.FileNameTemplate
 import com.ak.grab.util.FileUtil
 import com.ak.grab.util.NotificationUtil
 import com.ak.grab.util.ObserveAlarmScheduler
@@ -55,6 +56,8 @@ class App : Application() {
 
         val sharedPreferences =  PreferenceManager.getDefaultSharedPreferences(this@App)
         setDefaultValues()
+        // after the xml defaults are written, so the stored copy of the old default is replaced
+        FileNameTemplate.migrateStoredDefaults(sharedPreferences)
         migrateDownloadFolders()
         ThemeUtil.init(this)
 
