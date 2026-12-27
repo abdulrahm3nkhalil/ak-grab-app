@@ -231,18 +231,24 @@ if [ -n "$BOUNDS" ]; then
 else
   note "no DOWNLOAD button in the dump after typing the link"
 fi
+CARD=""
 for i in $(seq 1 12); do
   sleep 4
   dump "02-card-$i"
-  grep -qiE "AUTO|1080p|720p|video with audio|AUDIO ONLY" "$OUT/ui-02-card-$i.xml" 2>/dev/null && break
+  if grep -qiE "AUTO|1080p|720p|video with audio|AUDIO ONLY" "$OUT/ui-02-card-$i.xml" 2>/dev/null; then
+    CARD="$OUT/ui-02-card-$i.xml"
+    break
+  fi
 done
 shot 02-card
+[ -n "$CARD" ] || fail "the card never showed a format list (dumps in $OUT)"
 
-echo "== select the audio row, which is what brings the adjust panel and its chips"
-# The Tags chip is not on the card: it lives in the adjust panel, and that panel is inflated only once
-# a format row is chosen. Every run before this one looked for a chip on a card where nothing was
-# selected and failed on a label that could not exist yet.
-ROW=$(python3 - "$OUT/ui-02-card.xml" <<'ZW7'
+echo "== select the audio row, which is what this download is"
+# The Tags chip is not on the card face. It lives in the adjust panel (adjust_audio.xml), which is
+# included further down the same card and on this emulator's 320x640 screen sits below the fold. The
+# runs before this one looked for the chip without ever scrolling to it, and one of them read a dump
+# file the card loop never writes, so it fell back to tapping a group header.
+ROW=$(python3 - "$CARD" <<'ZW7'
 import re, sys
 try:
     data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
@@ -260,36 +266,27 @@ for m in re.finditer(r'<node[^>]*>', data):
         break
 ZW7
 )
-if [ -n "$ROW" ]; then
-  adb shell input tap $ROW >/dev/null 2>&1
-  note "selected the audio row at $ROW"
-else
-  note "no 'audio only' row on the card; trying the AUDIO group header"
-  tap_text "AUDIO" 02-card || true
-fi
-# wait for the adjust panel by waiting for a chip that only exists there, not for a fixed sleep
-CHIP=0
-for i in $(seq 1 10); do
-  sleep 3
-  dump "03-adjust-$i"
-  if grep -qiE 'text="(Tags|Thumbnail|Audio format|Subtitles)"' "$OUT/ui-03-adjust-$i.xml" 2>/dev/null; then
-    CHIP=1
+[ -n "$ROW" ] || fail "the card has no 'audio only' row (dump: $CARD)"
+adb shell input tap $ROW >/dev/null 2>&1
+note "selected the audio row at $ROW"
+sleep 3
+
+echo "== scroll the card down to the adjust panel and its chips"
+PANEL=""
+for i in $(seq 1 6); do
+  dump "03-panel-$i"
+  if grep -qiE 'text="(Tags|Thumbnail|Lyrics|Bitrate)"' "$OUT/ui-03-panel-$i.xml" 2>/dev/null; then
+    PANEL="$OUT/ui-03-panel-$i.xml"
     note "the adjust panel is up (pass $i)"
     break
   fi
+  adb shell input swipe 160 470 160 250 400 >/dev/null 2>&1
+  sleep 2
 done
 shot 03-adjust
-if [ "$CHIP" != "1" ]; then
-  note "no adjust chip appeared; opening More options as a fallback"
-  tap_text "More options" 03-adjust || true
-  sleep 3
-  shot 03b-more-options
-fi
-if [ "$CHIP" != "1" ]; then
-  fail "the adjust panel never appeared after selecting the audio row (dumps in $OUT)"
-fi
+[ -n "$PANEL" ] || fail "the adjust panel never came up after scrolling the card (dumps in $OUT)"
 if ! tap_text "Tags" "03-tags-tap"; then
-  fail "the Tags chip is not in the adjust panel (dumps in $OUT)"
+  fail "the Tags chip is not in the adjust panel (dump: $PANEL)"
 fi
 note "opened the Tags sheet"
 sleep 4
