@@ -74,6 +74,49 @@ PY
   return 0
 }
 
+press_lowest_download() {
+  # The panel's DOWNLOAD opens the download sheet and the sheet has its own DOWNLOAD, which sits below
+  # the fold until the sheet is scrolled - and its label is not always in the accessibility dump. A
+  # run that waited for the word DOWNLOAD called a working sheet broken. The lowest DOWNLOAD on screen
+  # is the one that starts the download; the sheet is nudged up between attempts.
+  local label="$1" attempt bounds
+  for attempt in $(seq 1 15); do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb shell cat /sdcard/ui.xml > "$OUT/ui-$label-$attempt.xml" 2>/dev/null
+    bounds=$(python3 - "$OUT/ui-$label-$attempt.xml" <<'ZL4'
+import re, sys
+try:
+    data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(0)
+best = None
+for m in re.finditer(r'<node[^>]*>', data):
+    tag = m.group(0)
+    text = re.search(r'text="([^"]*)"', tag)
+    if not text or 'DOWNLOAD' not in text.group(1).upper():
+        continue
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+    if not b:
+        continue
+    x1, y1, x2, y2 = map(int, b.groups())
+    if best is None or y1 > best[1]:
+        best = (x1, y1, x2, y2)
+if best:
+    x1, y1, x2, y2 = best
+    print(f"{(x1 + x2) // 2} {(y1 + y2) // 2}")
+ZL4
+)
+    if [ -n "$bounds" ]; then
+      adb shell input tap $bounds >/dev/null 2>&1
+      echo "   pressed DOWNLOAD at $bounds (attempt $attempt)"
+      return 0
+    fi
+    adb shell input swipe 540 1500 540 1050 300 >/dev/null 2>&1 || true
+    sleep 5
+  done
+  return 1
+}
+
 echo "== the release APK"
 ls -l "$APK"
 sha256sum "$APK" | tee "$OUT/apk-sha256.txt"
@@ -149,20 +192,10 @@ adb shell am start -a android.intent.action.SEND -t text/plain \
   --es android.intent.extra.TEXT "$URL" \
   -n "$PKG/.receiver.ShareActivity" >/dev/null 2>&1
 PRESSED=0
-for i in $(seq 1 10); do
-  sleep 4
-  dump "04-panel-$i"
-  if grep -q 'text="DOWNLOAD"' "$OUT/04-panel-$i.xml" 2>/dev/null; then
-    shot 04-share-panel
-    if tap_text "DOWNLOAD"; then PRESSED=1; echo "   pressed DOWNLOAD (pass $i)"; break; fi
-  fi
-  # The sheet shows the link, the format and the source, and DOWNLOAD sits below the fold: a run
-  # that only looked for the button called a working sheet broken (run 52021031188). The sheet is
-  # nudged up on every pass where the app is on screen but the button is not.
-  if grep -q "package=\"$PKG\"" "$OUT/04-panel-$i.xml" 2>/dev/null; then
-    adb shell input swipe 540 1500 540 1050 300 >/dev/null 2>&1 || true
-  fi
-done
+if press_lowest_download "04-panel"; then
+  PRESSED=1
+  shot 04-share-panel
+fi
 [ "$PRESSED" = "1" ] || fail "the release build never offered DOWNLOAD for a direct media link (emulator-out/04-panel-*.xml)"
 
 LANDED=0
