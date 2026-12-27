@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   promo-footage:
-    if: ${{ inputs.job == ''all'' || inputs.job == ''promo'' }}
+    if: ${{ inputs.job == 'all' || inputs.job == 'promo' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
 
@@ -93,7 +93,7 @@ jobs:
             ${{ github.workspace }}/emulator-out-promo-footage/**
           if-no-files-found: warn
 
-tags-test:
+  tags-test:
     # The tags instrumented test on its own emulator: inside the smoke suite it shared a runner with
     # fifteen other emulator jobs and died on "Timeout waiting for emulator to boot" before the test
     # ran. GitHub never registered a workflow file of its own for it, so it lives here, behind the
