@@ -1195,6 +1195,14 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      # The metadata job builds a small audio file to tag, and this runner image has no ffmpeg: the
+      # job died at "could not make the test file" the moment its install check was fixed.
+      - name: Install ffmpeg for the tag test
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          ffmpeg -version | head -1
+
       - name: Boot the emulator and type a tag
         uses: reactivecircus/android-emulator-runner@v2
         with:
