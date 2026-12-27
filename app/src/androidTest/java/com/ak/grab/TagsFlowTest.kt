@@ -15,6 +15,7 @@ import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
@@ -50,6 +51,9 @@ class TagsFlowTest {
         ?: "http://10.0.2.2:8766/tag-test.m4a"
 
     private val album = "Tag Album"
+
+    private val audioExtensions =
+        setOf("m4a", "mp3", "opus", "webm", "ogg", "oga", "flac", "aac", "wav")
 
     @Before
     fun setUp() {
@@ -155,10 +159,26 @@ class TagsFlowTest {
     private fun waitForAudio(timeoutMs: Long): Uri {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
+            newestAudioOnDisk()?.let { return it }
             newestAudio()?.let { return it }
             Thread.sleep(1000)
         }
         throw AssertionError("no audio landed in Music/AK Grab within ${timeoutMs / 1000}s")
+    }
+
+    /**
+     * The same folder, read off the filesystem. The app writes the file itself; MediaStore only
+     * learns about it from the media scanner, which can lag the write or never index this folder on
+     * the emulator. That the file exists is the fact the assertion needs, so the folder is asked
+     * first and MediaStore is the fallback.
+     */
+    private fun newestAudioOnDisk(): Uri? {
+        val listing = shellText("ls -1t '/sdcard/Music/AK Grab' 2>/dev/null")
+        val name = listing.lineSequence()
+            .map { it.trim() }
+            .firstOrNull { it.isNotEmpty() && it.substringAfterLast('.').lowercase() in audioExtensions }
+            ?: return null
+        return Uri.fromFile(File("/sdcard/Music/AK Grab/$name"))
     }
 
     private fun newestAudio(): Uri? {
