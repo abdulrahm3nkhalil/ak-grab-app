@@ -189,6 +189,32 @@ jobs:
             && echo "   signed with the AK Grab release key" \
             || echo "   signed with the runner's debug key: this repository has no AK_KEYSTORE_B64 secret"
 
+      # The APK that ships is this universal with the two emulator ABI folders removed, and the smoke
+      # installs the x86_64 split. That is only honest if the compiled code is the same in both, so it
+      # is asserted here rather than remembered by whoever signs the release: every classes*.dex in
+      # the universal must be byte-identical to the one in the per-ABI splits. A change that makes the
+      # dex depend on the ABI fails this run instead of shipping unproven.
+      - name: Assert the release dex does not depend on the ABI
+        run: |
+          set -euo pipefail
+          DIR=app/build/outputs/apk/github/release
+          UNI=$(ls "$DIR"/*universal*.apk | head -1)
+          SPLIT=$(ls "$DIR"/*x86_64*.apk | head -1)
+          [ -n "$UNI" ] && [ -n "$SPLIT" ] || { echo "::error::no universal or x86_64 release APK to compare"; exit 1; }
+          u=$(mktemp -d); s=$(mktemp -d)
+          unzip -q "$UNI" 'classes*.dex' -d "$u"
+          unzip -q "$SPLIT" 'classes*.dex' -d "$s"
+          (cd "$u" && sha256sum classes*.dex | sort -k2) > dex-universal.txt
+          (cd "$s" && sha256sum classes*.dex | sort -k2) > dex-split.txt
+          cat dex-universal.txt dex-split.txt
+          if diff -q dex-universal.txt dex-split.txt >/dev/null; then
+            echo "the universal and the x86_64 split carry identical compiled code"
+          else
+            echo "::error::the release dex differs between the universal APK and the x86_64 split, so the smoked APK is not the shipped code"
+            diff dex-universal.txt dex-split.txt || true
+            exit 1
+          fi
+
       # The release build goes to the release smoke job below, which installs it on an emulator and
       # runs the plain path on it. The debug artifact above is a different binary with a different
       # source set, so it can say nothing about what R8 did to this one.
