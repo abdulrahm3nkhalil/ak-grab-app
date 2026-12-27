@@ -69,6 +69,8 @@ import kotlinx.coroutines.withContext
 import java.net.URL
 
 
+private const val MORE_OPTIONS_TAG = "moreOptionsSheet"
+
 class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
     private lateinit var fragmentAdapter: DownloadGroupsHost
     private var activeGroup = DownloadGroupsHost.VIDEO
@@ -1098,6 +1100,10 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
     }
 
     private fun openMoreOptions() {
+        // The row stays tappable until the sheet covers it, and a second tap in that window stacked a
+        // second copy of the sheet - three of them in one dump when a test pressed repeatedly. The tag
+        // is the guard, and showNow puts the fragment in place before the next tap can land.
+        if (parentFragmentManager.findFragmentByTag(MORE_OPTIONS_TAG) != null) return
         val item = getDownloadItem()
         val listener = object : ConfigureDownloadBottomSheetDialog.OnDownloadItemUpdateListener {
             override fun onDownloadItemUpdate(item: DownloadItem) {
@@ -1128,7 +1134,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                 // the one start path, not a copy of it
                 startDownload()
             }
-        }).show(parentFragmentManager, "moreOptionsSheet")
+        }).showNow(parentFragmentManager, MORE_OPTIONS_TAG)
     }
 
     /** Marks the group that a tap on Download will download from. */
