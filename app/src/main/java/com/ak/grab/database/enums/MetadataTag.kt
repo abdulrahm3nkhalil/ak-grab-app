@@ -137,7 +137,7 @@ enum class MetadataTag(
         fun toParseMetadataArg(key: String, value: String) = setFieldArg("meta_$key", value)
 
         /** Sets meta_<key> to nothing, which makes yt-dlp write the tag empty and ffmpeg drop it */
-        fun disableArg(key: String) = " :^(?s) (?P<meta_$key>)$"
+        fun disableArg(key: String) = " :(?s)^ (?P<meta_$key>)$"
 
         /**
          * A --parse-metadata argument that sets [field] to a literal [value].
@@ -148,11 +148,16 @@ enum class MetadataTag(
          * left side is a format string), and the regex is anchored so a value with spaces or a
          * second colon is captured whole. Verified against yt-dlp 2026.10.21: "AC/DC: Live",
          * "100% (title) test" and "Back\slash" all come out of the file exactly as typed.
+         *
+         * The (?s) flag has to come before the anchor. Python 3.11 and later reject a global flag
+         * that is not at the start of the expression ("global flags not at the start of the
+         * expression at position 1"), and the engine on the phone runs Python 3.14: with the flag
+         * after the ^, every download with a tag died on yt-dlp's own argument validation.
          */
         fun setFieldArg(field: String, value: String): String {
             // a trailing backslash would escape the separator we add and break the whole command
             val from = " " + value.trimEnd('\\').replace("%", "%%").replace(":", "\\:")
-            return "$from:^(?s) (?P<$field>.*)$"
+            return "$from:(?s)^ (?P<$field>.*)$"
         }
 
         private fun readValue(json: JsonObject, source: String): String? {

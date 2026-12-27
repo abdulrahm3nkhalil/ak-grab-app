@@ -19,7 +19,15 @@ class MetadataTagTest {
         val arg = MetadataTag.setFieldArg("meta_album", "AC/DC: Live at Wembley")
         // the value is escaped for the splitter, then anchored so the regex captures it whole
         assertTrue(arg.startsWith(" AC/DC\\: Live at Wembley:"))
-        assertTrue(arg.endsWith("^(?s) (?P<meta_album>.*)$"))
+        // (?s) before the anchor: Python 3.11+ rejects a global flag anywhere else, and the
+        // engine on the phone runs 3.14 - this is the form that parses there
+        assertTrue(arg.endsWith(":(?s)^ (?P<meta_album>.*)$"))
+    }
+
+    @Test
+    fun the_clear_argument_also_keeps_the_flag_before_the_anchor() {
+        val arg = MetadataTag.disableArg("album")
+        assertTrue("the flag is not at the start of the expression: $arg", arg.endsWith(":(?s)^ (?P<meta_album>)$"))
     }
 
     @Test
