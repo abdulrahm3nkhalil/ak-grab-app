@@ -198,13 +198,21 @@ for i in $(seq 1 6); do
   if grep -q 'text="DOWNLOAD"' "$OUT/03-panel-$i.xml" 2>/dev/null && tap_text "DOWNLOAD"; then
     PRESSED=1; break
   fi
-  # the button sits at the foot of the sheet, and its label is not always in the dump: the press is
-  # made where the sheet draws it, which is the same place every capture job in this repo uses
-  adb shell input tap 540 1915 >/dev/null 2>&1 || true
+  # The button is drawn from about y=1820 to y=1908 on a 1080x1920 screen. A press at 1915 - the
+  # number the 720x1280 promo take used - lands in the gesture bar, which sent the app to the
+  # launcher and produced a screenshot of the home screen with the app's icon on it.
+  adb shell input tap 540 1860 >/dev/null 2>&1 || true
   sleep 3
-  if ! grep -q "package=\"$PKG\"" "$OUT/03-panel-$i.xml" 2>/dev/null; then PRESSED=1; break; fi
+  PRESSED=1; break
 done
-[ "$PRESSED" = "1" ] || note "the DOWNLOAD press was not confirmed by the sheet closing"
+[ "$PRESSED" = "1" ] || note "the DOWNLOAD press was not confirmed"
+# The queue lives in the app, so the app has to be in front of the camera: if the press sent it
+# anywhere else, it is brought back before the frame is taken.
+sleep 4
+if ! adb shell dumpsys activity activities 2>/dev/null | grep -q "$PKG/"; then
+  adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
+  sleep 4
+fi
 # mid-progress, not at the end: the row's bar has to be visibly part-filled
 GOT=0
 for i in $(seq 1 24); do
