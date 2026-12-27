@@ -81,14 +81,6 @@ class DownloadWorker(
     @OptIn(ExperimentalStdlibApi::class)
     @SuppressLint("RestrictedApi")
     override suspend fun runWork(): Result {
-        // Every download ends here, whatever started it: the card, a re-download from history, a
-        // queue resumed at boot, a scheduled start. The engine is copied out of the APK on first
-        // launch, and waiting here is what makes the guarantee true for all of them - retrying
-        // rather than failing, so a slow first copy costs a few seconds and shows nobody an error.
-        if (!RuntimeManager.awaitReady()) {
-            android.util.Log.i("AKGRAB_WORK", "the engine is not ready yet; retrying")
-            return Result.retry()
-        }
         val workManager = WorkManager.Companion.getInstance(context)
         if (workManager.isOtherDownloadRunning("download") || isStopped) {
             android.util.Log.i("AKGRAB_WORK", "start refused running=${workManager.isOtherDownloadRunning("download")} stopped=$isStopped")
@@ -492,18 +484,53 @@ class DownloadWorker(
                                 val publishDest = FileUtil.effectiveDestination(
                                     context, destinationType, downloadItem.container
                                 )
-                                finalPaths = FileUtil.publishToMediaStore(
+                                val stagedPaths = finalPaths.toList()
+                                val published = FileUtil.publishToMediaStore(
                                     finalPaths,
                                     context,
                                     publishDest
-                                ).toMutableList()
+                                )
                                 // what the worker thinks it published, and where: a file that stays
                                 // in staging after this line is a publish that refused it, not a
                                 // download that never happened
                                 android.util.Log.i(
                                     "AKGRAB_MOVE",
-                                    "published dest=$publishDest paths=$finalPaths"
+                                    "published dest=$publishDest staged=${stagedPaths.size} paths=$published"
                                 )
+                                // A download is only finished when a file a person can open exists.
+                                // When the media library takes none of what was downloaded, the row
+                                // goes to Error with the reason instead of being deleted under a
+                                // "download finished" notification, and the file that did arrive is
+                                // left where it is.
+                                finalPaths = published.toMutableList()
+                                val publishRefused = com.ak.grab.util.AkPublish
+                                    .refused(stagedPaths, published)
+                                if (publishRefused) {
+                                    val message = context.getString(
+                                        R.string.download_not_saved,
+                                        publishDest
+                                    )
+                                    Log.e(
+                                        "AKGRAB_WORK",
+                                        "publish refused id=${downloadItem.id} dest=$publishDest " +
+                                            "staged=${stagedPaths.size}"
+                                    )
+                                    downloadItem.status = DownloadRepository.Status.Error.toString()
+                                    withContext(Dispatchers.IO) { dao.update(downloadItem) }
+                                    withContext(Dispatchers.Main) {
+                                        notificationUtil.cancelDownloadNotification(downloadItem.id.toInt())
+                                        notificationUtil.createDownloadErrored(
+                                            downloadItem.id,
+                                            downloadItem.title.ifEmpty { downloadItem.url },
+                                            message,
+                                            downloadItem.logID,
+                                            resources
+                                        )
+                                    }
+                                    WorkerEventBus.post(
+                                        WorkerProgress(100, message, downloadItem.id, downloadItem.logID)
+                                    )
+                                }
 
                                 FileUtil.deleteConfigFiles(request)
 
@@ -552,16 +579,18 @@ class DownloadWorker(
                                     }
                                 }
 
-                                withContext(Dispatchers.Main) {
-                                    notificationUtil.cancelDownloadNotification(downloadItem.id.toInt())
-                                    notificationUtil.createDownloadFinished(
-                                        downloadItem.id,
-                                        downloadItem.title,
-                                        downloadItem.type,
-                                        if (finalPaths.isEmpty()) null else finalPaths,
-                                        resources,
-                                        downloadItem.container
-                                    )
+                                if (!publishRefused) {
+                                    withContext(Dispatchers.Main) {
+                                        notificationUtil.cancelDownloadNotification(downloadItem.id.toInt())
+                                        notificationUtil.createDownloadFinished(
+                                            downloadItem.id,
+                                            downloadItem.title,
+                                            downloadItem.type,
+                                            if (finalPaths.isEmpty()) null else finalPaths,
+                                            resources,
+                                            downloadItem.container
+                                        )
+                                    }
                                 }
 
                                 //                            if (wasQuickDownloaded && createResultItem){
@@ -585,7 +614,8 @@ class DownloadWorker(
                                     "done id=${downloadItem.id} files=${finalPaths.size} " +
                                         "paths=${finalPaths.joinToString(",")}"
                                 )
-                                dao.delete(downloadItem.id)
+                                // a refused publish keeps its row, in Error, with the reason on it
+                                if (!publishRefused) dao.delete(downloadItem.id)
 
                                 if (logDownloads) {
                                     logRepo.update(initialLogDetails + it.out, logItem.id, true)
