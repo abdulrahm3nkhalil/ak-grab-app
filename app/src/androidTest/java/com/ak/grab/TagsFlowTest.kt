@@ -103,6 +103,11 @@ class TagsFlowTest {
      * No download and no MediaStore in this one: what it asserts is the sheet's own state right
      * after the press, which is what a person sees. The download half of the feature is the other
      * test's job, and it fails on a step this test never reaches.
+     *
+     * An empty field reports its hint as its text, so "filled" cannot be judged against empty: the
+     * whole list of texts is recorded when the sheet opens and a fill is a list that differs from
+     * it. The first run of this test asserted against empty and failed on a sheet nobody had
+     * touched yet.
      */
     @Test
     fun fillFromTheLinkPrefillsAnEmptyField() {
@@ -120,15 +125,20 @@ class TagsFlowTest {
 
         openTagsSheet()
 
-        val before = filledFields()
+        val before = fieldTexts()
         // Fill sits under the fields, so on this emulator it starts below the fold
         scrollSheetTo(By.res(pkg, "metadata_autofill"), "Fill from the link").click()
 
-        val after = waitForFilledField(180_000)
+        val after = waitForFieldChange(before, 180_000)
         assertTrue(
             "Fill from the link left every field as it was (before: $before, after: $after)",
-            after.isNotEmpty() && after != before
+            after != before
         )
+
+        // the engine's answer is in before the sheet is left: the next test must not start while
+        // the engine is still answering this one, which is what took it down on the probe run
+        device.wait(Until.findObject(By.res(pkg, "metadata_autofill")), 10_000)
+        leaveTheSheet()
     }
 
     /**
@@ -174,23 +184,35 @@ class TagsFlowTest {
         throw AssertionError("$what never came into view in the tags sheet")
     }
 
-    /** The text of the sheet's fields that hold something, in the order the sheet draws them. */
-    private fun filledFields(): List<String> {
+    /**
+     * What the sheet's fields show right now, in the order the sheet draws them. A field with no
+     * text of its own reports its hint here, so callers compare the whole list, not single values.
+     */
+    private fun fieldTexts(): List<String> {
         val container = device.findObject(By.res(pkg, "metadata_fields")) ?: return emptyList()
         return container.findObjects(By.clazz("android.widget.EditText"))
             .map { it.text?.toString()?.trim().orEmpty() }
-            .filter { it.isNotEmpty() }
     }
 
-    /** Waits for the engine's answer to reach the sheet. */
-    private fun waitForFilledField(timeoutMs: Long): List<String> {
+    /** Waits until a field shows something other than what it showed when the sheet opened. */
+    private fun waitForFieldChange(before: List<String>, timeoutMs: Long): List<String> {
         val deadline = System.currentTimeMillis() + timeoutMs
+        var latest = before
         while (System.currentTimeMillis() < deadline) {
-            val filled = filledFields()
-            if (filled.isNotEmpty()) return filled
+            latest = fieldTexts()
+            if (latest != before) return latest
             Thread.sleep(2_000)
         }
-        return emptyList()
+        return latest
+    }
+
+    /** Backs out of the sheet and the card, so the next test starts on the home screen. */
+    private fun leaveTheSheet() {
+        repeat(3) {
+            if (device.findObject(By.res(pkg, "home_link_input")) != null) return
+            device.pressBack()
+            device.wait(Until.findObject(By.res(pkg, "home_link_input")), 5_000)
+        }
     }
 
     /**
