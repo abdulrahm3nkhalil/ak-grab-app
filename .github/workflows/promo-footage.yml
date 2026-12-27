@@ -15,7 +15,9 @@ on:
         default: 'all'
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # per job: the two captures are independent, and a tags run should not cancel footage already
+  # recording on another runner
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.job }}
   cancel-in-progress: true
 
 jobs:
