@@ -714,6 +714,8 @@
     <string name="mo_filename">File name</string>
     <string name="mo_folder">Folder</string>
     <string name="mo_commands">Extra commands</string>
+    <string name="mo_tags">Tags</string>
+    <string name="mo_tags_none">Not set</string>
     <string name="mo_off">Off</string>
     <string name="mo_on">On</string>
     <string name="mo_none">None</string>

@@ -271,22 +271,28 @@ adb shell input tap $ROW >/dev/null 2>&1
 note "selected the audio row at $ROW"
 sleep 3
 
-echo "== scroll the card down to the adjust panel and its chips"
-PANEL=""
-for i in $(seq 1 6); do
-  dump "03-panel-$i"
-  if grep -qiE 'text="(Tags|Thumbnail|Lyrics|Bitrate)"' "$OUT/ui-03-panel-$i.xml" 2>/dev/null; then
-    PANEL="$OUT/ui-03-panel-$i.xml"
-    note "the adjust panel is up (pass $i)"
+echo "== More options is where the tags live"
+# The Tags chip the old runs hunted for sits in the adjust panel, and the card this app shows keeps
+# that panel off the face - so there was no way in at all. Tags is a row on More options now, which
+# is where every other per-download value already lives.
+if ! tap_text "More options" 03-more-options; then
+  fail "the card has no More options row (dump: $CARD)"
+fi
+note "opened More options"
+SHEET=""
+for i in $(seq 1 8); do
+  sleep 2
+  dump "03-more-options-$i"
+  if grep -qiE 'text="(Subtitles|SponsorBlock|Extra commands)"' "$OUT/ui-03-more-options-$i.xml" 2>/dev/null; then
+    SHEET="$OUT/ui-03-more-options-$i.xml"
     break
   fi
-  adb shell input swipe 160 470 160 250 400 >/dev/null 2>&1
-  sleep 2
 done
-shot 03-adjust
-[ -n "$PANEL" ] || fail "the adjust panel never came up after scrolling the card (dumps in $OUT)"
+shot 03-more-options
+[ -n "$SHEET" ] || fail "More options never listed its rows (dumps in $OUT)"
+grep -q 'text="Tags"' "$SHEET" || fail "More options has no Tags row (dump: $SHEET)"
 if ! tap_text "Tags" "03-tags-tap"; then
-  fail "the Tags chip is not in the adjust panel (dump: $PANEL)"
+  fail "could not tap the Tags row (dump: $SHEET)"
 fi
 note "opened the Tags sheet"
 sleep 4
@@ -314,9 +320,9 @@ sleep 3
 shot 06-saved
 
 echo "== download it"
-if tap_text "DOWNLOAD" 06-saved; then sleep 3; else
-  # the card's own button says DOWNLOAD too; fall back to the one on the card
-  tap_text "DOWNLOAD" 02-card || fail "no DOWNLOAD button anywhere"
+# the Tags sheet closes back onto More options, whose button starts the download
+if tap_text "Start download" 06-saved; then sleep 3; else
+  tap_text "DOWNLOAD" 06-saved || fail "no button to start the download (dump: $OUT/ui-06-saved.xml)"
   sleep 3
 fi
 shot 07-downloading

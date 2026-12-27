@@ -10,6 +10,7 @@ import android.widget.TextView
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import com.ak.grab.R
+import com.ak.grab.database.enums.MetadataTag
 import com.ak.grab.database.models.DownloadItem
 import com.ak.grab.util.FileNameTemplate
 import com.ak.grab.util.FileUtil
@@ -121,6 +122,14 @@ class MoreOptionsBottomSheetDialog(
             // the app-wide preference is the default; this is the one download's own choice
             item.useSponsorBlock = !item.useSponsorBlock
             refresh()
+        },
+        // Tags sits with Subtitles and SponsorBlock because it is the same kind of thing: a value
+        // this one download carries into the file. Until now the only way in was a chip on the old
+        // card's adjust panel, and the card this app shows keeps those views off the face - so the
+        // sheet had no way in at all.
+        Row(R.drawable.ic_edit, R.string.mo_tags, { tagsSummary() }, { tagsSet() }) {
+            MetadataBottomSheetDialog(item) { refresh() }
+                .show(parentFragmentManager, "metadataSheet")
         },
         Row(R.drawable.ic_cut, R.string.mo_cut, { cutSummary() }, { item.downloadSections.isNotBlank() }) {
             CutVideoBottomSheetDialog(item, null, null, object : VideoCutListener {
@@ -234,6 +243,18 @@ class MoreOptionsBottomSheetDialog(
     }
 
     private fun cutSummary(): String = item.downloadSections.ifBlank { getString(R.string.mo_no_cut) }
+
+    /** The tags this download will carry, by the same names the sheet uses for them. */
+    private fun tagsSummary(): String {
+        val set = MetadataTag.tagsOf(item).orEmpty().filterValues { it.isNotBlank() }
+        if (set.isEmpty()) return getString(R.string.mo_tags_none)
+        return MetadataTag.entries
+            .filter { set.containsKey(it.key) }
+            .joinToString(", ") { getString(it.label) }
+    }
+
+    private fun tagsSet(): Boolean =
+        MetadataTag.tagsOf(item).orEmpty().any { (_, value) -> value.isNotBlank() }
 
     /** A file name template this download carries, as opposed to the app's own default. */
     private fun filenameSet(): Boolean {
