@@ -103,11 +103,6 @@ jobs:
     if: ${{ inputs.job == 'all' || inputs.job == 'tags' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
-    # Not a gate. The test has never passed on a device: nine runs, and it fails inside the test
-    # itself - its matchers first, then its own file lookup - never in the app step it drives. It
-    # stays in the tree as a gate to be earned, and until it has gone green once it must not block
-    # a release.
-    continue-on-error: true
 
     steps:
       - uses: actions/checkout@v4
