@@ -12,8 +12,8 @@ def properties = new Properties()
 // AK Grab: the old app shipped 3.0.71 with versionCode 271, so this must sit above it
 // for the in-app update check to offer it and for Android to install it over the old app.
 def versionMajor = 4
-def versionMinor = 0
-def versionPatch = 2
+def versionMinor = 1
+def versionPatch = 0
 def versionBuild = 0 // bump for dogfood builds, public betas, etc.
 //WHEN RELEASING BETA KEEP THE SAME VERSION AS LATEST STABLE, SO USERS CAN DOWNGRADE
 def isBeta = false
