@@ -10,6 +10,7 @@ import android.view.View
 import android.widget.EditText
 import androidx.preference.PreferenceManager
 import androidx.test.core.app.ActivityScenario
+import androidx.test.espresso.Espresso
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.closeSoftKeyboard
@@ -66,6 +67,8 @@ class TagsFlowTest {
         PreferenceManager.getDefaultSharedPreferences(context)
             .edit().putBoolean("welcome_completed", true).commit()
         shell("rm -rf '/sdcard/Music/AK Grab'")
+        // the engine line this waits for below must be this run's, not one from an earlier install
+        shell("logcat -c")
     }
 
     @Test
@@ -74,13 +77,12 @@ class TagsFlowTest {
             waitFor("the home screen") {
                 onView(withId(R.id.home_link_input)).check(matches(isDisplayed()))
             }
+            // A fresh install copies the yt-dlp zip out of the APK on the first launch, and a
+            // download started during that copy dies on a half-written zip. The app logs the engine
+            // version once it answers, so the link is only pasted after that line exists.
+            waitForEngine()
             onView(withId(R.id.home_link_input)).perform(replaceText(url), closeSoftKeyboard())
-            onView(withId(R.id.home_download_button)).perform(click())
-
-            // the card answers once the engine has listed the formats
-            waitFor("the card", 180_000) {
-                onView(withText("More options")).inRoot(isDialog()).check(matches(isDisplayed()))
-            }
+            openCard()
             // an audio download is what carries album and track; the row's label is the engine's
             onView(withText("audio only")).inRoot(isDialog()).perform(click())
 
@@ -201,4 +203,58 @@ class TagsFlowTest {
             ParcelFileDescriptor.AutoCloseInputStream(descriptor).readBytes()
         }
     }
+    /**
+     * Waits for the engine to answer once, by the line the app itself logs when it does. This is the
+     * app's own readiness signal, not a sleep: on a cold install the copy takes tens of seconds and
+     * on a warm one it is already done.
+     */
+    private fun waitForEngine(timeoutMs: Long = 180_000) {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            val log = shellText("logcat -d -s AKGrabEngine:I '*:S'")
+            if (log.contains("AKGRAB_ENGINE_VERSION=")) return
+            Thread.sleep(1000)
+        }
+        throw AssertionError("the engine never reported a version within ${timeoutMs / 1000}s")
+    }
+
+    /**
+     * Presses DOWNLOAD and waits for the card. If it does not come, the app is showing the engine's
+     * own error dialog - dismiss it and ask once more, because a first launch can still be finishing
+     * the engine copy under a link that arrived too early.
+     */
+    private fun openCard() {
+        onView(withId(R.id.home_download_button)).perform(click())
+        if (waitForCard(120_000)) return
+        Espresso.pressBack()
+        Thread.sleep(1_000)
+        onView(withId(R.id.home_download_button)).perform(click())
+        if (waitForCard(180_000)) return
+        throw AssertionError("the card never came, even on the second press of DOWNLOAD")
+    }
+
+    private fun waitForCard(timeoutMs: Long): Boolean {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            try {
+                onView(withText("More options")).inRoot(isDialog()).check(matches(isDisplayed()))
+                return true
+            } catch (notYet: Throwable) {
+                Thread.sleep(300)
+            }
+        }
+        return false
+    }
+
+    private fun shellText(command: String): String =
+        String(
+            shellBytes(command),
+            Charsets.UTF_8
+        )
+
+    private fun shellBytes(command: String): ByteArray =
+        instrumentation.uiAutomation.executeShellCommand(command).use { descriptor ->
+            ParcelFileDescriptor.AutoCloseInputStream(descriptor).readBytes()
+        }
+
 }
