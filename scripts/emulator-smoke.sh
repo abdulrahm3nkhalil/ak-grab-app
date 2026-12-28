@@ -1532,6 +1532,19 @@ if set_pref video_format gif; then
       else
         adb shell "ls -l '/sdcard/Movies/AK Grab'" > "$OUT/gif-media-dir.txt" 2>&1 || true
         adb logcat -d 2>/dev/null | grep -iE "AKGRAB|FileUtil|gif|recode|ffmpeg|Exception|ERROR" | tail -200 > "$OUT/gif-failure-log.txt" || true
+        # the engine's own tail, unfiltered: it carries the conversion's error line
+        adb logcat -d -s AKGRAB_WORK DownloadWorker > "$OUT/gif-engine-tail.txt" 2>&1 || true
+        # and the app's own ffmpeg, asked what it can encode: a conversion that says
+        # "Encoder not found" is a build with no gif encoder, not a bad command line
+        FFBIN=$(adb shell "run-as $PKG find /data/data/$PKG/no_backup/ytdlnis/packages/ffmpeg -maxdepth 4 -type f -name 'ffmpeg' 2>/dev/null" | tr -d '\r' | head -1)
+        FFLIB=/data/data/$PKG/no_backup/ytdlnis/packages/ffmpeg/usr/lib
+        if [ -n "$FFBIN" ]; then
+          adb shell "run-as $PKG env LD_LIBRARY_PATH=$FFLIB $FFBIN -hide_banner -encoders" > "$OUT/ffmpeg-encoders.txt" 2>&1 || true
+          grep -i 'gif' "$OUT/ffmpeg-encoders.txt" > "$OUT/ffmpeg-gif-encoder.txt" 2>/dev/null || true
+          note "the app's ffmpeg is $FFBIN; its encoder list is in ffmpeg-encoders.txt and its gif entries in ffmpeg-gif-encoder.txt"
+        else
+          note "the app's ffmpeg binary was not found under packages/ffmpeg, so its encoders were not listed"
+        fi
         adb shell "ls -lR /storage/emulated/0/Android/data/$PKG/files" > "$OUT/gif-staging-tree.txt" 2>&1 || true
         fail "no gif appeared in /sdcard/Movies/AK Grab within six minutes (see emulator-out/gif-media-dir.txt and gif-failure-log.txt)"
       fi
