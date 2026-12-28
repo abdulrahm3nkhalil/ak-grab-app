@@ -39,6 +39,21 @@ The agent builds, signs, verifies and prepares the draft. The draft is published
 user's go-ahead reaches the agent through the parent. A draft sitting ready is a finished piece of
 work, not a stalled one.
 
+## One release a week, on Sunday
+
+The user set the cadence: a weekly slot on Sunday, and one release in it. That slot is the only time
+a version goes out.
+
+- Anything found or fixed during the week waits for the slot. A defect found on a Tuesday and fixed
+  on a Tuesday is in Sunday's build, not in a Tuesday build, however small the fix.
+- Nothing is published mid-week for a fix unless the user asks for it himself.
+- Breaking the cadence is his decision alone. Something serious goes to him through the parent with
+  the evidence and waits there: it is not published because it is serious, and it is not dropped
+  because the slot is days away.
+
+The practical consequence: a draft can sit for six days, and that is the normal state rather than a
+stall. 4.1.0 is the first version built under this rule, drafted on the Sunday before its slot.
+
 ## What the APK must be
 
 Built by CI from the branch head, not from a working copy. Then:
