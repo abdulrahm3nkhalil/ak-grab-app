@@ -1600,6 +1600,17 @@ adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
 echo "== feedback: the row is in About, and pressing it opens a chooser with the version in the message"
 # The row exists so a person can say what broke without hunting for an address, and it sends nothing
 # on its own: the chooser is the app's whole behaviour, so the chooser on screen is the assertion.
+# The case walks to Settings itself. It used to inherit whatever screen the case before it left, and
+# on run 52344785160 that was the settings root with "remove audio" still typed into the search, so
+# About was filtered out of the list and the row was never on screen to be found.
+adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+sleep 2
+adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
+sleep 5
+tap_text "More" >/dev/null 2>&1 || true
+sleep 3
+tap_text "Settings" >/dev/null 2>&1 || true
+sleep 4
 FEEDBACK_ROW=0
 for i in $(seq 1 10); do
   adb shell input swipe 540 1500 540 400 250 >/dev/null 2>&1 || true
@@ -1633,6 +1644,9 @@ ZPFB
   else
     fail "the feedback row was on the screen but its bounds could not be read"
   fi
+elif ! grep -q "package=\"$PKG\"" "$OUT/ui-settings-about.xml" 2>/dev/null; then
+  # the walk never reached the app's own settings, so nothing is claimed about the row
+  harness_fail "the settings screen never came up, so the feedback row was never looked for (emulator-out/ui-settings-about.xml)"
 else
   fail "no Send feedback row in the settings About section (emulator-out/ui-settings-about.xml)"
 fi
