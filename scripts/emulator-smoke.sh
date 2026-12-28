@@ -768,11 +768,23 @@ if grep -E "AKGRAB_ENGINE_VERSION=" "$OUT/logcat.txt" 2>/dev/null | tail -1 > "$
 if grep -qE "AKGRAB_ENGINE_ERROR=" "$OUT/logcat.txt" 2>/dev/null; then
   grep -E "AKGRAB_ENGINE_ERROR=" "$OUT/logcat.txt" | tail -1 | tee "$OUT/engine-error.txt"
 fi
+# Three kinds of evidence count, strongest first: the engine's own --version from the device, the
+# app's version line when it survives, and the formats the engine returned for a real link, which
+# the ring's fetch logged. The file search above is a hint; on this build it found no interpreter
+# while the engine was answering, so it cannot be what decides.
+ENGINE_EVIDENCE=""
 ENGINE_SAID=$(tr -d '\r' < "$OUT/engine.txt" 2>/dev/null | grep -oE '^[0-9]{4}\.[0-9]{2}\.[0-9]{2}[0-9.]*' | tail -1)
 if [ -n "$ENGINE_SAID" ]; then
-  note "the engine on the device answers --version with $ENGINE_SAID"
+  ENGINE_EVIDENCE="the engine on the device answers --version with $ENGINE_SAID"
+elif [ -s "$OUT/engine-version.txt" ]; then
+  ENGINE_EVIDENCE="the app logged its engine version: $(tail -1 "$OUT/engine-version.txt")"
+elif grep -qE "formats arrived: [1-9]" "$OUT/ring-formats-log.txt" 2>/dev/null; then
+  ENGINE_EVIDENCE="the engine returned formats for a real link: $(grep -oE 'formats arrived: [0-9]+' "$OUT/ring-formats-log.txt" | tail -1)"
+fi
+if [ -n "$ENGINE_EVIDENCE" ]; then
+  note "$ENGINE_EVIDENCE"
 else
-  fail "yt-dlp on the device did not answer --version with a version; see emulator-out/engine.txt (the app's own line, if it survived, is in engine-version.txt)"
+  fail "nothing shows the engine answered: no --version from the device, no AKGRAB_ENGINE_VERSION line, and no formats arrived from the ring's fetch (emulator-out/engine.txt, engine-version.txt, ring-formats-log.txt)"
 fi
 
 if grep -qE "FATAL EXCEPTION" "$OUT/logcat.txt" 2>/dev/null; then
@@ -873,7 +885,10 @@ ffmpeg -hide_banner -loglevel error -y \
   -f lavfi -i "testsrc2=size=640x360:rate=15" -f lavfi -i "sine=frequency=330:sample_rate=44100" \
   -t 10 -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a aac -movflags +faststart \
   "$FIXTURE_DIR/gif-source.mp4" > "$OUT/fixture-gif.txt" 2>&1 || harness_fail "the gif fixture could not be made (emulator-out/fixture-gif.txt)"
-( cd "$FIXTURE_DIR" && python3 -m http.server "$FIXTURE_PORT" > "$OUT/fixture-server.log" 2>&1 ) &
+# --directory, not a cd: $OUT is a relative path, and a cd into the fixture folder put its log
+# redirect somewhere that does not exist, so the server died on its own log line and the fixture
+# check then reported a harness fault for the wrong reason.
+python3 -m http.server "$FIXTURE_PORT" --directory "$FIXTURE_DIR" > "$OUT/fixture-server.log" 2>&1 &
 SERVED=0
 for _ in $(seq 1 20); do
   if curl -sf "http://127.0.0.1:$FIXTURE_PORT/hls/bipbop_16x9_variant.m3u8" -o "$OUT/fixture-master.txt"; then
