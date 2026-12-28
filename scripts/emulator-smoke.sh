@@ -792,6 +792,46 @@ if grep -qE "FATAL EXCEPTION" "$OUT/logcat.txt" 2>/dev/null; then
   fail "a crash appeared in logcat, see emulator-out/crash.txt"
 fi
 
+echo "== the fixtures this run serves itself"
+# A CDN is not what is being tested. The merge case below needs a source whose audio is a separate
+# stream group, and the gif case needs a video it can convert; both download from a server this job
+# starts on the emulator's host loopback. A remote host that answers slowly, or not at all, used to
+# read as a broken app.
+FIXTURE_DIR=/tmp/ak-fixtures
+FIXTURE_PORT=8768
+FIXTURE_BASE="http://10.0.2.2:$FIXTURE_PORT"
+GIF_URL="$FIXTURE_BASE/gif-source.mp4"
+command -v ffmpeg >/dev/null 2>&1 || sudo apt-get install -y ffmpeg >/dev/null 2>&1 || true
+command -v ffmpeg >/dev/null 2>&1 || harness_fail "ffmpeg is not on the runner, so the local fixtures could not be made"
+rm -rf "$FIXTURE_DIR"
+mkdir -p "$FIXTURE_DIR/hls"
+ffmpeg -hide_banner -loglevel error -y \
+  -f lavfi -i "testsrc2=size=320x240:rate=15" -f lavfi -i "sine=frequency=440:sample_rate=44100" \
+  -t 12 -c:v libx264 -preset veryfast -c:a aac -f hls -hls_time 2 -hls_playlist_type vod \
+  -master_pl_name bipbop_16x9_variant.m3u8 \
+  -var_stream_map "v:0,agroup:aud a:0,agroup:aud,default:yes" \
+  -hls_segment_filename "$FIXTURE_DIR/hls/%v/seg%03d.ts" "$FIXTURE_DIR/hls/%v/index.m3u8" \
+  > "$OUT/fixture-hls.txt" 2>&1 || harness_fail "the HLS fixture could not be made (emulator-out/fixture-hls.txt)"
+ffmpeg -hide_banner -loglevel error -y \
+  -f lavfi -i "testsrc2=size=640x360:rate=15" -f lavfi -i "sine=frequency=330:sample_rate=44100" \
+  -t 10 -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a aac -movflags +faststart \
+  "$FIXTURE_DIR/gif-source.mp4" > "$OUT/fixture-gif.txt" 2>&1 || harness_fail "the gif fixture could not be made (emulator-out/fixture-gif.txt)"
+# scripts/fixture-server.py serves the same directory and adds /slow/, which hands a file out at a
+# fixed rate: the queue frame needs a download still running when the shutter opens, and a fast
+# local file is over in about a second.
+python3 scripts/fixture-server.py --port "$FIXTURE_PORT" --dir "$FIXTURE_DIR" --rate 60000 \
+  > "$OUT/fixture-server.log" 2>&1 &
+SERVED=0
+for _ in $(seq 1 20); do
+  if curl -sf "http://127.0.0.1:$FIXTURE_PORT/hls/bipbop_16x9_variant.m3u8" -o "$OUT/fixture-master.txt"; then
+    SERVED=1
+    break
+  fi
+  sleep 1
+done
+[ "$SERVED" = "1" ] || harness_fail "the fixture server never answered on the runner (emulator-out/fixture-server.log)"
+note "the fixtures are served at $FIXTURE_BASE: $(grep -c '^#EXT-X-STREAM-INF' "$OUT/fixture-master.txt" 2>/dev/null) variant and $(grep -c '^#EXT-X-MEDIA' "$OUT/fixture-master.txt" 2>/dev/null) audio group in the master"
+
 echo "== the app's own home, with a download in the queue"
 # The QUEUE section only exists when something is queued, so the frame that shows it needs a
 # download running when the shutter opens. This starts one from the panel, comes back to the app
@@ -801,10 +841,15 @@ echo "== the app's own home, with a download in the queue"
 QUEUE_URL="https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/1080/Big_Buck_Bunny_1080_10s_30MB.mp4"
 # The queue frame needs a row on screen while the shutter is open. The 30MB file is deleted from the
 # queue in under a second on this runner (the emit line showed 6:Active and, 0.4s later, no row at
-# all), so the frame was taken on an empty home screen three runs running. The long HLS keeps a row
-# in the queue for a minute, which is longer than the frame needs.
-QUEUE_LONG_URL="https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8"
-if ! open_panel_for "$QUEUE_LONG_URL" "bipbop" "queue"; then
+# all), so the frame was taken on an empty home screen three runs running. The slow path keeps a row
+# in the queue for about twenty seconds, which is longer than the frame needs and short enough that
+# the download is finished before the next case starts.
+# The slow fixture, not Apple's master. That master is a 400MB download: run 52291918855 left a
+# 402MB file and a 290MB temp file in the app's cache, the item outlived every case window, and the
+# app resumed it on the next launch (AKRESUME), so the single worker slot stayed taken and the two
+# cases after it never ran their own downloads.
+QUEUE_LONG_URL="$FIXTURE_BASE/slow/gif-source.mp4"
+if ! open_panel_for "$QUEUE_LONG_URL" "gif-source" "queue"; then
   # This link is a remote CDN and it has to stay one: the queue frame needs a download that is still
   # running when the shutter opens. A CDN that does not answer is not the app's fault, and the frame
   # was never taken, so nothing about the queue is claimed either way.
@@ -857,48 +902,24 @@ elif press_download; then
   else
     note "the tab indicator pixel read is $INDICATOR_RC on 07-home-queued.png"
   fi
+  # The download is seen through to the end rather than left running. An item that is still going
+  # when the app is force-stopped comes back on the next launch (AKRESUME), and a resumed item holds
+  # the worker's one slot, so every download case after this one queues behind it and times out. That
+  # is what run 52291918855's two reds were.
+  QUEUE_LANDED=""
+  for _ in $(seq 1 30); do
+    sleep 4
+    QUEUE_LANDED=$(adb shell "ls -1 '/sdcard/Movies/AK Grab'" 2>/dev/null | tr -d '\r' | grep -i 'gif-source' | head -1)
+    [ -n "$QUEUE_LANDED" ] && break
+  done
+  if [ -n "$QUEUE_LANDED" ]; then
+    note "the queue case's own download finished: $QUEUE_LANDED"
+  else
+    fail "the queue case's download never landed, so it is left to resume and hold the worker for the cases after it"
+  fi
 else
   note "could not find the DOWNLOAD button on the panel"
 fi
-
-echo "== the fixtures this run serves itself"
-# A CDN is not what is being tested. The merge case below needs a source whose audio is a separate
-# stream group, and the gif case needs a video it can convert; both download from a server this job
-# starts on the emulator's host loopback. A remote host that answers slowly, or not at all, used to
-# read as a broken app.
-FIXTURE_DIR=/tmp/ak-fixtures
-FIXTURE_PORT=8768
-FIXTURE_BASE="http://10.0.2.2:$FIXTURE_PORT"
-GIF_URL="$FIXTURE_BASE/gif-source.mp4"
-command -v ffmpeg >/dev/null 2>&1 || sudo apt-get install -y ffmpeg >/dev/null 2>&1 || true
-command -v ffmpeg >/dev/null 2>&1 || harness_fail "ffmpeg is not on the runner, so the local fixtures could not be made"
-rm -rf "$FIXTURE_DIR"
-mkdir -p "$FIXTURE_DIR/hls"
-ffmpeg -hide_banner -loglevel error -y \
-  -f lavfi -i "testsrc2=size=320x240:rate=15" -f lavfi -i "sine=frequency=440:sample_rate=44100" \
-  -t 12 -c:v libx264 -preset veryfast -c:a aac -f hls -hls_time 2 -hls_playlist_type vod \
-  -master_pl_name bipbop_16x9_variant.m3u8 \
-  -var_stream_map "v:0,agroup:aud a:0,agroup:aud,default:yes" \
-  -hls_segment_filename "$FIXTURE_DIR/hls/%v/seg%03d.ts" "$FIXTURE_DIR/hls/%v/index.m3u8" \
-  > "$OUT/fixture-hls.txt" 2>&1 || harness_fail "the HLS fixture could not be made (emulator-out/fixture-hls.txt)"
-ffmpeg -hide_banner -loglevel error -y \
-  -f lavfi -i "testsrc2=size=640x360:rate=15" -f lavfi -i "sine=frequency=330:sample_rate=44100" \
-  -t 10 -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a aac -movflags +faststart \
-  "$FIXTURE_DIR/gif-source.mp4" > "$OUT/fixture-gif.txt" 2>&1 || harness_fail "the gif fixture could not be made (emulator-out/fixture-gif.txt)"
-# --directory, not a cd: $OUT is a relative path, and a cd into the fixture folder put its log
-# redirect somewhere that does not exist, so the server died on its own log line and the fixture
-# check then reported a harness fault for the wrong reason.
-python3 -m http.server "$FIXTURE_PORT" --directory "$FIXTURE_DIR" > "$OUT/fixture-server.log" 2>&1 &
-SERVED=0
-for _ in $(seq 1 20); do
-  if curl -sf "http://127.0.0.1:$FIXTURE_PORT/hls/bipbop_16x9_variant.m3u8" -o "$OUT/fixture-master.txt"; then
-    SERVED=1
-    break
-  fi
-  sleep 1
-done
-[ "$SERVED" = "1" ] || harness_fail "the fixture server never answered on the runner (emulator-out/fixture-server.log)"
-note "the fixtures are served at $FIXTURE_BASE: $(grep -c '^#EXT-X-STREAM-INF' "$OUT/fixture-master.txt" 2>/dev/null) variant and $(grep -c '^#EXT-X-MEDIA' "$OUT/fixture-master.txt" 2>/dev/null) audio group in the master"
 
 echo "== a VIDEO row whose source keeps audio in a separate stream, and the file that lands"
 # The direct MP4 above has no audio track, so it can never show whether a merge happened. This is
