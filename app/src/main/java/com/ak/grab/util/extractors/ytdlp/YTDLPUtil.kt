@@ -1553,6 +1553,15 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
                     // download without this stays an mp4 under a .gif name.
                     if ((downloadItem.videoPreferences.recodeVideo || cont.equals("gif", true)) && !cantRecode.contains(cont)) {
                         request.addOption("--recode-video", outputContainer.lowercase())
+                        // A gif carries no sound, and yt-dlp's convertor maps every stream of the
+                        // source (-map 0) into a container that has no audio codec at all. ffmpeg
+                        // then cannot pick an encoder for the audio stream and stops with
+                        // "Error opening output files: Encoder not found" before a frame is
+                        // written, which is exactly what the emulator smoke caught on run
+                        // 52317145104. -an is the whole fix: the gif has no sound to keep.
+                        if (outputContainer.equals("gif", true)) {
+                            request.addOption("--postprocessor-args", "VideoConvertor:-an")
+                        }
                     }else if (!downloadItem.videoPreferences.compatibilityMode){
                         request.addOption("--merge-output-format", outputContainer.lowercase())
                     }
