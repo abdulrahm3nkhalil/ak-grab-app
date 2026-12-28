@@ -801,6 +801,10 @@ FIXTURE_DIR=/tmp/ak-fixtures
 FIXTURE_PORT=8768
 FIXTURE_BASE="http://10.0.2.2:$FIXTURE_PORT"
 GIF_URL="$FIXTURE_BASE/gif-source.mp4"
+# A name long enough that the notification card cannot show it on one line: the card's text is what
+# the user says gets eaten, and a short name proves nothing about it.
+LONG_NAME="This_is_a_long_video_title_that_will_not_fit_on_one_line_in_the_notification_card_1080p_h264"
+LONG_URL="$FIXTURE_BASE/$LONG_NAME.mp4"
 command -v ffmpeg >/dev/null 2>&1 || sudo apt-get install -y ffmpeg >/dev/null 2>&1 || true
 command -v ffmpeg >/dev/null 2>&1 || harness_fail "ffmpeg is not on the runner, so the local fixtures could not be made"
 rm -rf "$FIXTURE_DIR"
@@ -816,6 +820,7 @@ ffmpeg -hide_banner -loglevel error -y \
   -f lavfi -i "testsrc2=size=640x360:rate=15" -f lavfi -i "sine=frequency=330:sample_rate=44100" \
   -t 10 -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a aac -movflags +faststart \
   "$FIXTURE_DIR/gif-source.mp4" > "$OUT/fixture-gif.txt" 2>&1 || harness_fail "the gif fixture could not be made (emulator-out/fixture-gif.txt)"
+cp "$FIXTURE_DIR/gif-source.mp4" "$FIXTURE_DIR/$LONG_NAME.mp4"
 # scripts/fixture-server.py serves the same directory and adds /slow/, which hands a file out at a
 # fixed rate: the queue frame needs a download still running when the shutter opens, and a fast
 # local file is over in about a second.
@@ -1406,54 +1411,53 @@ adb shell cmd statusbar collapse >/dev/null 2>&1 || true
 
 echo "== the done card, photographed at real size"
 # The user says the finished download's notification has text that gets "eaten". That is a claim
-# about pixels, so the diagnosis is frames: the collapsed row and the expanded shade, at default
-# text and at 200 percent. Nothing is asserted here yet; the frames are the evidence for what to fix.
-notif_row_bounds() {
-  # echoes "x1 y1 x2 y2" for the app's own notification row in the shade dump
-  python3 - "$OUT/ui-notif-shade.xml" <<'ROWPY'
-import re, sys
-d = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
-best = None
-for m in re.finditer(r'<node[^>]*package="com\.ak\.grab"[^>]*>', d):
-    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', m.group(0))
-    if b:
-        x1, y1, x2, y2 = map(int, b.groups())
-        if best is None or (y2 - y1) > (best[3] - best[1]):
-            best = (x1, y1, x2, y2)
-if best:
-    print(*best)
-ROWPY
-}
+# about pixels, so the diagnosis is frames, and the name has to be long enough to overflow: the
+# first capture used bipbop_16x9_variant and showed nothing wrong at either scale, which proves
+# nothing. So a long-named file is downloaded here, and the card it leaves behind is photographed
+# collapsed and expanded, at default text and at 200 percent.
 notif_done_shots() {
   local tag="$1"
   adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
   sleep 3
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  adb shell cat /sdcard/ui.xml > "$OUT/ui-notif-shade.xml" 2>/dev/null
   shot "13a-notif-done-collapsed-$tag"
-  cp "$OUT/ui-notif-shade.xml" "$OUT/ui-notif-done-collapsed-$tag.xml" 2>/dev/null || true
-  local b
-  b=$(notif_row_bounds)
-  if [ -n "$b" ]; then
-    set -- $b
-    local cx=$(( ($1 + $3) / 2 )) cy=$(( ($2 + $4) / 2 ))
-    # the row is dragged down, which is what a person does to read a long notification
-    adb shell input swipe "$cx" "$cy" "$cx" $(( cy + 400 )) 300 >/dev/null 2>&1 || true
-    sleep 3
-    shot "13b-notif-done-expanded-$tag"
-    dump "ui-notif-done-expanded-$tag"
-  else
-    note "no row for $PKG in the shade at $tag, so the expanded frame was not taken"
+  # the card's chevron sits at the row's top right; the shade dump only exposes systemui nodes, so
+  # the row cannot be found by package and the tap is placed from the frame instead
+  local SIZEN WN HN
+  SIZEN=$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | tail -1)
+  WN=${SIZEN%x*}
+  HN=${SIZEN#*x}
+  adb shell input tap $(( WN - 112 )) $(( HN * 335 / 1000 )) >/dev/null 2>&1 || true
+  sleep 3
+  shot "13b-notif-done-expanded-$tag"
+  dump "ui-notif-done-expanded-$tag"
+  if cmp -s "$OUT/13a-notif-done-collapsed-$tag.png" "$OUT/13b-notif-done-expanded-$tag.png"; then
+    note "the expand tap changed nothing at $tag, so 13b is the collapsed frame"
   fi
   adb shell cmd statusbar collapse >/dev/null 2>&1 || true
   sleep 2
 }
-notif_done_shots default
-adb shell settings put system font_scale 2.0 >/dev/null 2>&1 || true
-sleep 4
-notif_done_shots 200
-adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
-sleep 2
+if open_panel_for "$LONG_URL" "This_is_a_long_video_title" "notiflong" && press_download; then
+  LONG_GOT=""
+  for _ in $(seq 1 40); do
+    sleep 3
+    LONG_GOT=$(adb shell "ls -1 '/sdcard/Movies/AK Grab'" 2>/dev/null | tr -d '\r' | grep -i 'This_is_a_long_video_title' | head -1)
+    [ -n "$LONG_GOT" ] && break
+  done
+  if [ -n "$LONG_GOT" ]; then
+    note "the long-named download landed: $LONG_GOT"
+    sleep 4
+    notif_done_shots default
+    adb shell settings put system font_scale 2.0 >/dev/null 2>&1 || true
+    sleep 4
+    notif_done_shots 200
+    adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
+    sleep 2
+  else
+    note "the long-named download never landed, so the card was not photographed for this case"
+  fi
+else
+  note "the panel did not offer DOWNLOAD for the long-named fixture"
+fi
 
 echo "== launcher: how the system actually draws the icon, not how the asset looks"
 adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1
