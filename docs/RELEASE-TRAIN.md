@@ -14,6 +14,19 @@ storefront it never applied to.
 Drafts are fine while a published release sits above them. 4.0.3 published with 4.1.0 drafted behind
 it is the intended shape; 4.1.0 drafted with nothing published above it is not.
 
+## The page follows the release, never the other way round
+
+A README, a listing or a repository description that talks about a feature the published release
+does not have is the same mistake as a version number on a banner. The order is fixed:
+
+1. The release is published.
+2. Then the listing, the README and this runbook go to the source branch, together, in one merge.
+
+The 4.1.0 page is the worked example: its features card advertises tags written into the file, which
+is a 4.1.0 feature, so the page cannot reach the source branch until 4.1.0 is the version people
+download. Anything the page claims has to be checked against the tree rather than against the last
+version of the page, and a claim that cannot be pointed at in the code comes off.
+
 ## One APK per release
 
 One asset, named with its version: `AK-Grab-<version>-universal.apk`. Never a second asset, and never
