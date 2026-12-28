@@ -1404,6 +1404,57 @@ shot 13-notif-done
 dump ui-notif-done
 adb shell cmd statusbar collapse >/dev/null 2>&1 || true
 
+echo "== the done card, photographed at real size"
+# The user says the finished download's notification has text that gets "eaten". That is a claim
+# about pixels, so the diagnosis is frames: the collapsed row and the expanded shade, at default
+# text and at 200 percent. Nothing is asserted here yet; the frames are the evidence for what to fix.
+notif_row_bounds() {
+  # echoes "x1 y1 x2 y2" for the app's own notification row in the shade dump
+  python3 - "$OUT/ui-notif-shade.xml" <<'ROWPY'
+import re, sys
+d = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+best = None
+for m in re.finditer(r'<node[^>]*package="com\.ak\.grab"[^>]*>', d):
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', m.group(0))
+    if b:
+        x1, y1, x2, y2 = map(int, b.groups())
+        if best is None or (y2 - y1) > (best[3] - best[1]):
+            best = (x1, y1, x2, y2)
+if best:
+    print(*best)
+ROWPY
+}
+notif_done_shots() {
+  local tag="$1"
+  adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
+  sleep 3
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb shell cat /sdcard/ui.xml > "$OUT/ui-notif-shade.xml" 2>/dev/null
+  shot "13a-notif-done-collapsed-$tag"
+  cp "$OUT/ui-notif-shade.xml" "$OUT/ui-notif-done-collapsed-$tag.xml" 2>/dev/null || true
+  local b
+  b=$(notif_row_bounds)
+  if [ -n "$b" ]; then
+    set -- $b
+    local cx=$(( ($1 + $3) / 2 )) cy=$(( ($2 + $4) / 2 ))
+    # the row is dragged down, which is what a person does to read a long notification
+    adb shell input swipe "$cx" "$cy" "$cx" $(( cy + 400 )) 300 >/dev/null 2>&1 || true
+    sleep 3
+    shot "13b-notif-done-expanded-$tag"
+    dump "ui-notif-done-expanded-$tag"
+  else
+    note "no row for $PKG in the shade at $tag, so the expanded frame was not taken"
+  fi
+  adb shell cmd statusbar collapse >/dev/null 2>&1 || true
+  sleep 2
+}
+notif_done_shots default
+adb shell settings put system font_scale 2.0 >/dev/null 2>&1 || true
+sleep 4
+notif_done_shots 200
+adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
+sleep 2
+
 echo "== launcher: how the system actually draws the icon, not how the asset looks"
 adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1
 sleep 4
