@@ -33,10 +33,10 @@ object NotificationCardArt {
     private const val STROKE_DP = 4f
     private const val DONE_RADIUS_DP = 19.5f
     private const val DONE_STROKE_DP = 7f
-    private const val PLATE_DP = 22f
+    private const val PLATE_DP = 24f
     private const val PLATE_CORNER_DP = 7f
-    private const val MARK_W_DP = 18f
-    private const val MARK_H_DP = 13f
+    private const val MARK_W_DP = 22f
+    private const val MARK_H_DP = 13.75f
     private const val BADGE_RADIUS_DP = 7.25f
     private const val BADGE_DISTANCE_DP = 23.3f
     private const val CHECK_STROKE_DP = 2f
@@ -96,11 +96,18 @@ object NotificationCardArt {
         }
         paint.color = yellow
         val arc = RectF(cx - radius, cy - radius, cx + radius, cy + radius)
-        canvas.drawArc(arc, -90f, sweep, false, paint)
+        // the arc stops at the badge instead of running under it: the badge is 7.25dp on a ring
+        // whose outer edge is at 23dp inside a 48dp box, so it cannot sit outside the ring, and an
+        // arc that ends where the badge is reads as the arc's own end rather than a blob on it
+        if (done) {
+            canvas.drawArc(arc, 65f, 320f, false, paint)
+        } else {
+            canvas.drawArc(arc, -90f, sweep, false, paint)
+        }
 
         val halfMarkW = MARK_W_DP * density / 2f
         val halfMarkH = MARK_H_DP * density / 2f
-        ContextCompat.getDrawable(context, R.drawable.ak_mark)?.let { mark ->
+        ContextCompat.getDrawable(context, R.drawable.ak_mark_coarse)?.let { mark ->
             mark.setBounds(
                 (cx - halfMarkW).toInt(), (cy - halfMarkH).toInt(),
                 (cx + halfMarkW).toInt(), (cy + halfMarkH).toInt()

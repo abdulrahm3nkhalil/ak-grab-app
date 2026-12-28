@@ -70,11 +70,15 @@ class NotificationUtil(var context: Context) {
         val ring = androidx.core.content.ContextCompat.getDrawable(
             context, if (ringRes != 0) ringRes else R.drawable.ic_ring_0
         )
-        val glyph = androidx.core.content.ContextCompat.getDrawable(context, R.mipmap.ic_launcher)
+        // the coarse mark, not the launcher icon: at this size the 14 by 9 grid reads as a smudge,
+        // and the same silhouette on 8 by 5 cells reads as cells. The insets are per axis because
+        // the mark is wider than it is tall.
+        val glyph = androidx.core.content.ContextCompat.getDrawable(context, R.drawable.ak_mark_coarse)
         val size = (48 * context.resources.displayMetrics.density).toInt()
         val layer = android.graphics.drawable.LayerDrawable(arrayOf(ring, glyph)).apply {
-            val inset = (size * 0.22f).toInt()
-            setLayerInset(1, inset, inset, inset, inset)
+            val insetX = (size * 0.271f).toInt()
+            val insetY = (size * 0.357f).toInt()
+            setLayerInset(1, insetX, insetY, insetX, insetY)
         }
         val bitmap = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
         val canvas = android.graphics.Canvas(bitmap)

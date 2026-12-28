@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The AK mark at half resolution, for the places the mark is too small to read as cells.
+     Same silhouette as ak_mark (the A and the K, same proportions), drawn on 8 by 5 cells
+     instead of 14 by 9, so one cell lands near 2.5dp at the notification icon's size instead
+     of 1.3dp. The orange shadow is deliberately absent: at this size the one-cell offset reads
+     as speckle, and a detail nobody can see is noise rather than identity. Everywhere the mark
+     is drawn large enough to show the offset it keeps it (see ak_mark). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="22dp" android:height="13.75dp"
+    android:viewportWidth="8" android:viewportHeight="5">
+    <path android:pathData="M1,0h1v1h-1z M0,1h1v1h-1z M2,1h1v1h-1z M0,2h1v1h-1z M1,2h1v1h-1z M2,2h1v1h-1z M0,3h1v1h-1z M2,3h1v1h-1z M0,4h1v1h-1z M2,4h1v1h-1z M4,0h1v1h-1z M7,0h1v1h-1z M4,1h1v1h-1z M6,1h1v1h-1z M4,2h1v1h-1z M5,2h1v1h-1z M4,3h1v1h-1z M6,3h1v1h-1z M4,4h1v1h-1z M7,4h1v1h-1z" android:fillColor="#F5C518" />
+</vector>
