@@ -1,0 +1,57 @@
+# The release train
+
+How a version gets from a branch to ak-grab's Releases page. These are the rules the weekly cycle
+works to; they exist because each one was learned the hard way.
+
+## Never leave a draft as the newest thing
+
+A draft or prerelease must never be the newest entry on ak-grab. Komi Store indexes repositories,
+not submissions: a project appears while it is public and its newest published release carries a
+supported asset, and it drops out of sight when the newest thing is a draft. A paused week that ends
+with an unpublished draft where a release should be is the one way this app disappears from a
+storefront it never applied to.
+
+Drafts are fine while a published release sits above them. 4.0.3 published with 4.1.0 drafted behind
+it is the intended shape; 4.1.0 drafted with nothing published above it is not.
+
+## One APK per release
+
+One asset, named with its version: `AK-Grab-<version>-universal.apk`. Never a second asset, and never
+a version-free copy of the same APK. Obtainium and the app's own update check both stop offering
+silent updates when a release carries more than one APK.
+
+## Only the user publishes
+
+The agent builds, signs, verifies and prepares the draft. The draft is published only after the
+user's go-ahead reaches the agent through the parent. A draft sitting ready is a finished piece of
+work, not a stalled one.
+
+## What the APK must be
+
+Built by CI from the branch head, not from a working copy. Then:
+
+- the universal APK stripped to `lib/arm64-v8a` and `lib/armeabi-v7a` (CI's universal still carries
+  x86 and x86_64 for the emulator),
+- `zipalign -p -f 4`, then signed with the AK Grab release key, alias `akgrab`,
+- checked before upload: `apksigner verify --print-certs` gives the release certificate,
+  `zipalign -c -p 4` passes, `aapt2 dump badging` shows the expected versionName and a versionCode
+  above the last release, and `unzip -l` shows only the two ABIs,
+- the size and sha256 reported are read from the file that was uploaded, not from the build log.
+
+## Notes
+
+Both languages, English then Arabic. The hash block carries the sha256 and the certificate SHA-256 of
+the asset that is actually attached. Every sentence has to be true of the build: a claim that a run
+has not demonstrated is either proven first or left out, not softened.
+
+## What has to be proven before a version ships
+
+An audio-only download seen landing on a device on that branch, with the tag in the file, read back
+out of the file rather than out of the app's state. The instrumented tags test and the tags smoke are
+what prove it.
+
+## The gate
+
+The tags instrumented test gates builds. It stayed non-gating until it passed once on a device; it
+passes now, so it blocks. A new test joins it only after it has gone green on a branch where a
+failure costs nothing.
