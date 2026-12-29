@@ -91,19 +91,17 @@ adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1
 sleep 4
 shot 00-home
 dumpui ui-home
-ICON=$(center_of "$OUT/ui-home.xml" "ak grab" || true)
+# The home screen gives uiautomator nothing to hold: every icon node there has an empty text and an
+# empty content-desc. Reading the dump therefore fell through to the app drawer, where the long
+# press opens the launcher's own "App info / Pause app" menu and never the shortcut menu. The icon
+# is found by its colour instead, and the home screen is the only place the shortcut menu exists.
+ICON=$(python3 scripts/find-icon.py icon "$OUT/00-home.png" || true)
 if [ -z "$ICON" ]; then
-  # not on the home screen: the drawer holds the same icon and the same menu
-  SIZE=$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | tail -1)
-  W=${SIZE%x*}; H=${SIZE#*x}
-  adb shell input swipe $(( W / 2 )) $(( H * 80 / 100 )) $(( W / 2 )) $(( H * 20 / 100 )) 300 >/dev/null 2>&1 || true
-  sleep 4
-  shot 01-drawer
-  dumpui ui-drawer
-  ICON=$(center_of "$OUT/ui-drawer.xml" "ak grab" || true)
+  note "the app's mark was not on the home screen; the drawer's menu is not the shortcut menu, so no menu was opened"
 fi
 [ -n "$ICON" ] || harness_fail "the app's icon was neither on the home screen nor in the drawer, so no menu could be opened"
 note "the app icon is at $ICON"
+[ -n "$ICON" ] || harness_fail "the app icon was not found on the home screen by its colour, so no shortcut menu could be opened"
 IX=${ICON% *}; IY=${ICON#* }
 # A long press is a held finger, not a swipe: `input swipe` with the same start and end point is
 # interpreted by the launcher as a tap-with-a-pause on some builds and the shortcut menu never

@@ -1509,12 +1509,25 @@ sys.exit(1)
 ZQ9
 )
         if [ -z "$at" ]; then
-          fail "the card's \"$label\" action is not on screen to press ($tag)"
-          continue
+          # a shade dump does not always carry a RemoteViews row: the card's own fill is the map,
+          # and the two halves are at a quarter and three quarters of its width
+          adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
+          sleep 3
+          shot "ui-actions-frame-$tag"
+          POINTS=$(python3 scripts/find-icon.py actions "$OUT/ui-actions-frame-$tag.png" || true)
+          if [ -n "$POINTS" ]; then
+            set -- $POINTS
+            if [ "$label" = "Share" ]; then at="$3 $4"; else at="$1 $2"; fi
+            note "the dump did not carry \"$label\", so the press came off the card's fill at $at"
+          else
+            fail "the card's \"$label\" action is neither in the dump nor findable on the frame ($tag)"
+            continue
+          fi
         fi
         adb shell input tap ${at% *} ${at#* } >/dev/null 2>&1 || true
         sleep 4
         adb shell dumpsys window windows 2>/dev/null > "$OUT/actions-$tag-$label.txt" || true
+        shot "13d-action-$tag-$label"
         if grep -qiE 'ChooserActivity|ResolverActivity|com.android.intentresolver' "$OUT/actions-$tag-$label.txt" 2>/dev/null; then
           echo "   \"$label\" opened a chooser"
         elif grep -qi "package=\"$PKG\"" "$OUT/ui-actions-$tag.xml" 2>/dev/null && grep -qiE 'video|gallery|photos|files' "$OUT/actions-$tag-$label.txt" 2>/dev/null; then
@@ -1533,9 +1546,10 @@ ZQ9
       adb shell cmd statusbar collapse >/dev/null 2>&1 || true
       sleep 2
     }
-    notif_actions_proof 200
-
     notif_done_shots 200
+    # the frames come first: pressing the actions opens choosers and leaves the shade closed, and
+    # the 200 percent card frame is the one that gets looked at
+    notif_actions_proof 200
     adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
     sleep 2
   else
