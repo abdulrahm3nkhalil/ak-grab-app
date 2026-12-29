@@ -59,7 +59,12 @@ object AkHooks {
                 dir.mkdirs()
                 val file = java.io.File(dir, "$title.mp4")
                 if (!file.exists()) file.writeText("ak grab harness card")
-                com.ak.grab.util.NotificationUtil(context).createDownloadFinished(
+                val util = com.ak.grab.util.NotificationUtil(context)
+                // The finished channel is made at app start, and on this harness path it was not
+                // there yet: notify() on a channel that does not exist throws, the card never
+                // posted, and the shade showed nothing. Make it first, then post.
+                runCatching { util.createNotificationChannel() }
+                util.createDownloadFinished(
                     9001L,
                     title,
                     com.ak.grab.database.enums.DownloadType.video,
@@ -67,6 +72,8 @@ object AkHooks {
                     context.resources,
                     "mp4"
                 )
+            }.onFailure {
+                android.util.Log.e("AKHOOK", "the harness card did not post: ${it}")
             }
         }
         if (intent?.hasExtra("ak.promote") == true) {
