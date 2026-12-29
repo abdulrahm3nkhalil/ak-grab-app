@@ -93,26 +93,38 @@ photograph() {
   sleep 5
   shot "card-$tag-collapsed"
   dumpui "ui-card-$tag-collapsed"
-  # Opening the row takes a gesture, and three attempts at it failed for different reasons: a tap on
-  # the chevron (which is at 862,775 here, not where I aimed) closed the shade, and a 400 ms swipe on
-  # the row was read as a fling and changed nothing. So try a slow swipe first, then drive the drag
-  # pointer by pointer, and keep whichever one actually moved the frame.
-  local size w h x y0 y1 i
+  # Opening the row takes a gesture, and every attempt so far failed for its own reason: a tap on the
+  # chevron (which is at 862,775 here, not where I aimed) closed the shade; a 400 ms swipe was read as
+  # a fling; a 1200 ms swipe from a fixed 42 percent of the screen pulled the panel to the quick
+  # settings page, because at 200 percent the row sits lower and the drag started in the gap above it.
+  # So take the row's position from the dump, keep the drag short, and say which way it went wrong.
+  local size w h x y0 y1 at
   size=$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | tail -1)
   w=${size%x*}; h=${size#*x}
-  x=$(( w / 2 )); y0=$(( h * 420 / 1000 )); y1=$(( h * 720 / 1000 ))
+  x=$(( w / 2 ))
+  at=$(center_of_text "$OUT/ui-card-$tag-collapsed.xml" "AK Grab" || true)
+  if [ -n "$at" ]; then
+    y0=${at#* }
+    note "the row's own name is at $at, so the drag starts there"
+  else
+    y0=$(( h * 42 / 100 ))
+    note "the dump carried no AK Grab row, so the drag falls back to 42 percent of the screen"
+  fi
+  y1=$(( y0 + h * 12 / 100 ))
 
-  adb shell input swipe $x $y0 $x $y1 1200 >/dev/null 2>&1 || true
+  adb shell input swipe $x $y0 $x $y1 600 >/dev/null 2>&1 || true
   sleep 3
   shot "card-$tag-expanded"
   if cmp -s "$OUT/card-$tag-collapsed.png" "$OUT/card-$tag-expanded.png"; then
-    adb shell "input motionevent DOWN $x $y0; i=1; while [ \$i -le 10 ]; do input motionevent MOVE $x \$(( $y0 + ($y1 - $y0) * i / 10 )); i=\$(( i + 1 )); done; input motionevent UP $x $y1" >/dev/null 2>&1 || true
+    adb shell "input motionevent DOWN $x $y0; i=1; while [ \$i -le 8 ]; do input motionevent MOVE $x \$(( $y0 + $h * 12 * i / 800 )); i=\$(( i + 1 )); done; input motionevent UP $x $y1" >/dev/null 2>&1 || true
     sleep 3
     shot "card-$tag-expanded"
   fi
   dumpui "ui-card-$tag-expanded"
   if cmp -s "$OUT/card-$tag-collapsed.png" "$OUT/card-$tag-expanded.png"; then
-    fail "neither a slow swipe nor a pointer-by-pointer drag opened the row, so card-$tag-expanded is the collapsed card"
+    fail "neither a swipe nor a pointer-by-pointer drag moved the frame at $tag"
+  elif ! grep -q 'text="AK Grab"' "$OUT/ui-card-$tag-expanded.xml" 2>/dev/null; then
+    fail "the drag left the notification list at $tag, so card-$tag-expanded is not the card (no AK Grab row in ui-card-$tag-expanded.xml)"
   fi
 }
 

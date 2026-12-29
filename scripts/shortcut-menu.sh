@@ -65,10 +65,10 @@ note "the system held this package's shortcuts after $tries poll(s)"
 
 echo "== what the system has for this package"
 adb shell dumpsys shortcut > "$OUT/dumpsys-shortcut.txt" 2>&1 || true
-adb shell cmd shortcut get-shortcuts > "$OUT/cmd-shortcuts-all.txt" 2>&1 || true
+adb shell cmd shortcut get-shortcuts "$PKG" > "$OUT/cmd-shortcuts-all.txt" 2>&1 || true
 grep -c "com.ak.grab" "$OUT/dumpsys-shortcut.txt" > "$OUT/count-package-lines.txt" 2>/dev/null || true
 adb logcat -d 2>/dev/null | grep -iE "ShortcutService|ShortcutParser|shortcuts.xml|ak\.grab" | tail -80 > "$OUT/logcat-shortcut-parse.txt" || true
-if grep -q "shortcutId=search\|shortcutId=\"search\"" "$OUT/dumpsys-shortcut.txt" 2>/dev/null; then
+if grep -q "destination=Search" "$OUT/dumpsys-shortcut.txt" 2>/dev/null; then
   note "the system holds a search shortcut for this package"
 else
   note "the system holds no search shortcut for this package (dumpsys-shortcut.txt)"
@@ -77,6 +77,21 @@ if grep -qiE "Failed to load|Could not parse|shortcuts.xml" "$OUT/logcat-shortcu
   note "the parser complained: $(grep -iE 'Failed to load|Could not parse|shortcuts.xml' "$OUT/logcat-shortcut-parse.txt" | tail -1)"
 else
   note "the parser logged no complaint about this package"
+fi
+
+# The launcher keeps its own copy of the shortcut list and refreshes it on the system's change
+# broadcast, which the first push can miss: the menu came up with App info, Pause app and Widgets and
+# no shortcut rows even though the system already held all three. Restart the launcher so the popup
+# is built from the current list.
+LAUNCHER=$(adb shell dumpsys window 2>/dev/null | grep -oE 'mCurrentFocus=Window\{[^}]*\}' | grep -oE '[a-zA-Z0-9_.]+/[a-zA-Z0-9_.]+' | cut -d/ -f1 | head -1)
+if [ -n "$LAUNCHER" ]; then
+  note "the home screen belongs to $LAUNCHER"
+  adb shell am force-stop "$LAUNCHER" >/dev/null 2>&1 || true
+  sleep 3
+  adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
+  sleep 5
+else
+  note "could not name the launcher from the focused window"
 fi
 
 echo "== the long-press menu"
