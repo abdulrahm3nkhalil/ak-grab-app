@@ -105,6 +105,16 @@ photograph() {
   sleep 5
   shot "card-$tag-collapsed"
   dumpui "ui-card-$tag-collapsed"
+
+  # The card draws itself in full inside the row, so there is usually nothing to expand. Trying the
+  # gesture anyway sometimes pulled the panel to its quick settings page and threw away a frame that
+  # was already right, so the gesture only happens when the action row is not on screen yet.
+  if grep -q 'text="Open file"' "$OUT/ui-card-$tag-collapsed.xml" 2>/dev/null; then
+    note "the card is drawn in full at $tag with its action row, nothing to expand"
+    cp "$OUT/card-$tag-collapsed.png" "$OUT/card-$tag-expanded.png"
+    dumpui "ui-card-$tag-expanded"
+    return 0
+  fi
   # Opening the row takes a gesture, and every attempt so far failed for its own reason: a tap on the
   # chevron (which is at 862,775 here, not where I aimed) closed the shade; a 400 ms swipe was read as
   # a fling; a 1200 ms swipe from a fixed 42 percent of the screen pulled the panel to the quick
@@ -192,9 +202,16 @@ fi
 # the app after its card is in the shade and presses the card's own Open file.
 cold_action() {
   echo "== the action row with the app killed"
-  adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
-  sleep 2
+  # Not force-stop: force-stopping a package cancels its notifications, which is why this case found
+  # an empty shade. am kill takes the process and leaves the notification where it is.
   adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
+  sleep 2
+  adb shell am kill "$PKG" >/dev/null 2>&1 || true
+  sleep 3
+  if adb shell pidof "$PKG" 2>/dev/null | grep -q .; then
+    adb shell am kill --user 0 "$PKG" >/dev/null 2>&1 || true
+    sleep 2
+  fi
   adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
   sleep 5
   shot "cold-shade"
@@ -214,7 +231,11 @@ cold_action() {
     return 0
   fi
   adb shell pidof "$PKG" > "$OUT/cold-pid-before.txt" 2>/dev/null || true
-  note "the app's processes before the press: $(cat "$OUT/cold-pid-before.txt")"
+  if grep -q . "$OUT/cold-pid-before.txt" 2>/dev/null; then
+    note "the app still has a process ($(cat "$OUT/cold-pid-before.txt")), so this press is not a cold-process proof"
+  else
+    note "the app has no process at all, so this press is a cold-process proof"
+  fi
   adb shell input tap ${at% *} ${at#* } >/dev/null 2>&1 || true
   sleep 5
   shot "cold-open"
