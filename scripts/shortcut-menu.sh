@@ -43,7 +43,25 @@ note "installed $(basename "$APK")"
 adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
 sleep 8
 adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
-sleep 4
+
+# The app publishes its shortcuts through ShortcutManagerCompat, which hands them to the system on a
+# background worker: the last run dumped the system's shortcut store 13 seconds after the launch and
+# found nothing for this package, so the launcher had no shortcut rows to put in the menu. Poll the
+# store instead of guessing a sleep, and launch once more halfway through in case the first push was
+# dropped when the process went to the background.
+tries=0
+while [ "$tries" -lt 24 ]; do
+  tries=$((tries + 1))
+  adb shell dumpsys shortcut > "$OUT/dumpsys-shortcut.txt" 2>&1 || true
+  if grep -q "$PKG" "$OUT/dumpsys-shortcut.txt" 2>/dev/null; then break; fi
+  if [ "$tries" -eq 6 ]; then
+    adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
+    sleep 4
+    adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
+  fi
+  sleep 5
+done
+note "the system held this package's shortcuts after $tries poll(s)"
 
 echo "== what the system has for this package"
 adb shell dumpsys shortcut > "$OUT/dumpsys-shortcut.txt" 2>&1 || true
