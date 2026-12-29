@@ -170,6 +170,50 @@ ZQ5
   fi
 }
 
+# The app is installed fresh by this job, so every launch lands on its welcome screen and no
+# shortcut intent can reach its destination: all six cases photographed the onboarding page. The
+# walk is done once here, by tapping whatever each step offers until the home screen appears.
+adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+sleep 2
+adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
+sleep 6
+ONBOARDED=0
+for step in 1 2 3 4 5 6 7 8 9 10; do
+  dumpui "ui-onboarding-$step"
+  if grep -q 'text="SEARCH OR PASTE A LINK"' "$OUT/ui-onboarding-$step.xml" 2>/dev/null; then
+    ONBOARDED=1
+    break
+  fi
+  for label in "GET STARTED" "NEXT" "CONTINUE" "ALLOW" "DONE" "SKIP" "Later" "OK"; do
+    if grep -q "text=\"$label\"" "$OUT/ui-onboarding-$step.xml" 2>/dev/null; then
+      adb shell input tap "$(python3 - "$OUT/ui-onboarding-$step.xml" "$label" <<'ZQ4'
+import re, sys
+try:
+    data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(0)
+for node in re.finditer(r'<node[^>]*>', data):
+    tag = node.group(0)
+    text = re.search(r'text="([^"]*)"', tag)
+    if text and text.group(1).strip() == sys.argv[2]:
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+        if b:
+            x1, y1, x2, y2 = map(int, b.groups())
+            print((x1 + x2) // 2, (y1 + y2) // 2)
+            sys.exit(0)
+ZQ4
+)" >/dev/null 2>&1 || true
+      break
+    fi
+  done
+  sleep 3
+done
+if [ "$ONBOARDED" = "1" ]; then
+  note "the welcome walk finished, so the shortcut intents can reach their screens"
+else
+  note "the welcome walk did not reach the home screen, so the shortcut cases below land on onboarding (ui-onboarding-*.xml)"
+fi
+
 echo "== what each shortcut does, cold and warm"
 for d in Search Queue Downloads; do
   shortcut_case "$d" cold
