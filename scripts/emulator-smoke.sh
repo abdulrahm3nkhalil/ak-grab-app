@@ -1480,6 +1480,61 @@ if open_panel_for "$LONG_URL" "This_is_a_long_video_title" "notiflong" && press_
     else
       note "the 200 percent download could not be started at default scale, so 13a/13b-200 photograph the default card"
     fi
+    # The card's two actions are inside the card now, through PendingIntents. A row that draws and
+    # does nothing is worse than no row, so each one is pressed and the chooser it opens is the
+    # proof: "Open file" has to resolve to something that can open the file, "Share" to the share
+    # sheet. Both are asserted by the window that appears, because a release build logs nothing.
+    notif_actions_proof() {
+      local tag="$1"
+      adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
+      sleep 3
+      dumpui "ui-actions-$tag"
+      for label in "Open file" "Share"; do
+        local at
+        at=$(python3 - "$OUT/ui-actions-$tag.xml" "$label" <<'ZQ9'
+import re, sys
+try:
+    data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(1)
+for m in re.finditer(r'<node[^>]*>', data):
+    tag = m.group(0)
+    if 'text="%s"' % sys.argv[2] in tag:
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+        if b:
+            x1, y1, x2, y2 = map(int, b.groups())
+            print((x1 + x2) // 2, (y1 + y2) // 2)
+            sys.exit(0)
+sys.exit(1)
+ZQ9
+)
+        if [ -z "$at" ]; then
+          fail "the card's \"$label\" action is not on screen to press ($tag)"
+          continue
+        fi
+        adb shell input tap ${at% *} ${at#* } >/dev/null 2>&1 || true
+        sleep 4
+        adb shell dumpsys window windows 2>/dev/null > "$OUT/actions-$tag-$label.txt" || true
+        if grep -qiE 'ChooserActivity|ResolverActivity|com.android.intentresolver' "$OUT/actions-$tag-$label.txt" 2>/dev/null; then
+          echo "   \"$label\" opened a chooser"
+        elif grep -qi "package=\"$PKG\"" "$OUT/ui-actions-$tag.xml" 2>/dev/null && grep -qiE 'video|gallery|photos|files' "$OUT/actions-$tag-$label.txt" 2>/dev/null; then
+          echo "   \"$label\" opened a viewer"
+        else
+          # the frame is the evidence when no chooser window is named
+          shot "13c-action-$tag-$label"
+          fail "pressing \"$label\" on the card opened nothing ($tag, emulator-out/actions-$tag-$label.txt)"
+        fi
+        adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+        sleep 2
+        adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
+        sleep 3
+        dumpui "ui-actions-$tag"
+      done
+      adb shell cmd statusbar collapse >/dev/null 2>&1 || true
+      sleep 2
+    }
+    notif_actions_proof 200
+
     notif_done_shots 200
     adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
     sleep 2

@@ -531,8 +531,14 @@ class NotificationUtil(var context: Context) {
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
 
-                notificationBuilder.addAction(0, res.getString(R.string.Open_File), openNotificationPendingIntent)
-                notificationBuilder.addAction(0, res.getString(R.string.share), shareNotificationPendingIntent)
+                // The actions live inside the card now, in a row we draw: the system's row for a
+                // decorated custom view packs both buttons to the left with no divider, which is
+                // what "Open file  Share" with a gap to the right was. Equal halves, centred
+                // labels and one thin divider are ours, so they look the same on every phone.
+                finishedViews.setViewVisibility(R.id.notif_actions, View.VISIBLE)
+                finishedViews.setOnClickPendingIntent(R.id.notif_action_open, openNotificationPendingIntent)
+                finishedViews.setOnClickPendingIntent(R.id.notif_action_share, shareNotificationPendingIntent)
+                notificationBuilder.setCustomContentView(finishedViews)
             }catch (_: Exception){}
         }
         notificationManager.notify(DOWNLOAD_FINISHED_NOTIFICATION_ID + id.toInt(), notificationBuilder.build())
