@@ -138,6 +138,10 @@ adb shell dumpsys shortcut > "$OUT/dumpsys-shortcut.txt" 2>&1 || true
 # circles on his phone: the system may be registering none for this package. Both commands say which.
 adb shell cmd shortcut get-shortcuts --package "$PKG" --user 0 > "$OUT/cmd-shortcuts.txt" 2>&1 || true
 adb logcat -d 2>/dev/null | grep -iE "shortcut" | tail -40 > "$OUT/logcat-shortcut.txt" || true
+# The parser's own complaint, if it made one, names the package and the resource: the launcher loads
+# deep shortcuts (LoaderTask lines prove it), so if nothing is offered the parse is where it stopped.
+adb logcat -d 2>/dev/null | grep -iE "ak\\.grab|ShortcutParser|Failed to load|shortcuts.xml" | tail -60 > "$OUT/logcat-shortcut-parse.txt" || true
+adb shell dumpsys package "$PKG" 2>/dev/null | grep -iE "shortcut|Default" | head -20 > "$OUT/package-shortcut.txt" || true
 if grep -qi "$PKG" "$OUT/cmd-shortcuts.txt" 2>/dev/null || grep -q "search" "$OUT/cmd-shortcuts.txt" 2>/dev/null; then
   note "the system lists shortcuts for this package (cmd-shortcuts.txt)"
 else
@@ -321,8 +325,14 @@ else
   sleep 6
   shot 06-clipboard-link
   dumpui ui-clip-link-after
-  if grep -q "$LINK_URL" "$OUT/ui-clip-link-after.xml" 2>/dev/null; then
-    note "pressing the clipboard button put the copied link itself on the screen"
+  # The link is proven by what the app did with it, not by the URL being echoed back: the app parses
+  # it and lands on that link's own result screen, which names the link's last path segment. On run
+  # 52524254787 that screen read "ERROR: [generic] ak-clipboard-test: ... HTTP Error 404", which is
+  # the copied link and nothing else - and the assertion said "did not use the copied link" because
+  # it was looking for the whole URL.
+  if grep -q "$LINK_URL" "$OUT/ui-clip-link-after.xml" 2>/dev/null ||
+     grep -q "ak-clipboard-test" "$OUT/ui-clip-link-after.xml" 2>/dev/null; then
+    note "pressing the clipboard button used the copied link: the screen is that link's own result"
   else
     fail "pressing the clipboard button did not use the copied link (ui-clip-link-after.xml, 06-clipboard-link.png)"
   fi
