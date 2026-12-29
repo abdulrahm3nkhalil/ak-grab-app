@@ -806,6 +806,8 @@ echo "== the fixtures this run serves itself"
 FIXTURE_DIR=/tmp/ak-fixtures
 FIXTURE_PORT=8768
 FIXTURE_BASE="http://10.0.2.2:$FIXTURE_PORT"
+# a path the fixture server has nothing at: the download fails and the row has to offer a retry
+FIXTURE_URL_MISSING="$FIXTURE_BASE/no-such-file.mp4"
 GIF_URL="$FIXTURE_BASE/gif-source.mp4"
 # A name long enough that the notification card cannot show it on one line: the card's text is what
 # the user says gets eaten, and a short name proves nothing about it.
@@ -2124,6 +2126,106 @@ if open_panel_for "$QUEUE_URL" "big_buck_bunny" "large-text"; then
 else
   note "the panel did not open at 200% text, so only the library was checked"
 fi
+# ---- the storage screen, and the delete that asks twice -----------------------------------------
+# Last, on purpose: this case deletes a file the app owns, and the download cases above need their
+# files to still be there.
+echo "== the storage screen and the delete that asks twice"
+adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+sleep 2
+adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
+sleep 6
+tap_text "More" >/dev/null 2>&1 || true
+sleep 3
+if tap_text "Storage" >/dev/null 2>&1; then
+  sleep 4
+  shot 30-storage-list
+  dump ui-storage-list
+  ROW=$(python3 - "$OUT/ui-storage-list.xml" <<'STROW'
+import re, sys
+try:
+    data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(0)
+for node in re.finditer(r'<node[^>]*>', data):
+    tag = node.group(0)
+    if 'storage_name' not in tag:
+        continue
+    text = re.search(r'text="([^"]*)"', tag)
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+    if text and text.group(1).strip() and b:
+        x1, y1, x2, y2 = map(int, b.groups())
+        print(f"{(x1 + x2) // 2} {(y1 + y2) // 2} {text.group(1).strip()}")
+        break
+STROW
+)
+  if [ -z "$ROW" ]; then
+    note "the storage screen lists no file of the app's, so the delete was not walked (30-storage-list.png)"
+  else
+    set -- $ROW
+    SX=$1; SY=$2; shift 2; SNAME="$*"
+    note "the storage screen lists \"$SNAME\" at $SX $SY"
+    adb shell input tap "$SX" "$SY" >/dev/null 2>&1 || true
+    sleep 3
+    shot 31-storage-details
+    dump ui-storage-details
+    if grep -q "Delete" "$OUT/ui-storage-details.xml" 2>/dev/null; then
+      tap_text "Delete" >/dev/null 2>&1 || true
+      sleep 3
+      shot 32-storage-confirm
+      dump ui-storage-confirm
+      # the second question has to name the file and its size, or it is not a question a person can
+      # answer: this is the assertion the screen exists for
+      if grep -q "Delete this file?" "$OUT/ui-storage-confirm.xml" 2>/dev/null \
+        && grep -qiE '[0-9]+(\.[0-9]+)? ?(B|KB|MB|GB)' "$OUT/ui-storage-confirm.xml" 2>/dev/null; then
+        note "the second confirmation names the file and its size"
+      else
+        fail "the second confirmation does not name the file and its size (emulator-out/ui-storage-confirm.xml, 32-storage-confirm.png)"
+      fi
+      tap_text "Delete" >/dev/null 2>&1 || true
+      sleep 4
+      shot 33-storage-after-delete
+      dump ui-storage-after-delete
+      if grep -q "$SNAME" "$OUT/ui-storage-after-delete.xml" 2>/dev/null; then
+        fail "the file is still listed after the second Delete (emulator-out/ui-storage-after-delete.xml)"
+      else
+        note "the file is gone from the list after the second Delete"
+      fi
+    else
+      fail "the row's details dialog carries no Delete (emulator-out/ui-storage-details.xml)"
+    fi
+  fi
+else
+  fail "the More screen did not offer a Storage row, so the storage screen was never opened"
+fi
+
+# ---- a failed row and the retry it offers ------------------------------------------------------
+echo "== a row that failed, and its retry"
+if open_panel_for "$FIXTURE_URL_MISSING" "missing" "retry"; then
+  press_download
+  RETRY_SEEN=0
+  for i in 1 2 3 4 5 6 7 8 9 10; do
+    sleep 6
+    dump "ui-retry-$i"
+    if grep -qE 'text="Retry"' "$OUT/ui-retry-$i.xml" 2>/dev/null; then
+      RETRY_SEEN=1
+      break
+    fi
+  done
+  shot 34-failed-row
+  if [ "$RETRY_SEEN" = "1" ]; then
+    note "the failed row carries a Retry button (ui-retry-$i.xml)"
+    tap_text "Retry" >/dev/null 2>&1 || true
+    sleep 6
+    shot 35-retry-pressed
+    dump ui-retry-pressed
+    note "the retry press was made; the frame shows what it did"
+  else
+    fail "no row on screen carried a Retry after ten polls of six seconds (emulator-out/ui-retry-*.xml, 34-failed-row.png)"
+  fi
+else
+  note "the panel never opened for the missing-file link, so the retry case did not run"
+fi
+
 adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
 adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
 
