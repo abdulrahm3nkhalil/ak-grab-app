@@ -166,14 +166,20 @@ ZP3Q
   # the emulator's network reports itself metered, so a download started on it can be held behind the
   # "You are on mobile data" dialog. The press then starts nothing, and a case that greps for a sound
   # or for a file reports the app as broken. Answer it the way a person would.
-  sleep 2
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  adb shell cat /sdcard/ui.xml > "$OUT/ui-metered-$PRESS_COUNT.xml" 2>/dev/null || true
-  if grep -q "You are on mobile data" "$OUT/ui-metered-$PRESS_COUNT.xml" 2>/dev/null; then
-    echo "   the mobile data warning appeared, answering Download anyway"
-    tap_text "Download anyway" >/dev/null 2>&1 || true
+  # the dialog does not always arrive within the same second as the press: on run 52420926528 it
+  # was still coming up after two fixed checks, and the duplicate case and the full-disk case both
+  # failed with it on screen. It is polled for instead, and answered every time it appears.
+  for _ in $(seq 1 5); do
     sleep 2
-  fi
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb shell cat /sdcard/ui.xml > "$OUT/ui-metered-$PRESS_COUNT.xml" 2>/dev/null || true
+    if grep -q "You are on mobile data" "$OUT/ui-metered-$PRESS_COUNT.xml" 2>/dev/null; then
+      echo "   the mobile data warning appeared, answering Download anyway"
+      tap_text "Download anyway" >/dev/null 2>&1 || true
+    else
+      break
+    fi
+  done
   # what the press did, recorded rather than assumed: a panel still showing DOWNLOAD two seconds
   # later is a press that started nothing, which is the state the HLS case used to report as a
   # download that never landed
@@ -801,6 +807,10 @@ FIXTURE_DIR=/tmp/ak-fixtures
 FIXTURE_PORT=8768
 FIXTURE_BASE="http://10.0.2.2:$FIXTURE_PORT"
 GIF_URL="$FIXTURE_BASE/gif-source.mp4"
+# A name long enough that the notification card cannot show it on one line: the card's text is what
+# the user says gets eaten, and a short name proves nothing about it.
+LONG_NAME="This_is_a_long_video_title_that_will_not_fit_on_one_line_in_the_notification_card_1080p_h264"
+LONG_URL="$FIXTURE_BASE/$LONG_NAME.mp4"
 command -v ffmpeg >/dev/null 2>&1 || sudo apt-get install -y ffmpeg >/dev/null 2>&1 || true
 command -v ffmpeg >/dev/null 2>&1 || harness_fail "ffmpeg is not on the runner, so the local fixtures could not be made"
 rm -rf "$FIXTURE_DIR"
@@ -816,6 +826,7 @@ ffmpeg -hide_banner -loglevel error -y \
   -f lavfi -i "testsrc2=size=640x360:rate=15" -f lavfi -i "sine=frequency=330:sample_rate=44100" \
   -t 10 -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a aac -movflags +faststart \
   "$FIXTURE_DIR/gif-source.mp4" > "$OUT/fixture-gif.txt" 2>&1 || harness_fail "the gif fixture could not be made (emulator-out/fixture-gif.txt)"
+cp "$FIXTURE_DIR/gif-source.mp4" "$FIXTURE_DIR/$LONG_NAME.mp4"
 # scripts/fixture-server.py serves the same directory and adds /slow/, which hands a file out at a
 # fixed rate: the queue frame needs a download still running when the shutter opens, and a fast
 # local file is over in about a second.
@@ -1403,6 +1414,56 @@ sleep 3
 shot 13-notif-done
 dump ui-notif-done
 adb shell cmd statusbar collapse >/dev/null 2>&1 || true
+
+echo "== the done card, photographed at real size"
+# The user says the finished download's notification has text that gets "eaten". That is a claim
+# about pixels, so the diagnosis is frames, and the name has to be long enough to overflow: the
+# first capture used bipbop_16x9_variant and showed nothing wrong at either scale, which proves
+# nothing. So a long-named file is downloaded here, and the card it leaves behind is photographed
+# collapsed and expanded, at default text and at 200 percent.
+notif_done_shots() {
+  local tag="$1"
+  adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
+  sleep 3
+  shot "13a-notif-done-collapsed-$tag"
+  # the card's chevron sits at the row's top right; the shade dump only exposes systemui nodes, so
+  # the row cannot be found by package and the tap is placed from the frame instead
+  local SIZEN WN HN
+  SIZEN=$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | tail -1)
+  WN=${SIZEN%x*}
+  HN=${SIZEN#*x}
+  adb shell input tap $(( WN - 112 )) $(( HN * 335 / 1000 )) >/dev/null 2>&1 || true
+  sleep 3
+  shot "13b-notif-done-expanded-$tag"
+  dump "ui-notif-done-expanded-$tag"
+  if cmp -s "$OUT/13a-notif-done-collapsed-$tag.png" "$OUT/13b-notif-done-expanded-$tag.png"; then
+    note "the expand tap changed nothing at $tag, so 13b is the collapsed frame"
+  fi
+  adb shell cmd statusbar collapse >/dev/null 2>&1 || true
+  sleep 2
+}
+if open_panel_for "$LONG_URL" "This_is_a_long_video_title" "notiflong" && press_download; then
+  LONG_GOT=""
+  for _ in $(seq 1 40); do
+    sleep 3
+    LONG_GOT=$(adb shell "ls -1 '/sdcard/Movies/AK Grab'" 2>/dev/null | tr -d '\r' | grep -i 'This_is_a_long_video_title' | head -1)
+    [ -n "$LONG_GOT" ] && break
+  done
+  if [ -n "$LONG_GOT" ]; then
+    note "the long-named download landed: $LONG_GOT"
+    sleep 4
+    notif_done_shots default
+    adb shell settings put system font_scale 2.0 >/dev/null 2>&1 || true
+    sleep 4
+    notif_done_shots 200
+    adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
+    sleep 2
+  else
+    note "the long-named download never landed, so the card was not photographed for this case"
+  fi
+else
+  note "the panel did not offer DOWNLOAD for the long-named fixture"
+fi
 
 echo "== launcher: how the system actually draws the icon, not how the asset looks"
 adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1
