@@ -73,6 +73,10 @@ raise_card() {
   adb shell am start -n "$PKG/.MainActivity" --es ak.notif-card "This_is_a_long_video_title_that_will_not_fit_on_one_line_in_the_card_1080p" >/dev/null 2>&1 || true
   sleep 8
   adb shell dumpsys notification --noredact 2>/dev/null > "$OUT/dumpsys-$scale.txt" || true
+  # The app is in the foreground after the launch, and on a fresh install that is its welcome page:
+  # the shade does not come down over it, which is why the 200 percent frame was the welcome screen.
+  adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
+  sleep 3
   if grep -q "pkg=$PKG" "$OUT/dumpsys-$scale.txt" 2>/dev/null; then
     note "the card is up at font scale $scale"
     return 0
@@ -82,10 +86,11 @@ raise_card() {
 
 photograph() {
   local tag="$1"
+  adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
   adb shell cmd statusbar collapse >/dev/null 2>&1 || true
   sleep 2
   adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
-  sleep 4
+  sleep 5
   shot "card-$tag-collapsed"
   dumpui "ui-card-$tag-collapsed"
   # the chevron sits at the row's top right, 355 of 1000 down the screen on this layout
@@ -106,8 +111,18 @@ press_action() {
   local at
   at=$(center_of_text "$OUT/ui-actions-$tag.xml" "$label" || true)
   if [ -z "$at" ]; then
-    fail "the card's \"$label\" is not on screen to press at $tag"
-    return 0
+    # a shade dump does not always carry a RemoteViews row: the card's own fill is the map, and the
+    # two halves are at a quarter and three quarters of its width
+    shot "actions-frame-$tag"
+    POINTS=$(python3 scripts/find-icon.py actions "$OUT/actions-frame-$tag.png" || true)
+    if [ -n "$POINTS" ]; then
+      set -- $POINTS
+      if [ "$label" = "Share" ]; then at="$3 $4"; else at="$1 $2"; fi
+      note "the dump did not carry \"$label\", so the press came off the card's fill at $at"
+    else
+      fail "the card's \"$label\" is neither in the dump nor findable on the frame at $tag"
+      return 0
+    fi
   fi
   adb shell input tap ${at% *} ${at#* } >/dev/null 2>&1 || true
   sleep 4
