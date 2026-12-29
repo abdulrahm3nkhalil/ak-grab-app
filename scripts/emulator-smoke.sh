@@ -1553,6 +1553,27 @@ set_pref() {
   return 1
 }
 
+answer_metered() {
+  # The app asks about mobile data once per process and the suite force-stops it between cases, so
+  # the dialog returns on every press. press_download answers it; a case that taps DOWNLOAD itself
+  # has to answer it too, or it reads the dialog as the screen it was expecting. That is what made
+  # the full-disk case and the duplicate case red on runs 52420926528 and 52477348719 while the same
+  # assertions passed elsewhere.
+  local i
+  for i in $(seq 1 5); do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb shell cat /sdcard/ui.xml > "$OUT/ui-metered-answer.xml" 2>/dev/null || true
+    if grep -q "You are on mobile data" "$OUT/ui-metered-answer.xml" 2>/dev/null; then
+      echo "   the mobile data warning appeared, answering Download anyway"
+      tap_text "Download anyway" >/dev/null 2>&1 || true
+      sleep 2
+    else
+      return 0
+    fi
+  done
+  return 0
+}
+
 probe_streams() {
   ffprobe -v error -show_entries stream=codec_type -of csv=p=0 "$1" 2>/dev/null | tr '\n' ' ' | sed 's/ *$//'
 }
@@ -1795,6 +1816,7 @@ adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
 sleep 2
 adb logcat -c >/dev/null 2>&1 || true
 if open_panel_for "$QUEUE_URL" "big_buck_bunny" "no-space" "--ei ak.free-mb 10" && tap_text "DOWNLOAD"; then
+  answer_metered
   sleep 6
   adb logcat -d -s AKSPACE > "$OUT/akspace.log" 2>&1 || true
   if grep -qE "AKSPACE *: freeMb=10 action=refused" "$OUT/akspace.log" 2>/dev/null; then
@@ -1856,6 +1878,7 @@ if open_panel_for "$QUEUE_URL" "big_buck_bunny" "duplicate"; then
   # download did not happen, the case failed with "no duplicate warning" and pointed at the app. It
   # downloads the link itself first now, and only then presses again for the warning.
   if tap_text "DOWNLOAD"; then
+    answer_metered
     for i in $(seq 1 36); do
       sleep 5
       adb shell "ls '/sdcard/Movies/AK Grab'" 2>/dev/null | grep -qi "big_buck_bunny" && break
@@ -1867,6 +1890,7 @@ if open_panel_for "$QUEUE_URL" "big_buck_bunny" "duplicate"; then
     fi
   fi
   if open_panel_for "$QUEUE_URL" "big_buck_bunny" "duplicate-again" && tap_text "DOWNLOAD"; then
+    answer_metered
     sleep 7
     shot 21-duplicate
     dump ui-duplicate
@@ -1901,6 +1925,7 @@ if open_panel_for "$QUEUE_URL" "big_buck_bunny" "mobile-data" && press_download;
     -n "$PKG/.receiver.ShareActivity" >/dev/null 2>&1 || true
   sleep 6
   if tap_text "DOWNLOAD"; then
+    answer_metered
     sleep 4
     shot 22-mobile-data
     dump ui-mobile-data
