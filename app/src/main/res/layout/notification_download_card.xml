@@ -138,11 +138,15 @@
         <!-- Measured off his own 4.0.3 frame rather than guessed: 1dp wide, 17dp tall, 25 percent
              white, vertically centred. It is a short line in the middle of the row, not a full
              height rule, and at full height it would read heavier than his phone does today. -->
-        <View
+        <!-- An ImageView, not a View: a plain android.view.View is not remotable, so the whole
+             card's RemoteViews failed to inflate and SystemUI dropped the finished notification -
+             the shade fell back to the empty group summary. Same 1dp by 17dp, same 25 percent white. -->
+        <ImageView
             android:layout_width="1dp"
             android:layout_height="17dp"
             android:layout_gravity="center_vertical"
-            android:background="#40FFFFFF" />
+            android:background="#40FFFFFF"
+            android:contentDescription="@null" />
 
         <TextView
             android:id="@+id/notif_action_share"
