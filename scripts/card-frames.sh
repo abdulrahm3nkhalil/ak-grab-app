@@ -93,14 +93,19 @@ photograph() {
   sleep 5
   shot "card-$tag-collapsed"
   dumpui "ui-card-$tag-collapsed"
-  # the chevron sits at the row's top right, 355 of 1000 down the screen on this layout
+  # A tap on the row's chevron was closing the shade instead of expanding the row: the chevron is at
+  # 862,775 on this layout and the tap was at 968,682, which is the shade's edge. Dragging the row
+  # down is the gesture a person makes and it cannot be mistaken for a tap outside the panel.
   local size w h
   size=$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | tail -1)
   w=${size%x*}; h=${size#*x}
-  adb shell input tap $(( w - 112 )) $(( h * 355 / 1000 )) >/dev/null 2>&1 || true
+  adb shell input swipe $(( w / 2 )) $(( h * 403 / 1000 )) $(( w / 2 )) $(( h * 660 / 1000 )) 400 >/dev/null 2>&1 || true
   sleep 4
   shot "card-$tag-expanded"
   dumpui "ui-card-$tag-expanded"
+  if cmp -s "$OUT/card-$tag-collapsed.png" "$OUT/card-$tag-expanded.png"; then
+    fail "the drag changed nothing, so card-$tag-expanded is the collapsed card"
+  fi
 }
 
 press_action() {
