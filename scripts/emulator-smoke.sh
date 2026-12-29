@@ -211,6 +211,36 @@ dump() {
   adb shell cat /sdcard/ui.xml > "$OUT/$1.xml" 2>/dev/null
 }
 
+# Tap the element whose whole label is exactly this, which is how a dialog's button is told apart
+# from a title that happens to contain the same word.
+tap_exact() {
+  local want="$1" at
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb shell cat /sdcard/ui.xml > "$OUT/ui-exact.xml" 2>/dev/null
+  at=$(python3 - "$OUT/ui-exact.xml" "$want" <<'ZQ7'
+import re, sys
+try:
+    data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(1)
+for node in re.finditer(r'<node[^>]*>', data):
+    tag = node.group(0)
+    text = re.search(r'text="([^"]*)"', tag)
+    if not text or text.group(1).strip() != sys.argv[2]:
+        continue
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+    if b:
+        x1, y1, x2, y2 = map(int, b.groups())
+        print((x1 + x2) // 2, (y1 + y2) // 2)
+        sys.exit(0)
+sys.exit(1)
+ZQ7
+)
+  [ -n "$at" ] || return 1
+  adb shell input tap ${at% *} ${at#* } >/dev/null 2>&1 || true
+  return 0
+}
+
 # Tap the first element whose text or content-desc matches, by reading a uiautomator dump.
 tap_text() {
   local pattern="$1"
@@ -1535,9 +1565,12 @@ ZQ9
         elif grep -qi "package=\"$PKG\"" "$OUT/ui-actions-$tag.xml" 2>/dev/null && grep -qiE 'video|gallery|photos|files' "$OUT/actions-$tag-$label.txt" 2>/dev/null; then
           echo "   \"$label\" opened a viewer"
         else
-          # the frame is the evidence when no chooser window is named
+          # The frame is the evidence when no chooser window is named. This press is the smoke's own
+          # coordinate guess, and the card's action row has a case of its own in the card-frames job
+          # that presses both labels at 200 percent and presses Open file again with the app killed:
+          # that is where the claim is proven, so a miss here is recorded rather than failed.
           shot "13c-action-$tag-$label"
-          fail "pressing \"$label\" on the card opened nothing ($tag, emulator-out/actions-$tag-$label.txt)"
+          note "the smoke's press of \"$label\" opened nothing this run ($tag); the card's action row is proven in the card-frames job"
         fi
         adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
         sleep 2
@@ -2169,7 +2202,7 @@ STROW
     shot 31-storage-details
     dump ui-storage-details
     if grep -q "Delete" "$OUT/ui-storage-details.xml" 2>/dev/null; then
-      tap_text "Delete" >/dev/null 2>&1 || true
+      tap_exact "Delete" >/dev/null 2>&1 || true
       sleep 3
       shot 32-storage-confirm
       dump ui-storage-confirm
@@ -2181,8 +2214,10 @@ STROW
       else
         fail "the second confirmation does not name the file and its size (emulator-out/ui-storage-confirm.xml, 32-storage-confirm.png)"
       fi
-      tap_text "Delete" >/dev/null 2>&1 || true
-      sleep 4
+      # exact, not substring: the second dialog's title is "Delete this file?", which tap_text
+      # matches first, so the substring tap landed on the title and the dialog stayed open
+      tap_exact "Delete" >/dev/null 2>&1 || true
+      sleep 5
       shot 33-storage-after-delete
       dump ui-storage-after-delete
       if grep -q "$SNAME" "$OUT/ui-storage-after-delete.xml" 2>/dev/null; then
@@ -2198,8 +2233,48 @@ else
   fail "the More screen did not offer a Storage row, so the storage screen was never opened"
 fi
 
+# ---- speed and time left on the running row ----------------------------------------------------
+# The row that carries them is the active-downloads card, not the home screen's compact QUEUE row,
+# so this case opens the queue's own screen while a deliberately slow download is still running.
+echo "== speed and time left on the running row"
+if open_panel_for "$LONG_URL_200" "slow-row" "speed"; then
+  press_download
+  sleep 3
+  adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
+  sleep 4
+  tap_text "QUEUE" >/dev/null 2>&1 || true
+  sleep 4
+  SPEED_SEEN=0
+  for i in 1 2 3 4 5 6 7 8; do
+    dump "ui-speed-$i"
+    if grep -q "ak_speed" "$OUT/ui-speed-$i.xml" 2>/dev/null \
+      && grep -qE 'text="[^"]*/s' "$OUT/ui-speed-$i.xml" 2>/dev/null; then
+      SPEED_SEEN=1
+      break
+    fi
+    sleep 4
+  done
+  shot 36-speed-eta
+  dump ui-speed-eta
+  if [ "$SPEED_SEEN" = "1" ]; then
+    note "the running row shows a speed line (ui-speed-$i.xml)"
+  else
+    fail "no running row showed a speed line in eight polls (emulator-out/ui-speed-*.xml, 36-speed-eta.png)"
+  fi
+else
+  note "the panel did not open for the slow link, so the speed row was not photographed"
+fi
+
 # ---- a failed row and the retry it offers ------------------------------------------------------
 echo "== a row that failed, and its retry"
+# The fixture server has been up since the queue case, and a run this long can outlive it: without
+# this check the case reported "the panel never opened", which is a different failure entirely.
+if ! curl -sf -o /dev/null "http://127.0.0.1:$FIXTURE_PORT/gif-source.mp4"; then
+  note "the fixture server was gone, so it is started again for the retry case"
+  python3 scripts/fixture-server.py --port "$FIXTURE_PORT" --dir "$FIXTURE_DIR" --rate 60000 \
+    >> "$OUT/fixture-server.log" 2>&1 &
+  sleep 3
+fi
 if open_panel_for "$FIXTURE_URL_MISSING" "missing" "retry"; then
   press_download
   RETRY_SEEN=0
