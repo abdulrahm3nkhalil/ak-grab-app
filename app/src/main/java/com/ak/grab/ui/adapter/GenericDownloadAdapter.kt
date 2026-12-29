@@ -105,6 +105,12 @@ class GenericDownloadAdapter(onItemClickListener: OnItemClickListener, activity:
             }
         }
 
+        // Retry belongs to a row that failed or was cancelled, and to no other row: the same card
+        // draws history and the queue, where a retry would be a button with nothing to do.
+        val retry = card.findViewById<MaterialButton>(R.id.ak_retry)
+        retry?.isVisible = item.status == "Error" || item.status == "Cancelled"
+        retry?.setOnClickListener { onItemClickListener.onRetryClick(item.id) }
+
         val incognitoLabel = card.findViewById<MaterialButton>(R.id.incognitoLabel)
         incognitoLabel.isVisible = item.incognito
 
@@ -242,6 +248,9 @@ class GenericDownloadAdapter(onItemClickListener: OnItemClickListener, activity:
 
     interface OnItemClickListener {
         fun onActionButtonClick(itemID: Long)
+
+        /** The row's own retry. A screen that does not offer one inherits a no-op. */
+        fun onRetryClick(itemID: Long) {}
         fun onCardClick(itemID: Long)
         fun onCardSelect(isChecked: Boolean, position: Int)
     }

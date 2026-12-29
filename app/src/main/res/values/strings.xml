@@ -820,4 +820,5 @@
     <string name="ak_storage_delete_body">%1$s (%2$s) will be deleted from your phone. That cannot be undone.</string>
     <string name="ak_storage_delete">Delete</string>
     <string name="ak_storage_close">Close</string>
+    <string name="ak_retry">Retry</string>
 </resources>

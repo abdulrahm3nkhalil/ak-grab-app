@@ -150,6 +150,15 @@ class CancelledDownloadsFragment : Fragment(), GenericDownloadAdapter.OnItemClic
         }
     }
 
+    override fun onRetryClick(itemID: Long) {
+        // one tap, from the row that failed, back into the queue
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) {
+                downloadViewModel.reQueueDownloadItems(listOf(itemID))
+            }
+        }
+    }
+
     override fun onActionButtonClick(itemID: Long) {
         lifecycleScope.launch {
             runCatching {

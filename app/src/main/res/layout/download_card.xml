@@ -277,4 +277,23 @@
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
+
+    <!-- Retry, on the row itself: it used to be behind selecting the row and finding "Redownload"
+         in the selection bar, which is not where a person looks when a download has failed. It is
+         gone on every other row - history, the queue, the cancelled list - and only the failed and
+         cancelled screens show it. -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/ak_retry"
+        style="@style/Widget.Material3.Button.TextButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="8dp"
+        android:layout_marginBottom="4dp"
+        android:minWidth="0dp"
+        android:paddingHorizontal="12dp"
+        android:text="@string/ak_retry"
+        android:textSize="12sp"
+        android:visibility="gone" />
+
 </com.google.android.material.card.MaterialCardView>

@@ -634,4 +634,5 @@
     <string name="ak_storage_delete_body">هيتم حذف %1$s (%2$s) من الموبايل. مفيش رجوع بعد كده.</string>
     <string name="ak_storage_delete">حذف</string>
     <string name="ak_storage_close">إغلاق</string>
+    <string name="ak_retry">جرّب تاني</string>
 </resources>
