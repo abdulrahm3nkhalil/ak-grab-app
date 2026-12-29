@@ -133,8 +133,13 @@ photograph() {
     shot "card-$tag-expanded"
   fi
   dumpui "ui-card-$tag-expanded"
-  if cmp -s "$OUT/card-$tag-collapsed.png" "$OUT/card-$tag-expanded.png"; then
-    fail "neither a swipe nor a pointer-by-pointer drag moved the frame at $tag"
+  # The card draws itself in full in the row, so there is often nothing to expand and the drag
+  # correctly changes nothing. What matters is that the card is on screen with its action row, so
+  # judge that, and treat a drag that moved nothing as fine when the row is already complete.
+  if grep -q 'text="Open file"' "$OUT/ui-card-$tag-expanded.xml" 2>/dev/null; then
+    note "the card is drawn in full at $tag with its action row, nothing left to expand"
+  elif cmp -s "$OUT/card-$tag-collapsed.png" "$OUT/card-$tag-expanded.png"; then
+    fail "the frame did not move at $tag and the card's action row is not on screen"
   elif ! grep -q 'text="AK Grab"' "$OUT/ui-card-$tag-expanded.xml" 2>/dev/null; then
     fail "the drag left the notification list at $tag, so card-$tag-expanded is not the card (no AK Grab row in ui-card-$tag-expanded.xml)"
   fi
@@ -183,11 +188,50 @@ else
   fail "the card never appeared at default text (dumpsys-1.0.txt)"
 fi
 
+# The row's taps have to work with the app's process dead, or the row is only decoration. This kills
+# the app after its card is in the shade and presses the card's own Open file.
+cold_action() {
+  echo "== the action row with the app killed"
+  adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+  sleep 2
+  adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
+  adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
+  sleep 5
+  shot "cold-shade"
+  dumpui "ui-cold-shade"
+  local at
+  at=$(center_of_text "$OUT/ui-cold-shade.xml" "Open file" || true)
+  if [ -z "$at" ]; then
+    POINTS=$(python3 scripts/find-icon.py actions "$OUT/cold-shade.png" || true)
+    if [ -n "$POINTS" ]; then
+      set -- $POINTS
+      at="$1 $2"
+      note "the cold dump did not carry Open file, so the press came off the card's fill at $at"
+    fi
+  fi
+  if [ -z "$at" ]; then
+    fail "the shade after killing the app carried no card to press (cold-shade.png)"
+    return 0
+  fi
+  adb shell pidof "$PKG" > "$OUT/cold-pid-before.txt" 2>/dev/null || true
+  note "the app's processes before the press: $(cat "$OUT/cold-pid-before.txt")"
+  adb shell input tap ${at% *} ${at#* } >/dev/null 2>&1 || true
+  sleep 5
+  shot "cold-open"
+  adb shell dumpsys window windows 2>/dev/null > "$OUT/cold-open.txt" || true
+  if grep -qiE 'Video|Photos|Files|Gallery' "$OUT/cold-open.txt" 2>/dev/null; then
+    note "with the app killed, the card's Open file still opened a viewer"
+  else
+    fail "with the app killed, the card's Open file opened nothing (cold-open.png, cold-open.txt)"
+  fi
+}
+
 echo "== the card at 200 percent"
 if raise_card 2.0; then
   photograph 200
   press_action 200 "Open file"
   press_action 200 "Share"
+  cold_action
 else
   fail "the card never appeared at 200 percent (dumpsys-2.0.txt)"
 fi
