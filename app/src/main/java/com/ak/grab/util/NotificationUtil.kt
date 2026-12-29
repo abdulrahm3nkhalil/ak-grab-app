@@ -212,12 +212,13 @@ class NotificationUtil(var context: Context) {
         // no label row: the decorated style draws the app's name above the card, and a second
         // copy inside it would read as two names for one app
         views.setTextViewText(R.id.notif_title, displayTitle(title))
-        // At 200% text the path cannot say anything useful in the width that is left, so it is not
-        // drawn at all and belongs to the expanded card: half a path is worse than none, and the
-        // title and the percentage are the two things a person needs at a glance.
-        val largeText = context.resources.configuration.fontScale >= LARGE_TEXT_SCALE
+        // The path is drawn at every text scale. It used to be hidden once the font scale passed
+        // 1.5, on the reasoning that half a path says nothing; that reasoning cost exactly the people
+        // who set large text the one line that says where their file went. The card grows with the
+        // text and has the room, and the line cuts at its start, so it keeps the end of the path -
+        // the part that says where the file is.
         views.setTextViewText(R.id.notif_detail, detail)
-        views.setViewVisibility(R.id.notif_detail, if (largeText) View.GONE else View.VISIBLE)
+        views.setViewVisibility(R.id.notif_detail, View.VISIBLE)
         if (right == null) {
             views.setViewVisibility(R.id.notif_right, View.GONE)
         } else {
@@ -238,7 +239,6 @@ class NotificationUtil(var context: Context) {
     private val akSmallIcon = R.drawable.ic_stat_ak
 
     /** The font scale at which the path stops being worth drawing in the collapsed row. */
-    private val LARGE_TEXT_SCALE = 1.5f
 
     fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
