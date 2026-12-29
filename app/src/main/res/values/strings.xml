@@ -810,4 +810,14 @@
     <string name="metadata_network">Network</string>
     <string name="metadata_keywords">Keywords</string>
     <string name="download_not_saved">The file could not be added to your files, so this download is marked failed. Check %1$s.</string>
+    <string name="ak_speed_eta">%1$s &#183; %2$s left</string>
+    <string name="ak_no_link">No link on the clipboard</string>
+    <string name="ak_storage">Storage</string>
+    <string name="ak_storage_summary">%1$s used by AK Grab &#183; %2$s free on this phone</string>
+    <string name="ak_storage_empty">Nothing here yet. Files you download show up in this list.</string>
+    <string name="ak_storage_details">%1$s in %2$s</string>
+    <string name="ak_storage_delete_title">Delete this file?</string>
+    <string name="ak_storage_delete_body">%1$s (%2$s) will be deleted from your phone. That cannot be undone.</string>
+    <string name="ak_storage_delete">Delete</string>
+    <string name="ak_storage_close">Close</string>
 </resources>

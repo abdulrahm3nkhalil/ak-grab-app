@@ -189,6 +189,11 @@
         android:name="com.ak.grab.ui.downloadcard.ConfigureDownloadBottomSheetDialog"
         android:label="ConfigureDownloadBottomSheetDialog" />
     <fragment
+        android:id="@+id/storageFragment"
+        android:name="com.ak.grab.ui.more.storage.StorageFragment"
+        android:label="@string/ak_storage" />
+
+    <fragment
         android:id="@+id/observeSourcesFragment"
         android:name="com.ak.grab.ui.more.ObserveSourcesFragment"
         android:label="ObserveSourcesFragment" >

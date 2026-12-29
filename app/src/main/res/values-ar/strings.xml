@@ -624,4 +624,14 @@
     <string name="clear_info_json">مسح ملفات infojson</string>
     <string name="internal_plugin_ffmpeg_preset">إعداد FFmpeg مسبق للإضافة الداخلية</string>
     <string name="internal_plugin_ffmpeg_preset_summary">الإعداد المسبق الذي يستخدمه FFmpeg للإضافات الداخلية مثل دمج الترجمة داخل الفيديو وغيرها. تعديل هذا الخيار يؤثر على حجم الملف النهائي!</string>
+    <string name="ak_speed_eta">%1$s &#183; فاضل %2$s</string>
+    <string name="ak_no_link">مفيش لينك في الحافظة</string>
+    <string name="ak_storage">المساحة</string>
+    <string name="ak_storage_summary">%1$s مستخدمة في AK Grab &#183; %2$s فاضية على الموبايل</string>
+    <string name="ak_storage_empty">مفيش حاجة هنا لسه. الملفات اللي تنزلها هتظهر في القائمة دي.</string>
+    <string name="ak_storage_details">%1$s في %2$s</string>
+    <string name="ak_storage_delete_title">تحذف الملف ده؟</string>
+    <string name="ak_storage_delete_body">هيتم حذف %1$s (%2$s) من الموبايل. مفيش رجوع بعد كده.</string>
+    <string name="ak_storage_delete">حذف</string>
+    <string name="ak_storage_close">إغلاق</string>
 </resources>

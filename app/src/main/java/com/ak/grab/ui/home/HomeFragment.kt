@@ -546,8 +546,26 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                     showClipboardFab = this.isNotEmpty()
                     clipboardFab?.isVisible = showClipboardFab
                     clipboardFab?.setOnClickListener {
-                        if (this.size == 1){
-                            searchView?.setText(this.first())
+                        // The list above was read in onResume and can be minutes old: he copies
+                        // something, comes back to the app, and the button still holds the previous
+                        // clip. It is read again at the press, so the button can only act on what is
+                        // on the clipboard at that moment.
+                        val links = checkClipboard().orEmpty()
+                        if (links.isEmpty()) {
+                            // No link is not a search. Saying so is the whole fix: with nothing to
+                            // use, the screen kept showing whatever results it already had, which
+                            // reads as the app going and fetching videos of its own.
+                            com.google.android.material.snackbar.Snackbar
+                                .make(
+                                    requireView(),
+                                    R.string.ak_no_link,
+                                    com.google.android.material.snackbar.Snackbar.LENGTH_SHORT
+                                )
+                                .show()
+                            return@setOnClickListener
+                        }
+                        if (links.size == 1){
+                            searchView?.setText(links.first())
                             showClipboardFab = false
                             clipboardFab?.isVisible = false
                             initSearch(searchView!!)
@@ -557,7 +575,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                                 withContext(Dispatchers.IO){
                                     delay(500)
                                 }
-                                this@apply.forEach {
+                                links.forEach {
                                     onSearchSuggestionAdd(it)
                                 }
                             }

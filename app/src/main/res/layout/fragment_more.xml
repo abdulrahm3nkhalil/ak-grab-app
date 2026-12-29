@@ -163,6 +163,50 @@
                 android:layout_margin="0dp"
                 style="@style/Divider.Horizontal" />
 
+            <View
+                android:layout_margin="0dp"
+                style="@style/Divider.Horizontal" />
+
+            <!-- Feedback used to live four taps deep, inside Settings and then About. A person who
+                 has something to report looks on the screen that lists the app's own things. -->
+            <TextView
+                android:id="@+id/feedback"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:drawablePadding="35dp"
+                android:textSize="16sp"
+                android:paddingVertical="15dp"
+                android:text="@string/feedback"
+                android:textStyle="bold"
+                android:clickable="true"
+                android:focusable="true"
+                android:background="?android:attr/selectableItemBackground"
+                android:paddingHorizontal="15dp"
+                app:drawableStartCompat="@drawable/baseline_recommend_24" />
+
+            <View
+                android:layout_margin="0dp"
+                style="@style/Divider.Horizontal" />
+
+            <TextView
+                android:id="@+id/storage"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:drawablePadding="35dp"
+                android:textSize="16sp"
+                android:paddingVertical="15dp"
+                android:text="@string/ak_storage"
+                android:textStyle="bold"
+                android:clickable="true"
+                android:focusable="true"
+                android:background="?android:attr/selectableItemBackground"
+                android:paddingHorizontal="15dp"
+                app:drawableStartCompat="@drawable/ic_downloads" />
+
+            <View
+                android:layout_margin="0dp"
+                style="@style/Divider.Horizontal" />
+
             <TextView
                 android:id="@+id/settings"
                 android:layout_width="match_parent"
