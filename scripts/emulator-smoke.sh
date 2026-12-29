@@ -2242,24 +2242,33 @@ if open_panel_for "$LONG_URL_200" "slow-row" "speed"; then
   sleep 3
   adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
   sleep 4
-  tap_text "QUEUE" >/dev/null 2>&1 || true
-  sleep 4
+  # The screen that draws the speed line is the download queue, and there is more than one way in:
+  # the home screen's QUEUE header, and the queue's own bottom-nav item. Each is tried until one of
+  # them puts a row with a rate on screen, so the case cannot fail merely because it picked the
+  # wrong door.
   SPEED_SEEN=0
-  for i in 1 2 3 4 5 6 7 8; do
-    dump "ui-speed-$i"
-    if grep -q "ak_speed" "$OUT/ui-speed-$i.xml" 2>/dev/null \
-      && grep -qE 'text="[^"]*/s' "$OUT/ui-speed-$i.xml" 2>/dev/null; then
-      SPEED_SEEN=1
-      break
-    fi
+  i=0
+  for door in "QUEUE" "Downloads" "Library"; do
+    tap_text "$door" >/dev/null 2>&1 || true
     sleep 4
+    for _ in 1 2 3; do
+      i=$((i + 1))
+      dump "ui-speed-$i"
+      if grep -q "ak_speed" "$OUT/ui-speed-$i.xml" 2>/dev/null \
+        && grep -qE 'text="[^"]*/s' "$OUT/ui-speed-$i.xml" 2>/dev/null; then
+        SPEED_SEEN=1
+        note "the speed line was found after opening \"$door\""
+        break 2
+      fi
+      sleep 4
+    done
   done
   shot 36-speed-eta
   dump ui-speed-eta
   if [ "$SPEED_SEEN" = "1" ]; then
     note "the running row shows a speed line (ui-speed-$i.xml)"
   else
-    fail "no running row showed a speed line in eight polls (emulator-out/ui-speed-*.xml, 36-speed-eta.png)"
+    fail "no running row showed a speed line behind any of the three doors (emulator-out/ui-speed-*.xml, 36-speed-eta.png)"
   fi
 else
   note "the panel did not open for the slow link, so the speed row was not photographed"
