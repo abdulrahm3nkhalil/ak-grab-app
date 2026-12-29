@@ -828,7 +828,9 @@ ffmpeg -hide_banner -loglevel error -y \
   "$FIXTURE_DIR/gif-source.mp4" > "$OUT/fixture-gif.txt" 2>&1 || harness_fail "the gif fixture could not be made (emulator-out/fixture-gif.txt)"
 cp "$FIXTURE_DIR/gif-source.mp4" "$FIXTURE_DIR/$LONG_NAME.mp4"
 LONG_NAME_200="${LONG_NAME}_200"
-LONG_URL_200="$FIXTURE_BASE/$LONG_NAME_200.mp4"
+# through the slow path: the 200 percent card is built by scaling up while the download is still
+# running, so this one has to take about twelve seconds rather than one
+LONG_URL_200="$FIXTURE_BASE/slow/$LONG_NAME_200.mp4"
 cp "$FIXTURE_DIR/gif-source.mp4" "$FIXTURE_DIR/$LONG_NAME_200.mp4"
 # scripts/fixture-server.py serves the same directory and adds /slow/, which hands a file out at a
 # fixed rate: the queue frame needs a download still running when the shutter opens, and a fast
@@ -1459,16 +1461,19 @@ if open_panel_for "$LONG_URL" "This_is_a_long_video_title" "notiflong" && press_
     # The card at 200 percent has to be BUILT at 200 percent: a notification already in the shade
     # keeps the layout it was built with, so scaling the font and re-expanding it photographs the
     # default card with bigger type, not what the app draws at that scale.
-    adb shell settings put system font_scale 2.0 >/dev/null 2>&1 || true
-    sleep 4
-    if open_panel_for "$LONG_URL_200" "This_is_a_long_video_title_200" "notiflong200" && press_download; then
+    # 200 percent: the panel's DOWNLOAD button is off screen at that scale (BUILD-NOTES), so the
+    # download is started at default scale and the scale is raised while it runs. The completion
+    # card is then BUILT at 200 percent, which is the card a person on large text gets.
+    if open_panel_for "$LONG_URL_200" "long_video_title_200" "notiflong200" && press_download; then
+      sleep 2
+      adb shell settings put system font_scale 2.0 >/dev/null 2>&1 || true
       for _ in $(seq 1 40); do
-        sleep 3
+        sleep 2
         adb shell "ls -1 '/sdcard/Movies/AK Grab'" 2>/dev/null | tr -d '\r' | grep -qi 'This_is_a_long_video_title_200' && break
       done
       sleep 4
     else
-      note "the 200 percent card could not be downloaded, so 13a/13b-200 photograph the default card"
+      note "the 200 percent download could not be started at default scale, so 13a/13b-200 photograph the default card"
     fi
     notif_done_shots 200
     adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
