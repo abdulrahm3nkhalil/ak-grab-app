@@ -78,8 +78,71 @@ adb install -r "$APK" > "$OUT/install.txt" 2>&1 || harness_fail "the APK would n
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
 note "installed $(basename "$APK")"
 
+# A fresh install opens on the welcome pages, not on the home screen, so every case that needs the
+# home screen (the clipboard button is one) was running against the onboarding page instead. This
+# walks the pages the way a person does, and stops as soon as the home screen is up.
+complete_onboarding() {
+  adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
+  sleep 6
+  local i
+  for i in $(seq 1 10); do
+    dumpui ui-onboarding-$i
+    if grep -q "SEARCH OR PASTE A LINK" "$OUT/ui-onboarding-$i.xml" 2>/dev/null; then
+      note "onboarding finished after $((i - 1)) page(s)"
+      return 0
+    fi
+    local at
+    at=$(python3 - "$OUT/ui-onboarding-$i.xml" <<'ZQ4'
+import re, sys
+try:
+    data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(1)
+want = ("next", "continue", "get started", "allow", "got it", "skip", "start", "done", "ok")
+best = None
+for m in re.finditer(r'<node[^>]*>', data):
+    tag = m.group(0)
+    t = re.search(r'text="([^"]*)"', tag)
+    label = (t.group(1) if t else '').strip().lower()
+    if not label:
+        continue
+    if any(label == w or label.startswith(w) for w in want):
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+        if b:
+            x1, y1, x2, y2 = map(int, b.groups())
+            best = ((x1 + x2) // 2, (y1 + y2) // 2)
+            if label in ("allow", "get started", "continue", "next"):
+                break
+if best:
+    print(*best)
+    sys.exit(0)
+sys.exit(1)
+ZQ4
+)
+    if [ -n "$at" ]; then
+      adb shell input tap ${at% *} ${at#* } >/dev/null 2>&1 || true
+    else
+      adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+    fi
+    sleep 3
+  done
+  note "onboarding did not reach the home screen in 10 passes"
+  return 1
+}
+complete_onboarding || true
+shot 00-first-run-home
+
 # the shortcuts the launcher reads come from the installed package, not from the APK on disk
 adb shell dumpsys shortcut > "$OUT/dumpsys-shortcut.txt" 2>&1 || true
+# The menu showed no shortcuts at all on this launcher, which is a different symptom from the blank
+# circles on his phone: the system may be registering none for this package. Both commands say which.
+adb shell cmd shortcut get-shortcuts --package "$PKG" --user 0 > "$OUT/cmd-shortcuts.txt" 2>&1 || true
+adb logcat -d 2>/dev/null | grep -iE "shortcut" | tail -40 > "$OUT/logcat-shortcut.txt" || true
+if grep -qi "$PKG" "$OUT/cmd-shortcuts.txt" 2>/dev/null || grep -q "search" "$OUT/cmd-shortcuts.txt" 2>/dev/null; then
+  note "the system lists shortcuts for this package (cmd-shortcuts.txt)"
+else
+  note "the system lists no shortcuts for this package (cmd-shortcuts.txt)"
+fi
 if grep -q 'shortcutId=search' "$OUT/dumpsys-shortcut.txt" 2>/dev/null; then
   note "the package carries the search shortcut"
 else
