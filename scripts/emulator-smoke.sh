@@ -827,7 +827,10 @@ ffmpeg -hide_banner -loglevel error -y \
   -t 10 -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a aac -movflags +faststart \
   "$FIXTURE_DIR/gif-source.mp4" > "$OUT/fixture-gif.txt" 2>&1 || harness_fail "the gif fixture could not be made (emulator-out/fixture-gif.txt)"
 cp "$FIXTURE_DIR/gif-source.mp4" "$FIXTURE_DIR/$LONG_NAME.mp4"
-LONG_NAME_200="${LONG_NAME}_200"
+# The panel shows the title, not the URL, and it cuts the title at the card's width. A token
+# taken from the END of this name never appeared in a dump, so open_panel_for kept returning
+# false and the 200 percent card was never photographed. The name starts with its own token.
+LONG_NAME_200="200pct_${LONG_NAME}"
 # through the slow path: the 200 percent card is built by scaling up while the download is still
 # running, so this one has to take about twelve seconds rather than one
 LONG_URL_200="$FIXTURE_BASE/slow/$LONG_NAME_200.mp4"
@@ -1464,12 +1467,12 @@ if open_panel_for "$LONG_URL" "This_is_a_long_video_title" "notiflong" && press_
     # 200 percent: the panel's DOWNLOAD button is off screen at that scale (BUILD-NOTES), so the
     # download is started at default scale and the scale is raised while it runs. The completion
     # card is then BUILT at 200 percent, which is the card a person on large text gets.
-    if open_panel_for "$LONG_URL_200" "long_video_title_200" "notiflong200" && press_download; then
+    if open_panel_for "$LONG_URL_200" "200pct" "notiflong200" && press_download; then
       sleep 2
       adb shell settings put system font_scale 2.0 >/dev/null 2>&1 || true
       for _ in $(seq 1 40); do
         sleep 2
-        adb shell "ls -1 '/sdcard/Movies/AK Grab'" 2>/dev/null | tr -d '\r' | grep -qi 'This_is_a_long_video_title_200' && break
+        adb shell "ls -1 '/sdcard/Movies/AK Grab'" 2>/dev/null | tr -d '\r' | grep -qi '200pct_This_is_a_long_video_title' && break
       done
       sleep 4
     else
@@ -1925,7 +1928,8 @@ if open_panel_for "$QUEUE_URL" "big_buck_bunny" "mobile-data" && press_download;
     -n "$PKG/.receiver.ShareActivity" >/dev/null 2>&1 || true
   sleep 6
   if tap_text "DOWNLOAD"; then
-    answer_metered
+    # no answer_metered here on purpose: this case exists to prove the dialog appears, and
+    # answering it first is what turned the case red on run 52486549068
     sleep 4
     shot 22-mobile-data
     dump ui-mobile-data

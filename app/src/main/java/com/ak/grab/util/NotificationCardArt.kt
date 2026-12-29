@@ -39,6 +39,7 @@ object NotificationCardArt {
     private const val MARK_H_DP = 13.75f
     private const val BADGE_RADIUS_DP = 7.25f
     private const val BADGE_DISTANCE_DP = 23.3f
+    private const val BADGE_SEPARATION_DP = 1.5f
     private const val CHECK_STROKE_DP = 2f
 
     /** The render's preparing state shows this much of the ring; there is no percentage to show. */
@@ -120,7 +121,12 @@ object NotificationCardArt {
             val offset = BADGE_DISTANCE_DP * density / 1.41421356f
             val bx = cx + offset
             val by = cy + offset
+            // the badge and the progress ring are the same yellow, and where they touch they read
+            // as one blob: a ring of the card's own fill, a little wider than the badge, cuts them
+            // apart without changing either shape
             paint.style = Paint.Style.FILL
+            paint.color = ContextCompat.getColor(context, R.color.ak_card)
+            canvas.drawCircle(bx, by, (BADGE_RADIUS_DP + BADGE_SEPARATION_DP) * density, paint)
             paint.color = yellow
             canvas.drawCircle(bx, by, BADGE_RADIUS_DP * density, paint)
 

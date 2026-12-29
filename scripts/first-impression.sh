@@ -1,0 +1,213 @@
+#!/usr/bin/env bash
+# The app's first impression surfaces, photographed: the launcher's long-press shortcut menu, what
+# the Search shortcut actually does when it is tapped, and the status bar icon while a download is
+# running.
+#
+# Everything here is a frame plus a dump. The frames are what a person sees; the dumps are what
+# proves the frame is of the thing it claims to be. Nothing is asserted from a colour or a pixel
+# here - those are read off the frames afterwards - but a shortcut that is missing from the menu, a
+# tap that lands on nothing and a crash are all failures.
+set -u
+
+adb() { command timeout 60 adb "$@"; }
+
+APK="${1:?usage: first-impression.sh <apk path>}"
+PKG=com.ak.grab
+OUT=emulator-out-first
+mkdir -p "$OUT"
+FAILURES=0
+
+fail() {
+  echo "FIRST FAIL: $*"
+  FAILURES=$((FAILURES + 1))
+}
+
+harness_fail() {
+  echo "FIRST HARNESS: $*"
+  exit 3
+}
+
+note() {
+  echo "NOTE: $*"
+  echo "$*" >> "$OUT/notes.txt"
+}
+
+shot() {
+  local tries=0
+  while [ "$tries" -lt 2 ]; do
+    tries=$((tries + 1))
+    adb exec-out screencap -p > "$OUT/$1.png" 2>/dev/null || true
+    if head -c 8 "$OUT/$1.png" 2>/dev/null | od -An -tx1 | tr -d ' \n' | grep -qi '^89504e470d0a1a0a'; then
+      return 0
+    fi
+    sleep 1
+  done
+  fail "screencap $1 produced no png after 2 tries"
+}
+
+dumpui() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+  adb shell cat /sdcard/ui.xml > "$OUT/$1.xml" 2>/dev/null || true
+}
+
+# the centre of the first node whose text or content-desc contains the given words
+center_of() {
+  python3 - "$1" "$2" <<'ZQ7'
+import re, sys
+try:
+    data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(1)
+needle = sys.argv[2].lower()
+for m in re.finditer(r'<node[^>]*>', data):
+    tag = m.group(0)
+    text = re.search(r'text="([^"]*)"', tag)
+    desc = re.search(r'content-desc="([^"]*)"', tag)
+    hay = ((text.group(1) if text else '') + ' ' + (desc.group(1) if desc else '')).lower()
+    if needle in hay:
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+        if b:
+            x1, y1, x2, y2 = map(int, b.groups())
+            print((x1 + x2) // 2, (y1 + y2) // 2)
+            sys.exit(0)
+sys.exit(1)
+ZQ7
+}
+
+adb install -r "$APK" > "$OUT/install.txt" 2>&1 || harness_fail "the APK would not install (emulator-out-first/install.txt)"
+adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
+note "installed $(basename "$APK")"
+
+# the shortcuts the launcher reads come from the installed package, not from the APK on disk
+adb shell dumpsys shortcut > "$OUT/dumpsys-shortcut.txt" 2>&1 || true
+if grep -q 'shortcutId=search' "$OUT/dumpsys-shortcut.txt" 2>/dev/null; then
+  note "the package carries the search shortcut"
+else
+  note "dumpsys shortcut did not list shortcutId=search on this API level (see dumpsys-shortcut.txt)"
+fi
+
+echo "== the launcher's long-press menu"
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1
+sleep 4
+shot 00-home
+dumpui ui-home
+ICON=$(center_of "$OUT/ui-home.xml" "ak grab" || true)
+if [ -z "$ICON" ]; then
+  # not on the home screen: the drawer holds the same icon and the same menu
+  SIZE=$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | tail -1)
+  W=${SIZE%x*}; H=${SIZE#*x}
+  adb shell input swipe $(( W / 2 )) $(( H * 80 / 100 )) $(( W / 2 )) $(( H * 20 / 100 )) 300 >/dev/null 2>&1 || true
+  sleep 4
+  shot 01-drawer
+  dumpui ui-drawer
+  ICON=$(center_of "$OUT/ui-drawer.xml" "ak grab" || true)
+fi
+[ -n "$ICON" ] || harness_fail "the app's icon was neither on the home screen nor in the drawer, so no menu could be opened"
+note "the app icon is at $ICON"
+IX=${ICON% *}; IY=${ICON#* }
+# a long press is a swipe that goes nowhere and holds
+adb shell input swipe "$IX" "$IY" "$IX" "$IY" 1200 >/dev/null 2>&1 || true
+sleep 3
+shot 02-shortcut-menu
+dumpui ui-shortcut-menu
+
+for label in "search" "downloads" "download queue"; do
+  if grep -qi "text=\"$label\"" "$OUT/ui-shortcut-menu.xml" 2>/dev/null; then
+    note "the menu offers \"$label\""
+  else
+    fail "the long-press menu does not offer \"$label\" (emulator-out-first/ui-shortcut-menu.xml, 02-shortcut-menu.png)"
+  fi
+done
+
+echo "== what the Search shortcut does when it is tapped"
+SEARCH_AT=$(center_of "$OUT/ui-shortcut-menu.xml" "search" || true)
+if [ -z "$SEARCH_AT" ]; then
+  fail "the Search shortcut could not be found to tap"
+else
+  # a cold start: the app is not running, so this is the launcher's intent reaching MainActivity
+  adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+  sleep 2
+  adb logcat -c >/dev/null 2>&1 || true
+  adb shell input tap ${SEARCH_AT% *} ${SEARCH_AT#* } >/dev/null 2>&1 || true
+  sleep 7
+  shot 03-search-tapped
+  dumpui ui-search-tapped
+  adb shell dumpsys window 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' > "$OUT/search-focus.txt" || true
+  adb logcat -d 2>/dev/null | grep -E 'FATAL EXCEPTION|AndroidRuntime.*com\.ak\.grab' > "$OUT/search-crash.txt" || true
+  if [ -s "$OUT/search-crash.txt" ]; then
+    fail "tapping the Search shortcut crashed the app (emulator-out-first/search-crash.txt)"
+  else
+    note "tapping Search did not crash: $(head -2 "$OUT/search-focus.txt" | tr '\n' ' ')"
+  fi
+  if grep -q "package=\"$PKG\"" "$OUT/ui-search-tapped.xml" 2>/dev/null; then
+    note "the app is on screen after the Search tap (03-search-tapped.png)"
+    # the search view is what the shortcut is for: its field is the only editable box on the screen
+    if grep -q 'class="android.widget.EditText"' "$OUT/ui-search-tapped.xml" 2>/dev/null; then
+      note "an editable search field is on screen after the tap"
+    else
+      note "no EditText is on screen after the tap, so the search view did not open"
+    fi
+  else
+    fail "the app is not on screen after tapping the Search shortcut (03-search-tapped.png, search-focus.txt)"
+  fi
+fi
+
+echo "== the status bar icon while a download is running"
+# The small icon is drawn by the system from the notification, so there has to be a notification.
+adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+sleep 2
+QUEUE_URL="https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/1080/Big_Buck_Bunny_1080_10s_30MB.mp4"
+adb shell am start -a android.intent.action.SEND -t text/plain \
+  --es android.intent.extra.TEXT "$QUEUE_URL" \
+  -n "$PKG/.receiver.ShareActivity" >/dev/null 2>&1 || true
+TAPPED=0
+for i in $(seq 1 8); do
+  sleep 4
+  dumpui ui-panel
+  AT=$(center_of "$OUT/ui-panel.xml" "download" || true)
+  [ -n "$AT" ] || continue
+  adb shell input tap ${AT% *} ${AT#* } >/dev/null 2>&1 || true
+  TAPPED=1
+  break
+done
+[ "$TAPPED" = "1" ] || harness_fail "the share panel never offered DOWNLOAD, so no notification could be raised"
+sleep 3
+# the emulator's network reports itself metered on some runs: answer the warning if it is up
+dumpui ui-metered
+if grep -q "You are on mobile data" "$OUT/ui-metered.xml" 2>/dev/null; then
+  AT=$(center_of "$OUT/ui-metered.xml" "download anyway" || true)
+  [ -n "$AT" ] && adb shell input tap ${AT% *} ${AT#* } >/dev/null 2>&1 || true
+  note "the metered warning was up and was answered with Download anyway"
+  sleep 3
+fi
+
+NOTIF=0
+for i in $(seq 1 10); do
+  adb shell dumpsys notification --noredact 2>/dev/null > "$OUT/dumpsys-notif.txt" || true
+  if grep -q "pkg=$PKG" "$OUT/dumpsys-notif.txt" 2>/dev/null; then
+    NOTIF=1
+    break
+  fi
+  sleep 3
+done
+if [ "$NOTIF" = "1" ]; then
+  note "the app has a notification up, so the status bar has an icon to draw"
+  grep -m3 -E 'icon=|smallIcon' "$OUT/dumpsys-notif.txt" > "$OUT/notif-icons.txt" 2>/dev/null || true
+  # back to the home screen with the shade closed: the icon is only in the status bar there
+  adb shell cmd statusbar collapse >/dev/null 2>&1 || true
+  adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
+  sleep 3
+  shot 04-status-bar
+  sleep 6
+  shot 05-status-bar-again
+else
+  fail "no notification from $PKG ever appeared, so the status bar icon could not be photographed"
+fi
+
+echo "== summary"
+if [ "$FAILURES" -gt 0 ]; then
+  echo "first impression: $FAILURES failure(s)"
+  exit 1
+fi
+echo "first impression: no failures"

@@ -364,6 +364,9 @@
 
     <!-- AK Grab identity -->
     <color name="ak_bg">#0B0E17</color>
+    <!-- the notification card's fill: the check badge's separation ring is drawn in
+         it, so the code and the drawable have to read the same colour -->
+    <color name="ak_card">#1A2033</color>
     <color name="ak_bg2">#0F1424</color>
     <color name="ak_panel">#171D31</color>
     <color name="ak_panel2">#1F2740</color>

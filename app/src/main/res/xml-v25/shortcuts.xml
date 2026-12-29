@@ -1,8 +1,11 @@
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The icons are the app's own drawables with literal colours, never a ?attr or ?android:
+         reference: the launcher inflates these in its own context, where a theme colour does not
+         resolve, the drawable fails to load and the shortcut is drawn as an empty circle. -->
     <shortcut
         android:shortcutId="search"
         android:enabled="true"
-        android:icon="@drawable/ic_search"
+        android:icon="@drawable/ic_shortcut_search"
         android:shortcutShortLabel="@string/search"
         android:shortcutDisabledMessage="@string/search">
         <intent
@@ -19,7 +22,7 @@
     <shortcut
         android:shortcutId="downloads"
         android:enabled="true"
-        android:icon="@drawable/ic_downloads"
+        android:icon="@drawable/ic_shortcut_downloads"
         android:shortcutShortLabel="@string/downloads"
         android:shortcutDisabledMessage="@string/downloads">
         <intent
@@ -35,7 +38,7 @@
     <shortcut
         android:shortcutId="queue"
         android:enabled="true"
-        android:icon="@drawable/baseline_downloading_24"
+        android:icon="@drawable/ic_shortcut_queue"
         android:shortcutShortLabel="@string/download_queue"
         android:shortcutDisabledMessage="@string/download_queue">
         <intent

@@ -203,29 +203,11 @@ class NotificationUtil(var context: Context) {
         ring: android.graphics.Bitmap
     ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.notification_download_card)
-        // The decorated style indents the content by its icon column, which leaves the card 311dp
-        // wide inside a 376dp row where the render has 380dp in 412. From API 31 a RemoteViews can
-        // set an explicit width on a view, so the root is asked for the row's own width and the
-        // frame is measured to see whether the decorator lets it through or clips it.
-        // The card's width is the decorated container's to decide: forcing the root's layout width
-        // and translating it were both measured on frames and changed nothing (311.2dp before and
-        // after, inside a 376.4dp row). docs/BUILD-NOTES.md carries the numbers.
-        // The decorated template centres a content column in the row and keeps an icon column at
-        // the left that it does not draw anything in (the frame shows 52.2dp of row background
-        // there and another 56dp at the right). API 31 lets a RemoteViews set the width of a view
-        // and the margin around it, so the card asks for the row's own width and pulls itself left
-        // by the reserved column. If the platform clamps either, the frame says so and the number it
-        // clamps to is the answer.
-        // Measured on API 34: asking for 377dp gets the card from 271.2dp to 311.2dp and no further,
-        // which is the row's 379.4dp minus the 68.2dp the template keeps at the left. A negative
-        // start margin does not move the card into that column - it moves the card's own content
-        // left inside the clip, and the ring comes out cut in half at the card's edge (frame
-        // 12-notif-downloading.png on 020ee75). The width is set; the margin is not.
-        if (android.os.Build.VERSION.SDK_INT >= 31) {
-            runCatching {
-                views.setViewLayoutWidth(R.id.notif_card_root, CARD_TARGET_DP, android.util.TypedValue.COMPLEX_UNIT_DIP)
-            }
-        }
+        // The card is not given a width. Asking for the row's 377dp was measured on frames and the
+        // platform clamped it to the 311.2dp slot the decorated template gives (docs/BUILD-NOTES.md),
+        // so the card's fill was drawn 377dp wide and then clipped: its right corners came out
+        // square, its end padding was thrown away, and the title's ellipsis landed on the cut edge.
+        // match_parent is exactly that slot, so the rounded fill and the padding both survive.
         views.setImageViewBitmap(R.id.notif_ring, ring)
         // no label row: the decorated style draws the app's name above the card, and a second
         // copy inside it would read as two names for one app
@@ -254,10 +236,6 @@ class NotificationUtil(var context: Context) {
     }
 
     private val akSmallIcon = R.drawable.ic_stat_ak
-
-    /** The row's own width in the render: 377dp of a 412dp screen. Asking for it gets 311.2dp on
-     *  API 34, which is the row minus the column the decorated template keeps at the left. */
-    private val CARD_TARGET_DP = 377f
 
     /** The font scale at which the path stops being worth drawing in the collapsed row. */
     private val LARGE_TEXT_SCALE = 1.5f
@@ -498,7 +476,6 @@ class NotificationUtil(var context: Context) {
             .setStyle(NotificationCompat.DecoratedCustomViewStyle())
             .setGroupSummary(false)
             .setCustomContentView(finishedViews)
-            .setCustomBigContentView(finishedViews)
             .setGroup(DOWNLOAD_FINISHED_NOTIFICATION_ID.toString())
             .setContentText(title)
             .setPriority(NotificationCompat.PRIORITY_MAX)

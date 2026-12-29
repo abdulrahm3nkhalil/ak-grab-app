@@ -40,9 +40,10 @@
          this view a slot narrower than the row it is measured in (311.2dp of 379.4dp, see the
          header), so with a weighted width the column extended past the drawn card and both text
          lines were cut at the card's edge with their ellipsis outside it. 311.2 - 12 - 12 - 40 - 10
-         = 237.2dp, rounded to 237. -->
+         = 237.2dp. The column asks for 233dp instead: those 4dp are the gap between the title's
+         ellipsis and the card's edge, so a cut title reads as cut rather than as clipped. -->
     <LinearLayout
-        android:layout_width="237dp"
+        android:layout_width="233dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="10dp"
         android:orientation="vertical">

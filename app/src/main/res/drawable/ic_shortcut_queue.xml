@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Download queue shortcut: pixel rows waiting their turn.
+
+     Self-contained on purpose. The launcher inflates a shortcut icon in its own context, where a
+     ?attr or ?android: colour does not resolve: the drawable fails to load and the shortcut falls
+     back to the launcher's empty circular placeholder, which is what three blank white circles in
+     the long-press menu were. Every colour here is literal, and the plate is the app icon's own. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#0B0E17" android:pathData="M12,0a12,12 0 1,0 0.001,0z" />
+    <path android:fillColor="#FFD23F" android:pathData="M4,2h2v2h-2z M6,2h2v2h-2z M8,2h2v2h-2z M10,2h2v2h-2z M12,2h2v2h-2z M14,2h2v2h-2z M4,4h2v2h-2z M6,4h2v2h-2z M8,4h2v2h-2z M10,4h2v2h-2z M12,4h2v2h-2z M14,4h2v2h-2z M4,8h2v2h-2z M6,8h2v2h-2z M8,8h2v2h-2z M10,8h2v2h-2z M12,8h2v2h-2z M14,8h2v2h-2z M4,10h2v2h-2z M6,10h2v2h-2z M8,10h2v2h-2z M10,10h2v2h-2z M12,10h2v2h-2z M14,10h2v2h-2z M4,14h2v2h-2z M6,14h2v2h-2z M8,14h2v2h-2z M10,14h2v2h-2z M4,16h2v2h-2z M6,16h2v2h-2z M8,16h2v2h-2z M10,16h2v2h-2z" />
+</vector>

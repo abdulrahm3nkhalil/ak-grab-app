@@ -895,6 +895,87 @@ jobs:
             ${{ github.workspace }}/emulator-out-api36/**
           if-no-files-found: warn
 
+  first-impression:
+    # What the app looks like before anyone opens it: the launcher's long-press shortcut menu, what
+    # the Search shortcut actually does, and the status bar icon while a download runs. Three
+    # defects reported from the user's own phone, each one a frame rather than an assertion.
+    runs-on: ubuntu-24.04
+    needs: apk
+    timeout-minutes: 40
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Put adb on PATH
+        run: |
+          set -euo pipefail
+          for d in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" /usr/local/lib/android/sdk "$HOME/Android/Sdk"; do
+            [ -n "$d" ] || continue
+            if [ -x "$d/platform-tools/adb" ]; then
+              echo "$d/platform-tools" >> "$GITHUB_PATH"
+              echo "adb found in $d/platform-tools"
+              "$d/platform-tools/adb" version
+              exit 0
+            fi
+          done
+          echo "No adb under any SDK root; searching the disk" >&2
+          found="$(dirname "$(timeout 60 find / -type f -name adb -perm -u+x 2>/dev/null | head -1)")"
+          [ -n "$found" ] && [ -x "$found/adb" ] && echo "$found" >> "$GITHUB_PATH" && "$found/adb" version && exit 0
+          echo "::error::adb is not on this runner image at all"
+          exit 1
+
+      - name: Download the debug APK built once by the apk job
+        uses: actions/download-artifact@v4
+        with:
+          name: ak-debug-apk
+          path: apk
+
+      - name: Locate APK
+        id: apk
+        run: |
+          APK=$(find apk -name "*x86_64*.apk" | head -1)
+          if [ -z "$APK" ]; then
+            APK=$(find apk -name "*universal*.apk" | head -1)
+          fi
+          if [ -z "$APK" ]; then
+            APK=$(find apk -name "*.apk" | head -1)
+          fi
+          echo "apk=$APK"
+          test -n "$APK"
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Boot an Android 14 emulator and photograph the first impression
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set -x
+            adb shell wm size 1080x1920 || true
+            adb shell wm density 420 || true
+            adb shell settings put system font_scale 1.0 || true
+            chmod +x scripts/first-impression.sh
+            scripts/first-impression.sh "${{ steps.apk.outputs.path }}"
+
+      - name: Upload the first-impression output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: first-impression-output
+          path: |
+            ${{ github.workspace }}/emulator-out-first/**
+          if-no-files-found: warn
+
   motion-clip:
     # One short recording of the app's motion, for a person to watch rather than for a test to
     # assert: the typed mark, the underline travelling, a progress bar stepping, and the empty
