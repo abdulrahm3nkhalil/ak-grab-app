@@ -37,6 +37,16 @@ object AkHooks {
         if (intent?.hasExtra("ak.free-mb") == true) {
             AkSpace.forcedFreeBytes = intent.getIntExtra("ak.free-mb", 0).toLong() * 1024L * 1024L
         }
+        if (intent?.hasExtra("ak.clipboard") == true) {
+            // The clipboard is the input for one real bug: the button that offers a copied link. A
+            // shell cannot set a clip on this platform, and a test that types into a field and
+            // copies it is a test of the keyboard, so the run states the clip it means.
+            val text = intent.getStringExtra("ak.clipboard").orEmpty()
+            runCatching {
+                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("ak", text))
+            }
+        }
         if (intent?.hasExtra("ak.promote") == true) {
             AkPromote.force(intent.getBooleanExtra("ak.promote", true))
         }

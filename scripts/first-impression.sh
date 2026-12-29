@@ -215,6 +215,82 @@ else
   fail "no notification from $PKG ever appeared, so the status bar icon could not be photographed"
 fi
 
+echo "== the clipboard button: what it uses, and what it says when there is nothing"
+# The button is only offered when the clipboard holds a complete link, and it is the one surface that
+# used to act on a snapshot taken minutes earlier. Three things are proven here: a link is what gets
+# used, a press with no link says so instead of leaving old results, and the press reads the
+# clipboard now rather than at resume.
+LINK_URL="https://example.com/ak-clipboard-test.mp4"
+clip_launch() {
+  # $1 the clip to put on the clipboard before the app reads it
+  adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+  sleep 2
+  adb shell am start -n "$PKG/.MainActivity" --es ak.clipboard "$1" >/dev/null 2>&1 || true
+  sleep 7
+}
+clip_fab() {
+  python3 - "$OUT/$1.xml" <<'ZQ5'
+import re, sys
+try:
+    data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(1)
+for m in re.finditer(r'<node[^>]*>', data):
+    tag = m.group(0)
+    if 'copied_url_fab' in tag:
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+        if b:
+            x1, y1, x2, y2 = map(int, b.groups())
+            print((x1 + x2) // 2, (y1 + y2) // 2)
+            sys.exit(0)
+sys.exit(1)
+ZQ5
+}
+
+# 1. a link on the clipboard is what gets used
+clip_launch "$LINK_URL"
+dumpui ui-clip-link
+FAB=$(clip_fab ui-clip-link || true)
+if [ -z "$FAB" ]; then
+  fail "the clipboard button was not offered for a copied link (ui-clip-link.xml)"
+else
+  adb shell input tap ${FAB% *} ${FAB#* } >/dev/null 2>&1 || true
+  sleep 6
+  shot 06-clipboard-link
+  dumpui ui-clip-link-after
+  if grep -q "$LINK_URL" "$OUT/ui-clip-link-after.xml" 2>/dev/null; then
+    note "pressing the clipboard button put the copied link itself on the screen"
+  else
+    fail "pressing the clipboard button did not use the copied link (ui-clip-link-after.xml, 06-clipboard-link.png)"
+  fi
+fi
+
+# 2 and 3. the clipboard changes after the button was offered: the press reads it now, finds no
+# link, says so, and leaves nothing behind it
+adb shell am start -n "$PKG/.MainActivity" --es ak.clipboard "not a link at all" >/dev/null 2>&1 || true
+sleep 5
+dumpui ui-clip-stale
+FAB2=$(clip_fab ui-clip-stale || true)
+if [ -z "$FAB2" ]; then
+  # the button re-read the clipboard when the app came back to the front and took itself away:
+  # that is the same answer, one step earlier, and it leaves nothing on screen
+  note "the button was withdrawn once the clipboard no longer held a link"
+  shot 07-clipboard-withdrawn
+  if grep -q "$LINK_URL" "$OUT/ui-clip-stale.xml" 2>/dev/null; then
+    fail "the copied link is still on screen after the clipboard stopped holding one (ui-clip-stale.xml)"
+  fi
+else
+  adb shell input tap ${FAB2% *} ${FAB2#* } >/dev/null 2>&1 || true
+  sleep 3
+  shot 07-clipboard-nolink
+  dumpui ui-clip-nolink
+  if grep -qi "No link on the clipboard" "$OUT/ui-clip-nolink.xml" 2>/dev/null; then
+    note "with no link on the clipboard the button said so and stopped"
+  else
+    fail "with no link on the clipboard the button did not say so (ui-clip-nolink.xml, 07-clipboard-nolink.png)"
+  fi
+fi
+
 echo "== summary"
 if [ "$FAILURES" -gt 0 ]; then
   echo "first impression: $FAILURES failure(s)"
