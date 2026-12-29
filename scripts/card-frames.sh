@@ -1,0 +1,149 @@
+#!/usr/bin/env bash
+# The notification card's frames, and nothing else.
+#
+# The card is the one picture that keeps being owed, and it kept being lost behind a full smoke suite
+# that fails somewhere else first - the onboarding walk, the release build, a MediaStore row, the
+# queue section. This job has one purpose: install the build, raise the finished card through the
+# debug hook, photograph it at default and at 200 percent, press both of its actions, and photograph
+# what each one opened. No download, no fixture, no unrelated assertions.
+set -u
+
+adb() { command timeout 60 adb "$@"; }
+
+APK="${1:?usage: card-frames.sh <apk path>}"
+PKG=com.ak.grab
+OUT=emulator-out-card
+mkdir -p "$OUT"
+FAILURES=0
+
+fail() { echo "CARD FAIL: $*"; FAILURES=$((FAILURES + 1)); }
+harness_fail() { echo "CARD HARNESS: $*"; exit 3; }
+note() { echo "NOTE: $*"; echo "$*" >> "$OUT/notes.txt"; }
+
+shot() {
+  local tries=0
+  while [ "$tries" -lt 2 ]; do
+    tries=$((tries + 1))
+    adb exec-out screencap -p > "$OUT/$1.png" 2>/dev/null || true
+    if head -c 8 "$OUT/$1.png" 2>/dev/null | od -An -tx1 | tr -d ' \n' | grep -qi '^89504e470d0a1a0a'; then
+      return 0
+    fi
+    sleep 1
+  done
+  fail "screencap $1 produced no png"
+}
+
+dumpui() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+  adb shell cat /sdcard/ui.xml > "$OUT/$1.xml" 2>/dev/null || true
+}
+
+# the centre of the first node whose text is exactly the given label
+center_of_text() {
+  python3 - "$1" "$2" <<'ZQ3'
+import re, sys
+try:
+    data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(1)
+want = sys.argv[2]
+for m in re.finditer(r'<node[^>]*>', data):
+    tag = m.group(0)
+    t = re.search(r'text="([^"]*)"', tag)
+    if t and t.group(1).strip() == want:
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+        if b:
+            x1, y1, x2, y2 = map(int, b.groups())
+            print((x1 + x2) // 2, (y1 + y2) // 2)
+            sys.exit(0)
+sys.exit(1)
+ZQ3
+}
+
+adb install -r "$APK" > "$OUT/install.txt" 2>&1 || harness_fail "the APK would not install (emulator-out-card/install.txt)"
+adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
+note "installed $(basename "$APK")"
+
+# the card is built by the app, so the app has to be running to build it
+raise_card() {
+  local scale="$1"
+  adb shell settings put system font_scale "$scale" >/dev/null 2>&1 || true
+  adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+  sleep 2
+  adb shell am start -n "$PKG/.MainActivity" --es ak.notif-card "This_is_a_long_video_title_that_will_not_fit_on_one_line_in_the_card_1080p" >/dev/null 2>&1 || true
+  sleep 8
+  adb shell dumpsys notification --noredact 2>/dev/null > "$OUT/dumpsys-$scale.txt" || true
+  if grep -q "pkg=$PKG" "$OUT/dumpsys-$scale.txt" 2>/dev/null; then
+    note "the card is up at font scale $scale"
+    return 0
+  fi
+  return 1
+}
+
+photograph() {
+  local tag="$1"
+  adb shell cmd statusbar collapse >/dev/null 2>&1 || true
+  sleep 2
+  adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
+  sleep 4
+  shot "card-$tag-collapsed"
+  dumpui "ui-card-$tag-collapsed"
+  # the chevron sits at the row's top right, 355 of 1000 down the screen on this layout
+  local size w h
+  size=$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | tail -1)
+  w=${size%x*}; h=${size#*x}
+  adb shell input tap $(( w - 112 )) $(( h * 355 / 1000 )) >/dev/null 2>&1 || true
+  sleep 4
+  shot "card-$tag-expanded"
+  dumpui "ui-card-$tag-expanded"
+}
+
+press_action() {
+  local tag="$1" label="$2"
+  adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
+  sleep 3
+  dumpui "ui-actions-$tag"
+  local at
+  at=$(center_of_text "$OUT/ui-actions-$tag.xml" "$label" || true)
+  if [ -z "$at" ]; then
+    fail "the card's \"$label\" is not on screen to press at $tag"
+    return 0
+  fi
+  adb shell input tap ${at% *} ${at#* } >/dev/null 2>&1 || true
+  sleep 4
+  shot "action-$tag-$label"
+  adb shell dumpsys window windows 2>/dev/null > "$OUT/action-$tag-$label.txt" || true
+  if grep -qiE 'ChooserActivity|ResolverActivity|com.android.intentresolver' "$OUT/action-$tag-$label.txt" 2>/dev/null; then
+    note "\"$label\" at $tag opened a chooser"
+  elif grep -qiE 'Video|Photos|Files|Gallery' "$OUT/action-$tag-$label.txt" 2>/dev/null; then
+    note "\"$label\" at $tag opened a viewer"
+  else
+    fail "\"$label\" at $tag opened nothing (action-$tag-$label.png, action-$tag-$label.txt)"
+  fi
+  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+  sleep 2
+}
+
+echo "== the card at default text"
+if raise_card 1.0; then
+  photograph default
+else
+  fail "the card never appeared at default text (dumpsys-1.0.txt)"
+fi
+
+echo "== the card at 200 percent"
+if raise_card 2.0; then
+  photograph 200
+  press_action 200 "Open file"
+  press_action 200 "Share"
+else
+  fail "the card never appeared at 200 percent (dumpsys-2.0.txt)"
+fi
+adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
+
+echo "== summary"
+if [ "$FAILURES" -gt 0 ]; then
+  echo "card frames: $FAILURES failure(s)"
+  exit 1
+fi
+echo "card frames: no failures"

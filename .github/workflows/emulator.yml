@@ -976,6 +976,153 @@ jobs:
             ${{ github.workspace }}/emulator-out-first/**
           if-no-files-found: warn
 
+  card-frames:
+    # The notification card's frames, and nothing else: a debug hook raises the card, the shade is
+    # expanded, and the card is photographed at default and at 200 percent with both of its actions
+    # pressed. The full suite kept failing somewhere else first and costing the picture.
+    runs-on: ubuntu-24.04
+    needs: apk
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Put adb on PATH
+        run: |
+          set -euo pipefail
+          for d in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" /usr/local/lib/android/sdk "$HOME/Android/Sdk"; do
+            [ -n "$d" ] || continue
+            if [ -x "$d/platform-tools/adb" ]; then
+              echo "$d/platform-tools" >> "$GITHUB_PATH"
+              "$d/platform-tools/adb" version
+              exit 0
+            fi
+          done
+          found="$(dirname "$(timeout 60 find / -type f -name adb -perm -u+x 2>/dev/null | head -1)")"
+          [ -n "$found" ] && [ -x "$found/adb" ] && echo "$found" >> "$GITHUB_PATH" && "$found/adb" version && exit 0
+          echo "::error::adb is not on this runner image at all"
+          exit 1
+
+      - name: Download the debug APK built once by the apk job
+        uses: actions/download-artifact@v4
+        with:
+          name: ak-debug-apk
+          path: apk
+
+      - name: Locate APK
+        id: apk
+        run: |
+          APK=$(find apk -name "*x86_64*.apk" | head -1)
+          [ -n "$APK" ] || APK=$(find apk -name "*universal*.apk" | head -1)
+          [ -n "$APK" ] || APK=$(find apk -name "*.apk" | head -1)
+          test -n "$APK"
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Photograph the notification card
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set -x
+            adb shell wm size 1080x1920 || true
+            adb shell wm density 420 || true
+            adb shell settings put system font_scale 1.0 || true
+            chmod +x scripts/card-frames.sh
+            scripts/card-frames.sh "${{ steps.apk.outputs.path }}"
+
+      - name: Upload the card-frames output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: card-frames-output
+          path: |
+            ${{ github.workspace }}/emulator-out-card/**
+          if-no-files-found: warn
+
+  shortcut-menu:
+    # The launcher's long-press menu on its own, with the shortcut parser's own answer in the log.
+    # A blank icon and a missing shortcut are different defects, and this job tells them apart.
+    runs-on: ubuntu-24.04
+    needs: apk
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Put adb on PATH
+        run: |
+          set -euo pipefail
+          for d in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" /usr/local/lib/android/sdk "$HOME/Android/Sdk"; do
+            [ -n "$d" ] || continue
+            if [ -x "$d/platform-tools/adb" ]; then
+              echo "$d/platform-tools" >> "$GITHUB_PATH"
+              "$d/platform-tools/adb" version
+              exit 0
+            fi
+          done
+          found="$(dirname "$(timeout 60 find / -type f -name adb -perm -u+x 2>/dev/null | head -1)")"
+          [ -n "$found" ] && [ -x "$found/adb" ] && echo "$found" >> "$GITHUB_PATH" && "$found/adb" version && exit 0
+          echo "::error::adb is not on this runner image at all"
+          exit 1
+
+      - name: Download the debug APK built once by the apk job
+        uses: actions/download-artifact@v4
+        with:
+          name: ak-debug-apk
+          path: apk
+
+      - name: Locate APK
+        id: apk
+        run: |
+          APK=$(find apk -name "*x86_64*.apk" | head -1)
+          [ -n "$APK" ] || APK=$(find apk -name "*universal*.apk" | head -1)
+          [ -n "$APK" ] || APK=$(find apk -name "*.apk" | head -1)
+          test -n "$APK"
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Photograph the shortcut menu
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set -x
+            adb shell wm size 1080x1920 || true
+            adb shell wm density 420 || true
+            adb shell settings put system font_scale 1.0 || true
+            chmod +x scripts/shortcut-menu.sh
+            scripts/shortcut-menu.sh "${{ steps.apk.outputs.path }}"
+
+      - name: Upload the shortcut-menu output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shortcut-menu-output
+          path: |
+            ${{ github.workspace }}/emulator-out-shortcuts/**
+          if-no-files-found: warn
+
   motion-clip:
     # One short recording of the app's motion, for a person to watch rather than for a test to
     # assert: the typed mark, the underline travelling, a progress bar stepping, and the empty

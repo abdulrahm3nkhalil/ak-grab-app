@@ -47,6 +47,28 @@ object AkHooks {
                 clipboard.setPrimaryClip(android.content.ClipData.newPlainText("ak", text))
             }
         }
+        if (intent?.hasExtra("ak.notif-card") == true) {
+            // The card's frames used to depend on a whole smoke suite downloading a fixture at 200
+            // percent, so a failure anywhere else in the suite cost the picture too. This raises the
+            // finished card directly: the notification is the same one a finished download builds,
+            // with a real file behind it so both of its actions resolve.
+            val title = intent.getStringExtra("ak.notif-card").orEmpty()
+                .ifBlank { "This_is_a_long_video_title_that_will_not_fit_on_one_line_in_the_card_1080p" }
+            runCatching {
+                val dir = java.io.File(context.filesDir, "harness")
+                dir.mkdirs()
+                val file = java.io.File(dir, "$title.mp4")
+                if (!file.exists()) file.writeText("ak grab harness card")
+                com.ak.grab.util.NotificationUtil(context).createDownloadFinished(
+                    9001L,
+                    title,
+                    com.ak.grab.database.enums.DownloadType.video,
+                    listOf(file.absolutePath),
+                    context.resources,
+                    "mp4"
+                )
+            }
+        }
         if (intent?.hasExtra("ak.promote") == true) {
             AkPromote.force(intent.getBooleanExtra("ak.promote", true))
         }

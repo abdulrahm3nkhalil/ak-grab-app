@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# The launcher's long-press menu, and what the system says about this package's shortcuts.
+#
+# One purpose: open the shortcut menu on the home screen and photograph it, with the parser's own
+# answer in the log. Nothing else runs here, so nothing else can fail first and cost the picture.
+set -u
+
+adb() { command timeout 60 adb "$@"; }
+
+APK="${1:?usage: shortcut-menu.sh <apk path>}"
+PKG=com.ak.grab
+OUT=emulator-out-shortcuts
+mkdir -p "$OUT"
+FAILURES=0
+
+fail() { echo "SHORTCUT FAIL: $*"; FAILURES=$((FAILURES + 1)); }
+harness_fail() { echo "SHORTCUT HARNESS: $*"; exit 3; }
+note() { echo "NOTE: $*"; echo "$*" >> "$OUT/notes.txt"; }
+
+shot() {
+  local tries=0
+  while [ "$tries" -lt 2 ]; do
+    tries=$((tries + 1))
+    adb exec-out screencap -p > "$OUT/$1.png" 2>/dev/null || true
+    if head -c 8 "$OUT/$1.png" 2>/dev/null | od -An -tx1 | tr -d ' \n' | grep -qi '^89504e470d0a1a0a'; then
+      return 0
+    fi
+    sleep 1
+  done
+  fail "screencap $1 produced no png"
+}
+
+dumpui() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+  adb shell cat /sdcard/ui.xml > "$OUT/$1.xml" 2>/dev/null || true
+}
+
+adb install -r "$APK" > "$OUT/install.txt" 2>&1 || harness_fail "the APK would not install (emulator-out-shortcuts/install.txt)"
+adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
+note "installed $(basename "$APK")"
+
+# the app is launched once so its icon is on the home screen and the launcher has seen the package
+adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
+sleep 8
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
+sleep 4
+
+echo "== what the system has for this package"
+adb shell dumpsys shortcut > "$OUT/dumpsys-shortcut.txt" 2>&1 || true
+adb shell cmd shortcut get-shortcuts > "$OUT/cmd-shortcuts-all.txt" 2>&1 || true
+grep -c "com.ak.grab" "$OUT/dumpsys-shortcut.txt" > "$OUT/count-package-lines.txt" 2>/dev/null || true
+adb logcat -d 2>/dev/null | grep -iE "ShortcutService|ShortcutParser|shortcuts.xml|ak\.grab" | tail -80 > "$OUT/logcat-shortcut-parse.txt" || true
+if grep -q "shortcutId=search\|shortcutId=\"search\"" "$OUT/dumpsys-shortcut.txt" 2>/dev/null; then
+  note "the system holds a search shortcut for this package"
+else
+  note "the system holds no search shortcut for this package (dumpsys-shortcut.txt)"
+fi
+if grep -qiE "Failed to load|Could not parse|shortcuts.xml" "$OUT/logcat-shortcut-parse.txt" 2>/dev/null; then
+  note "the parser complained: $(grep -iE 'Failed to load|Could not parse|shortcuts.xml' "$OUT/logcat-shortcut-parse.txt" | tail -1)"
+else
+  note "the parser logged no complaint about this package"
+fi
+
+echo "== the long-press menu"
+shot 01-home
+ICON=$(python3 scripts/find-icon.py icon "$OUT/01-home.png" || true)
+if [ -z "$ICON" ]; then
+  harness_fail "the app's mark is not on the home screen, so there is no menu to open"
+fi
+note "the app icon is at $ICON"
+IX=${ICON% *}; IY=${ICON#* }
+adb shell input motionevent DOWN "$IX" "$IY" >/dev/null 2>&1 || true
+sleep 2
+adb shell input motionevent UP "$IX" "$IY" >/dev/null 2>&1 || true
+sleep 3
+shot 02-shortcut-menu
+dumpui ui-shortcut-menu
+if cmp -s "$OUT/01-home.png" "$OUT/02-shortcut-menu.png"; then
+  fail "the long press changed nothing, so no menu opened"
+fi
+
+# The labels only show in the dump when the popup's window is the one uiautomator sees; the frame is
+# the evidence either way, and these lines say what the dump carried.
+for label in "Search" "Downloads" "Download queue"; do
+  if grep -qi "text=\"$label\"" "$OUT/ui-shortcut-menu.xml" 2>/dev/null; then
+    note "the menu carries \"$label\""
+  else
+    note "\"$label\" is not in the dump"
+  fi
+done
+
+echo "== summary"
+if [ "$FAILURES" -gt 0 ]; then
+  echo "shortcut menu: $FAILURES failure(s)"
+  exit 1
+fi
+echo "shortcut menu: no failures"
