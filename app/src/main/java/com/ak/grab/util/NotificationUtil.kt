@@ -212,13 +212,21 @@ class NotificationUtil(var context: Context) {
         // no label row: the decorated style draws the app's name above the card, and a second
         // copy inside it would read as two names for one app
         views.setTextViewText(R.id.notif_title, displayTitle(title))
-        // The path is drawn at every text scale. It used to be hidden once the font scale passed
-        // 1.5, on the reasoning that half a path says nothing; that reasoning cost exactly the people
-        // who set large text the one line that says where their file went. The card grows with the
-        // text and has the room, and the line cuts at its start, so it keeps the end of the path -
-        // the part that says where the file is.
-        views.setTextViewText(R.id.notif_detail, detail)
-        views.setViewVisibility(R.id.notif_detail, View.VISIBLE)
+        // The path is drawn at every text scale. It used to be hidden past a 1.5 font scale, which
+        // cost exactly the people who set large text the one line that says where their file went.
+        // At that size the line is the destination alone, cut at its end: the prefixed line cut at
+        // its start and read "...ed to Movies/AK Grab", and a line that looks broken is worse than a
+        // line without the two words that carry no information.
+        val largeText = context.resources.configuration.fontScale >= LARGE_TEXT_SCALE
+        if (largeText) {
+            views.setTextViewText(R.id.notif_detail_plain, withoutPathPrefix(detail))
+            views.setViewVisibility(R.id.notif_detail_plain, View.VISIBLE)
+            views.setViewVisibility(R.id.notif_detail, View.GONE)
+        } else {
+            views.setTextViewText(R.id.notif_detail, detail)
+            views.setViewVisibility(R.id.notif_detail, View.VISIBLE)
+            views.setViewVisibility(R.id.notif_detail_plain, View.GONE)
+        }
         if (right == null) {
             views.setViewVisibility(R.id.notif_right, View.GONE)
         } else {
@@ -235,6 +243,15 @@ class NotificationUtil(var context: Context) {
         applyShift(views, ring.hashCode())
         return views
     }
+
+    /** The card's path line without the words in front of it, for the size that cannot fit them. */
+    private fun withoutPathPrefix(detail: String): String {
+        val prefix = context.resources.getString(R.string.download_saved_to, "")
+        return if (prefix.isNotEmpty() && detail.startsWith(prefix)) detail.removePrefix(prefix).trimStart()
+        else detail
+    }
+
+    private val LARGE_TEXT_SCALE = 1.5f
 
     private val akSmallIcon = R.drawable.ic_stat_ak
 

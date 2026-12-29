@@ -111,6 +111,23 @@
                 android:maxLines="1"
                 android:textColor="@color/ak_dim"
                 android:textSize="11sp" />
+
+            <!-- The same line for large text: the destination alone, cut at its end. At 200 percent
+                 the prefixed line cut at its start and read "...ed to Movies/AK Grab", which looks
+                 broken rather than cut, so at that size the card drops the two words that carry no
+                 information and never shows a leading ellipsis. -->
+            <TextView
+                android:id="@+id/notif_detail_plain"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:includeFontPadding="false"
+                android:fontFamily="sans-serif"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/ak_dim"
+                android:textSize="11sp"
+                android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
 
