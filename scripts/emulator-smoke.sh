@@ -1092,6 +1092,23 @@ if open_panel_for "$LONG_URL_200" "200pct" "speed"; then
   sleep 3
   adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
   sleep 4
+  # The press can miss, and a home screen with no QUEUE section proves nothing about the row: the
+  # queue is polled for first, and the press is repeated once if the download never started.
+  QUEUED=0
+  for _ in 1 2 3 4 5 6; do
+    dump "ui-speed-start"
+    if grep -qE 'text="QUEUE"' "$OUT/ui-speed-start.xml" 2>/dev/null; then
+      QUEUED=1
+      break
+    fi
+    sleep 3
+  done
+  if [ "$QUEUED" = "0" ]; then
+    note "no QUEUE section after the press, so the press is made again"
+    press_download
+    adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
+    sleep 4
+  fi
   # The screen that draws the speed line is the download queue, and there is more than one way in:
   # the home screen's QUEUE header, and the queue's own bottom-nav item. Each is tried until one of
   # them puts a row with a rate on screen, so the case cannot fail merely because it picked the
@@ -1136,6 +1153,10 @@ if ! curl -sf -o /dev/null "http://127.0.0.1:$FIXTURE_PORT/gif-source.mp4"; then
 fi
 if open_panel_for "$FIXTURE_URL_MISSING" "no-such" "retry"; then
   press_download
+  # the panel closes on the press and the launcher can be what is in front: without this the poll
+  # read ten launcher home screens and reported that no row carried a Retry
+  adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
+  sleep 4
   RETRY_SEEN=0
   for i in 1 2 3 4 5 6 7 8 9 10; do
     sleep 6
