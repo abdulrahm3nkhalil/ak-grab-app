@@ -827,6 +827,9 @@ ffmpeg -hide_banner -loglevel error -y \
   -t 10 -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a aac -movflags +faststart \
   "$FIXTURE_DIR/gif-source.mp4" > "$OUT/fixture-gif.txt" 2>&1 || harness_fail "the gif fixture could not be made (emulator-out/fixture-gif.txt)"
 cp "$FIXTURE_DIR/gif-source.mp4" "$FIXTURE_DIR/$LONG_NAME.mp4"
+LONG_NAME_200="${LONG_NAME}_200"
+LONG_URL_200="$FIXTURE_BASE/$LONG_NAME_200.mp4"
+cp "$FIXTURE_DIR/gif-source.mp4" "$FIXTURE_DIR/$LONG_NAME_200.mp4"
 # scripts/fixture-server.py serves the same directory and adds /slow/, which hands a file out at a
 # fixed rate: the queue frame needs a download still running when the shutter opens, and a fast
 # local file is over in about a second.
@@ -1453,8 +1456,20 @@ if open_panel_for "$LONG_URL" "This_is_a_long_video_title" "notiflong" && press_
     note "the long-named download landed: $LONG_GOT"
     sleep 4
     notif_done_shots default
+    # The card at 200 percent has to be BUILT at 200 percent: a notification already in the shade
+    # keeps the layout it was built with, so scaling the font and re-expanding it photographs the
+    # default card with bigger type, not what the app draws at that scale.
     adb shell settings put system font_scale 2.0 >/dev/null 2>&1 || true
     sleep 4
+    if open_panel_for "$LONG_URL_200" "This_is_a_long_video_title_200" "notiflong200" && press_download; then
+      for _ in $(seq 1 40); do
+        sleep 3
+        adb shell "ls -1 '/sdcard/Movies/AK Grab'" 2>/dev/null | tr -d '\r' | grep -qi 'This_is_a_long_video_title_200' && break
+      done
+      sleep 4
+    else
+      note "the 200 percent card could not be downloaded, so 13a/13b-200 photograph the default card"
+    fi
     notif_done_shots 200
     adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
     sleep 2

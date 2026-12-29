@@ -36,10 +36,14 @@
         android:scaleType="fitCenter"
         android:contentDescription="@null" />
 
+    <!-- The content column is given the card's real width instead of the row's. The shade hands
+         this view a slot narrower than the row it is measured in (311.2dp of 379.4dp, see the
+         header), so with a weighted width the column extended past the drawn card and both text
+         lines were cut at the card's edge with their ellipsis outside it. 311.2 - 12 - 12 - 40 - 10
+         = 237.2dp, rounded to 237. -->
     <LinearLayout
-        android:layout_width="0dp"
+        android:layout_width="237dp"
         android:layout_height="wrap_content"
-        android:layout_weight="1"
         android:layout_marginStart="10dp"
         android:orientation="vertical">
 
