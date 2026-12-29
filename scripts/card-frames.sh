@@ -68,18 +68,30 @@ note "installed $(basename "$APK")"
 raise_card() {
   local scale="$1"
   adb shell settings put system font_scale "$scale" >/dev/null 2>&1 || true
-  adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
-  sleep 2
+  # A force-stop leaves the app's notifications in the shade, so the previous pass's empty summary
+  # was still there to be photographed and read as this pass's card. Clear the app's data so the
+  # shade starts empty and anything in it was posted by this launch.
+  adb shell pm clear "$PKG" >/dev/null 2>&1 || true
+  adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
+  adb logcat -c >/dev/null 2>&1 || true
   adb shell am start -n "$PKG/.MainActivity" --es ak.notif-card "This_is_a_long_video_title_that_will_not_fit_on_one_line_in_the_card_1080p" >/dev/null 2>&1 || true
   sleep 8
   adb shell dumpsys notification --noredact 2>/dev/null > "$OUT/dumpsys-$scale.txt" || true
+  adb logcat -d 2>/dev/null | grep -iE "AKHOOK|NotificationService|NotificationManager|ak\.grab" | tail -120 > "$OUT/logcat-$scale.txt" || true
   # The app is in the foreground after the launch, and on a fresh install that is its welcome page:
   # the shade does not come down over it, which is why the 200 percent frame was the welcome screen.
   adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
   sleep 3
-  if grep -q "pkg=$PKG" "$OUT/dumpsys-$scale.txt" 2>/dev/null; then
-    note "the card is up at font scale $scale"
+  # The empty worker summary also carries pkg=com.ak.grab, so matching on the package called a shade
+  # with no card a success for three runs. The finished card is the record on channel 3b.
+  if grep -q "channel=3b" "$OUT/dumpsys-$scale.txt" 2>/dev/null; then
+    note "the finished card is in the shade at font scale $scale"
     return 0
+  fi
+  if grep -q "pkg=$PKG" "$OUT/dumpsys-$scale.txt" 2>/dev/null; then
+    note "only the empty summary is in the shade at font scale $scale, no card on channel 3b"
+  else
+    note "nothing from the app is in the shade at font scale $scale"
   fi
   return 1
 }
