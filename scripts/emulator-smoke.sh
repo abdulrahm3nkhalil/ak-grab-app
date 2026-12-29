@@ -1440,7 +1440,9 @@ notif_done_shots() {
   SIZEN=$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | tail -1)
   WN=${SIZEN%x*}
   HN=${SIZEN#*x}
-  adb shell input tap $(( WN - 112 )) $(( HN * 335 / 1000 )) >/dev/null 2>&1 || true
+  # the chevron sits at the row's top right; on the frame from run 52498262618 it was at 355 of
+  # 1000, and 335 was a few pixels high and left the card collapsed
+  adb shell input tap $(( WN - 112 )) $(( HN * 355 / 1000 )) >/dev/null 2>&1 || true
   sleep 3
   shot "13b-notif-done-expanded-$tag"
   dump "ui-notif-done-expanded-$tag"
