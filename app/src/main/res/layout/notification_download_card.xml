@@ -135,11 +135,14 @@
             android:textColor="@color/ak_ink"
             android:textSize="13sp" />
 
+        <!-- Measured off his own 4.0.3 frame rather than guessed: 1dp wide, 17dp tall, 25 percent
+             white, vertically centred. It is a short line in the middle of the row, not a full
+             height rule, and at full height it would read heavier than his phone does today. -->
         <View
             android:layout_width="1dp"
-            android:layout_height="20dp"
+            android:layout_height="17dp"
             android:layout_gravity="center_vertical"
-            android:background="#33FFFFFF" />
+            android:background="#40FFFFFF" />
 
         <TextView
             android:id="@+id/notif_action_share"
