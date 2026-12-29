@@ -476,6 +476,10 @@ class NotificationUtil(var context: Context) {
             .setStyle(NotificationCompat.DecoratedCustomViewStyle())
             .setGroupSummary(false)
             .setCustomContentView(finishedViews)
+            // A decorated custom view with no big view has nothing to expand into: the shade drew the
+            // card squeezed into the collapsed row, and no drag could open it, because there was no
+            // second state to open. Both states carry the same card, so it opens to itself.
+            .setCustomBigContentView(finishedViews)
             .setGroup(DOWNLOAD_FINISHED_NOTIFICATION_ID.toString())
             .setContentText(title)
             .setPriority(NotificationCompat.PRIORITY_MAX)
@@ -539,6 +543,7 @@ class NotificationUtil(var context: Context) {
                 finishedViews.setOnClickPendingIntent(R.id.notif_action_open, openNotificationPendingIntent)
                 finishedViews.setOnClickPendingIntent(R.id.notif_action_share, shareNotificationPendingIntent)
                 notificationBuilder.setCustomContentView(finishedViews)
+                notificationBuilder.setCustomBigContentView(finishedViews)
             }catch (_: Exception){}
         }
         notificationManager.notify(DOWNLOAD_FINISHED_NOTIFICATION_ID + id.toInt(), notificationBuilder.build())
