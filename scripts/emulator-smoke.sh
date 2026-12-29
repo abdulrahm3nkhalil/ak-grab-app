@@ -1078,6 +1078,87 @@ DURCHK
   fi
 fi
 
+# Both of these need the share panel, and the panel opens reliably right after a download has just
+# been pressed: at the very end of the run, after the storage walk and a dozen force-stops, it did not
+# open at all and both cases reported that instead of what they were there to photograph.
+# ---- speed and time left on the running row ----------------------------------------------------
+# The row that carries them is the active-downloads card, not the home screen's compact QUEUE row,
+# so this case opens the queue's own screen while a deliberately slow download is still running.
+echo "== speed and time left on the running row"
+if open_panel_for "$LONG_URL_200" "slow-row" "speed"; then
+  press_download
+  sleep 3
+  adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
+  sleep 4
+  # The screen that draws the speed line is the download queue, and there is more than one way in:
+  # the home screen's QUEUE header, and the queue's own bottom-nav item. Each is tried until one of
+  # them puts a row with a rate on screen, so the case cannot fail merely because it picked the
+  # wrong door.
+  SPEED_SEEN=0
+  i=0
+  for door in "QUEUE" "Downloads" "Library"; do
+    tap_text "$door" >/dev/null 2>&1 || true
+    sleep 4
+    for _ in 1 2 3; do
+      i=$((i + 1))
+      dump "ui-speed-$i"
+      if grep -q "ak_speed" "$OUT/ui-speed-$i.xml" 2>/dev/null \
+        && grep -qE 'text="[^"]*/s' "$OUT/ui-speed-$i.xml" 2>/dev/null; then
+        SPEED_SEEN=1
+        note "the speed line was found after opening \"$door\""
+        break 2
+      fi
+      sleep 4
+    done
+  done
+  shot 36-speed-eta
+  dump ui-speed-eta
+  if [ "$SPEED_SEEN" = "1" ]; then
+    note "the running row shows a speed line (ui-speed-$i.xml)"
+  else
+    fail "no running row showed a speed line behind any of the three doors (emulator-out/ui-speed-*.xml, 36-speed-eta.png)"
+  fi
+else
+  note "the panel did not open for the slow link, so the speed row was not photographed"
+fi
+
+# ---- a failed row and the retry it offers ------------------------------------------------------
+echo "== a row that failed, and its retry"
+# The fixture server has been up since the queue case, and a run this long can outlive it: without
+# this check the case reported "the panel never opened", which is a different failure entirely.
+if ! curl -sf -o /dev/null "http://127.0.0.1:$FIXTURE_PORT/gif-source.mp4"; then
+  note "the fixture server was gone, so it is started again for the retry case"
+  python3 scripts/fixture-server.py --port "$FIXTURE_PORT" --dir "$FIXTURE_DIR" --rate 60000 \
+    >> "$OUT/fixture-server.log" 2>&1 &
+  sleep 3
+fi
+if open_panel_for "$FIXTURE_URL_MISSING" "missing" "retry"; then
+  press_download
+  RETRY_SEEN=0
+  for i in 1 2 3 4 5 6 7 8 9 10; do
+    sleep 6
+    dump "ui-retry-$i"
+    if grep -qE 'text="Retry"' "$OUT/ui-retry-$i.xml" 2>/dev/null; then
+      RETRY_SEEN=1
+      break
+    fi
+  done
+  shot 34-failed-row
+  if [ "$RETRY_SEEN" = "1" ]; then
+    note "the failed row carries a Retry button (ui-retry-$i.xml)"
+    tap_text "Retry" >/dev/null 2>&1 || true
+    sleep 6
+    shot 35-retry-pressed
+    dump ui-retry-pressed
+    note "the retry press was made; the frame shows what it did"
+  else
+    fail "no row on screen carried a Retry after ten polls of six seconds (emulator-out/ui-retry-*.xml, 34-failed-row.png)"
+  fi
+else
+  note "the panel never opened for the missing-file link, so the retry case did not run"
+fi
+
+
 # The logcat the engine step saves is taken before any download is pressed, so the worker's own
 # lines are not in it. They are taken again here, at the end, and put in the notes.
 # everything, not a filtered view: the download's own failure line is Log.e from DownloadWorker
@@ -2231,83 +2312,6 @@ STROW
   fi
 else
   fail "the More screen did not offer a Storage row, so the storage screen was never opened"
-fi
-
-# ---- speed and time left on the running row ----------------------------------------------------
-# The row that carries them is the active-downloads card, not the home screen's compact QUEUE row,
-# so this case opens the queue's own screen while a deliberately slow download is still running.
-echo "== speed and time left on the running row"
-if open_panel_for "$LONG_URL_200" "slow-row" "speed"; then
-  press_download
-  sleep 3
-  adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
-  sleep 4
-  # The screen that draws the speed line is the download queue, and there is more than one way in:
-  # the home screen's QUEUE header, and the queue's own bottom-nav item. Each is tried until one of
-  # them puts a row with a rate on screen, so the case cannot fail merely because it picked the
-  # wrong door.
-  SPEED_SEEN=0
-  i=0
-  for door in "QUEUE" "Downloads" "Library"; do
-    tap_text "$door" >/dev/null 2>&1 || true
-    sleep 4
-    for _ in 1 2 3; do
-      i=$((i + 1))
-      dump "ui-speed-$i"
-      if grep -q "ak_speed" "$OUT/ui-speed-$i.xml" 2>/dev/null \
-        && grep -qE 'text="[^"]*/s' "$OUT/ui-speed-$i.xml" 2>/dev/null; then
-        SPEED_SEEN=1
-        note "the speed line was found after opening \"$door\""
-        break 2
-      fi
-      sleep 4
-    done
-  done
-  shot 36-speed-eta
-  dump ui-speed-eta
-  if [ "$SPEED_SEEN" = "1" ]; then
-    note "the running row shows a speed line (ui-speed-$i.xml)"
-  else
-    fail "no running row showed a speed line behind any of the three doors (emulator-out/ui-speed-*.xml, 36-speed-eta.png)"
-  fi
-else
-  note "the panel did not open for the slow link, so the speed row was not photographed"
-fi
-
-# ---- a failed row and the retry it offers ------------------------------------------------------
-echo "== a row that failed, and its retry"
-# The fixture server has been up since the queue case, and a run this long can outlive it: without
-# this check the case reported "the panel never opened", which is a different failure entirely.
-if ! curl -sf -o /dev/null "http://127.0.0.1:$FIXTURE_PORT/gif-source.mp4"; then
-  note "the fixture server was gone, so it is started again for the retry case"
-  python3 scripts/fixture-server.py --port "$FIXTURE_PORT" --dir "$FIXTURE_DIR" --rate 60000 \
-    >> "$OUT/fixture-server.log" 2>&1 &
-  sleep 3
-fi
-if open_panel_for "$FIXTURE_URL_MISSING" "missing" "retry"; then
-  press_download
-  RETRY_SEEN=0
-  for i in 1 2 3 4 5 6 7 8 9 10; do
-    sleep 6
-    dump "ui-retry-$i"
-    if grep -qE 'text="Retry"' "$OUT/ui-retry-$i.xml" 2>/dev/null; then
-      RETRY_SEEN=1
-      break
-    fi
-  done
-  shot 34-failed-row
-  if [ "$RETRY_SEEN" = "1" ]; then
-    note "the failed row carries a Retry button (ui-retry-$i.xml)"
-    tap_text "Retry" >/dev/null 2>&1 || true
-    sleep 6
-    shot 35-retry-pressed
-    dump ui-retry-pressed
-    note "the retry press was made; the frame shows what it did"
-  else
-    fail "no row on screen carried a Retry after ten polls of six seconds (emulator-out/ui-retry-*.xml, 34-failed-row.png)"
-  fi
-else
-  note "the panel never opened for the missing-file link, so the retry case did not run"
 fi
 
 adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
