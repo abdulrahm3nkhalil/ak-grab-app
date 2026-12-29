@@ -122,6 +122,60 @@ for label in "Search" "Downloads" "Download queue"; do
   fi
 done
 
+# ---- what each shortcut actually does ----------------------------------------------------------
+# The launcher on this image will not draw the popup, so the menu itself cannot be photographed here.
+# The code path behind it can: each shortcut is a VIEW intent on MainActivity carrying a
+# "destination" string extra, which is exactly what the launcher sends when the row is tapped. So
+# the intent is sent the same way, cold and warm, and the app's own answer is photographed.
+shortcut_case() {
+  local destination="$1" cold="$2" tag
+  tag="shortcut-${destination}-${cold}"
+  if [ "$cold" = "cold" ]; then
+    adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+    sleep 2
+  else
+    # warm: the app is left on a different screen first, so landing on the right one is the proof
+    adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
+    sleep 5
+    adb shell input tap 540 1740 >/dev/null 2>&1 || true
+    sleep 3
+  fi
+  adb shell am start -a android.intent.action.VIEW -n "$PKG/.MainActivity" \
+    --es destination "$destination" >/dev/null 2>&1 || true
+  sleep 5
+  shot "$tag"
+  dumpui "ui-$tag"
+  local focused
+  focused=$(python3 - "$OUT/ui-$tag.xml" <<'ZQ5'
+import re, sys
+try:
+    data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(1)
+for node in re.finditer(r'<node[^>]*>', data):
+    tag = node.group(0)
+    if 'focused="true"' not in tag:
+        continue
+    cls = re.search(r'class="([^"]*)"', tag)
+    if cls and 'EditText' in cls.group(1):
+        print('yes')
+        sys.exit(0)
+sys.exit(1)
+ZQ5
+)
+  if [ -n "$focused" ]; then
+    note "$destination ($cold): the app landed with a text field focused, so the field is ready to type in"
+  else
+    note "$destination ($cold): no text field was focused (ui-$tag.xml, $tag.png)"
+  fi
+}
+
+echo "== what each shortcut does, cold and warm"
+for d in Search Queue Downloads; do
+  shortcut_case "$d" cold
+  shortcut_case "$d" warm
+done
+
 echo "== summary"
 if [ "$FAILURES" -gt 0 ]; then
   echo "shortcut menu: $FAILURES failure(s)"
