@@ -1085,7 +1085,9 @@ fi
 # The row that carries them is the active-downloads card, not the home screen's compact QUEUE row,
 # so this case opens the queue's own screen while a deliberately slow download is still running.
 echo "== speed and time left on the running row"
-if open_panel_for "$LONG_URL_200" "slow-row" "speed"; then
+# the token has to survive in the panel, which shows the file's title rather than the URL:
+# "200pct" is the start of this file's name and cannot be cut off by the panel's width
+if open_panel_for "$LONG_URL_200" "200pct" "speed"; then
   press_download
   sleep 3
   adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
@@ -1132,7 +1134,7 @@ if ! curl -sf -o /dev/null "http://127.0.0.1:$FIXTURE_PORT/gif-source.mp4"; then
     >> "$OUT/fixture-server.log" 2>&1 &
   sleep 3
 fi
-if open_panel_for "$FIXTURE_URL_MISSING" "missing" "retry"; then
+if open_panel_for "$FIXTURE_URL_MISSING" "no-such" "retry"; then
   press_download
   RETRY_SEEN=0
   for i in 1 2 3 4 5 6 7 8 9 10; do
