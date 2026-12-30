@@ -1389,7 +1389,11 @@ for m in re.finditer(r'<node[^>]*>', data):
 ZQ4
 )
       if [ "$CUT_END" = "0:00.000" ] || [ -z "$CUT_END" ]; then
-        note "the cut sheet was still at 0:00.000 ten seconds in: the length had not arrived (19d-cut-filled)"
+        if grep -q "Getting the length" "$OUT/ui-cut-filled.xml" 2>/dev/null; then
+          note "the cut sheet was waiting for the length and said so on screen (19d-cut-filled)"
+        else
+          note "the cut sheet was still at 0:00.000 ten seconds in and no waiting line was in the dump (19d-cut-filled)"
+        fi
       else
         note "the cut sheet filled its End field to $CUT_END, so the length arrived (19d-cut-filled)"
       fi
@@ -2040,7 +2044,22 @@ if set_pref video_format gif; then
         esac
       else
         adb shell "ls -l '/sdcard/Movies/AK Grab'" > "$OUT/gif-media-dir.txt" 2>&1 || true
-        adb logcat -d 2>/dev/null | grep -iE "AKGRAB|FileUtil|gif|recode|ffmpeg|Exception|ERROR" | tail -200 > "$OUT/gif-failure-log.txt" || true
+        # The whole log, unfiltered: the filtered one dropped the lines that would have said why the
+        # item never produced a single engine line - the activity manager's record of the app's own
+        # process dying and coming back, which is what a native crash in the conversion looks like.
+        adb logcat -d > "$OUT/gif-full-logcat.txt" 2>/dev/null || true
+        adb logcat -d 2>/dev/null | grep -iE "AKGRAB|AKHEART|FileUtil|gif|recode|ffmpeg|Exception|ERROR|FATAL|has died|Process com.ak.grab" | tail -400 > "$OUT/gif-failure-log.txt" || true
+        # whether the file exists anywhere on the device, not only in the folder it was meant for
+        adb shell "find /sdcard -iname '*gif*' 2>/dev/null | head -40" > "$OUT/gif-anywhere.txt" 2>&1 || true
+        adb shell "dumpsys activity processes 2>/dev/null | grep -A2 'com.ak.grab' | head -20" > "$OUT/gif-process.txt" 2>&1 || true
+        if grep -qE "FATAL EXCEPTION|has died|Process com.ak.grab.*died" "$OUT/gif-full-logcat.txt" 2>/dev/null; then
+          note "the app's process died during the gif case; the lines are in gif-full-logcat.txt"
+        fi
+        if [ -s "$OUT/gif-anywhere.txt" ]; then
+          note "files matching gif anywhere on the device are listed in gif-anywhere.txt"
+        else
+          note "no file matching gif exists anywhere on the device after the case"
+        fi
         # the engine's own tail, unfiltered: it carries the conversion's error line
         adb logcat -d -s AKGRAB_WORK DownloadWorker > "$OUT/gif-engine-tail.txt" 2>&1 || true
         # and the app's own ffmpeg, asked what it can encode: a conversion that says

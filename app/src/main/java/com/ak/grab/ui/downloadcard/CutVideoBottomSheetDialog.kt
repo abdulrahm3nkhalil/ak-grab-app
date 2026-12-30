@@ -76,6 +76,8 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
     private lateinit var forwardBtn : MaterialButton
     private lateinit var muteBtn : MaterialButton
     private lateinit var rangeSlider : RangeSlider
+    private lateinit var waitRing: com.ak.grab.ui.downloadcard.AkSpinRing
+    private lateinit var waitText: TextView
     private lateinit var startTextInput : EditText
     private lateinit var endTextInput : EditText
     private lateinit var cancelBtn : Button
@@ -151,6 +153,8 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
         forwardBtn = view.findViewById(R.id.forward)
         muteBtn = view.findViewById(R.id.mute)
         rangeSlider = view.findViewById(R.id.rangeSlider)
+        waitRing = view.findViewById(R.id.cut_wait_ring)
+        waitText = view.findViewById(R.id.cut_wait_text)
 
         startTextInput = view.findViewById(R.id.from_textinput_edittext)
         startTextInput.imeOptions = EditorInfo.IME_ACTION_DONE
@@ -239,7 +243,7 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
                 // the wait has to end in one of two honest states, never in a hang: the length could
                 // not be read, so the sheet says that, and Cancel is still there to get out
                 if (itemDurationTimestamp <= 0L) {
-                    showCutMessage(getString(R.string.ak_cut_no_length))
+                    showCutWaiting(R.string.ak_cut_no_length)
                 }
                 e.printStackTrace()
             }
@@ -328,25 +332,24 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
 
     @SuppressLint("SetTextI18n", "ClickableViewAccessibility")
     /**
-     * A sentence in the place the video counter lives. The counter is capped at seventeen characters
-     * and one line because that is all "0:00.000 / 1:23.456" needs, so a sentence put there came out
-     * as "The length of thi" on a black block at the corner of the frame. The cap is lifted, the line
-     * is allowed to wrap, and the view is given the frame's own width so the words have room.
+     * The waiting state, drawn the way the app draws waiting: the same stepped pixel ring the panel
+     * shows while formats are on their way, and one quiet line under it. Nothing here can be mistaken
+     * for an error - no black block, no clipped sentence in the corner of the frame.
      */
-    private fun showCutMessage(text: String) {
-        durationText.text = text
-        durationText.maxLength = 200
-        durationText.maxLines = 2
-        durationText.ellipsize = android.text.TextUtils.TruncateAt.END
-        durationText.gravity = android.view.Gravity.CENTER_VERTICAL or android.view.Gravity.START
-        durationText.post {
-            val frameView = view?.findViewById<MaterialCardView>(R.id.frame_layout)
-            val available = when {
-                (frameView?.width ?: 0) > 0 -> frameView!!.width - (20 * resources.displayMetrics.density).toInt()
-                else -> resources.displayMetrics.widthPixels - (40 * resources.displayMetrics.density).toInt()
-            }
-            durationText.layoutParams = durationText.layoutParams.also { it.width = available }
-        }
+    private fun showCutWaiting(textRes: Int) {
+        waitText.setText(textRes)
+        waitText.visibility = View.VISIBLE
+        waitRing.visibility = View.VISIBLE
+        waitRing.setSpinning(true)
+        durationText.visibility = View.INVISIBLE
+    }
+
+    private fun hideCutWaiting() {
+        if (!this::waitRing.isInitialized) return
+        waitRing.setSpinning(false)
+        waitRing.visibility = View.GONE
+        waitText.visibility = View.GONE
+        durationText.visibility = View.VISIBLE
     }
 
     private fun initCutSection() {
@@ -363,7 +366,7 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
         // getting the length, and the moment the player knows it the times fill in and Cut becomes
         // usable. A link whose length is already known never shows the line at all.
         if (itemDurationTimestamp <= 0L) {
-            showCutMessage(getString(R.string.ak_cut_waiting))
+            showCutWaiting(R.string.ak_cut_waiting)
         }
         rangeSlider.setOnTouchListener { _, event -> // Handle touch events here
             when (event.action) {
@@ -498,6 +501,7 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
         durationText.text = "0:00.000 / ${millis.toStringTimeStamp()}"
         rangeSlider.valueTo = millis.toFloat().coerceAtLeast(MIN_SLIDER_SPAN_MS.toFloat())
         resetCutTimestamps()
+        hideCutWaiting()
     }
 
     private fun setStartTimestamp(
@@ -874,6 +878,7 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
     }
 
     override fun onDismiss(dialog: DialogInterface) {
+        runCatching { hideCutWaiting() }
         super.onDismiss(dialog)
         cleanUp()
     }

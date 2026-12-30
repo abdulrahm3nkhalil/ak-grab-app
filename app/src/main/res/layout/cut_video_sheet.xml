@@ -26,6 +26,34 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent" >
 
+            <!-- The waiting state, in the app's own hand: the same stepped pixel ring the panel
+                 uses while formats are on their way, and a line under it. Both are hidden unless the
+                 sheet opens without the link's length. -->
+            <com.ak.grab.ui.downloadcard.AkSpinRing
+                android:id="@+id/cut_wait_ring"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:visibility="gone"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintVertical_bias="0.42" />
+
+            <TextView
+                android:id="@+id/cut_wait_text"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="24dp"
+                android:layout_marginTop="14dp"
+                android:gravity="center"
+                android:textColor="@color/ak_dim"
+                android:textSize="15sp"
+                android:visibility="gone"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/cut_wait_ring" />
+
 
 
             <androidx.media3.ui.PlayerView
