@@ -24,7 +24,7 @@ built" lines below were established: a search of `app/src/main` for each token, 
 | 12 | Settings search results stagger in | `ROW_IN` | built today (`SettingsSearchAdapter.staggerIn`: each visible row rises 4dp into place a step after the one above it, and the steps share the gap between `ROW_IN` and `SCREEN` so the whole cascade finishes inside one `SCREEN`) | a clip of a search being typed |
 | 13 | The queue row snaps full then slides out with its "Saved to" line (at risk) | `ROW_OUT` | built today (`HomeFragment`: at 100 the check stamps as before, the row's meta line becomes "Saved to <the destination the footer names>", and after the hold the row slides out over its own width in `ROW_OUT` before the list closes the gap) | a clip, and a run proving the removal path still agrees with the worker |
 | 14 | The optimistic row at zero percent (at risk) | `ROW_IN` | not built | the row, the refusal case he asked for, and a clip of both |
-| 15 | The panel's video and audio groups open with a height animation (at risk) | `SHEET` | not built - `SHEET` is referenced nowhere | the height animation and a clip, and proof it does not fight the sheet's drag |
+| 15 | The panel's video and audio groups open with a height animation (at risk) | `SHEET` | built today (`DownloadBottomSheetDialog`: a second tap on the group that is already open closes it, a tap on a closed one opens it and makes it active, and the height moves over `SHEET` in both directions instead of the formats appearing under the finger) | a clip of opening and closing a group, and proof the sheet's drag still behaves |
 
 ## What exists beyond the fifteen
 

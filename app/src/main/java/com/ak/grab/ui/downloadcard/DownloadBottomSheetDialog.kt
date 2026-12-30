@@ -37,6 +37,7 @@ import com.ak.grab.util.Extensions.loadThumbnail
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import com.ak.grab.R
+import com.ak.grab.util.AkMotion
 import com.ak.grab.core.RuntimeManager
 import com.ak.grab.database.enums.DownloadType
 import com.ak.grab.database.models.DownloadItem
@@ -508,7 +509,18 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
 
 
         for (group in 0..2) {
-            groupHeaders[group]?.setOnClickListener { activateGroup(group, scroll = true) }
+            // A tap on the group that is already open closes it, and a tap on a closed one opens it
+            // and makes it the active group. Either way the height moves over SHEET instead of the
+            // formats appearing or vanishing under the finger, so a link with many formats does not
+            // jump the sheet to a new length in one frame.
+            groupHeaders[group]?.setOnClickListener {
+                if (group == activeGroup && groupContainers[group]?.visibility == View.VISIBLE) {
+                    collapseGroup(group)
+                } else {
+                    expandGroup(group)
+                    activateGroup(group, scroll = true)
+                }
+            }
         }
 
 
@@ -1154,6 +1166,75 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                 intArrayOf(group)
             )
             tameGroupScrolls()
+        }
+    }
+
+    /**
+     * A group's formats slide away instead of vanishing: the container's height goes to nothing over
+     * [AkMotion.SHEET] and only then is it hidden, so the sheet shortens in one movement rather than
+     * in a jump. The container's own height is put back to wrap_content afterwards, because a fixed
+     * height would stop the formats from ever laying themselves out again.
+     */
+    private fun collapseGroup(group: Int) {
+        val container = groupContainers[group] ?: return
+        if (container.visibility != View.VISIBLE) return
+        val height = container.height
+        if (height <= 0) {
+            container.visibility = View.GONE
+            return
+        }
+        android.animation.ValueAnimator.ofInt(height, 0).apply {
+            duration = AkMotion.SHEET
+            interpolator = AkMotion.HARD
+            addUpdateListener { animator ->
+                container.layoutParams = container.layoutParams.also {
+                    it.height = animator.animatedValue as Int
+                }
+                container.requestLayout()
+            }
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: android.animation.Animator) {
+                    container.visibility = View.GONE
+                    container.layoutParams = container.layoutParams.also {
+                        it.height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+                    }
+                    container.requestLayout()
+                }
+            })
+            start()
+        }
+    }
+
+    /** The other half: the container is measured first, then its height grows from nothing over SHEET. */
+    private fun expandGroup(group: Int) {
+        val container = groupContainers[group] ?: return
+        if (container.visibility == View.VISIBLE) return
+        container.layoutParams = container.layoutParams.also {
+            it.height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+        }
+        container.visibility = View.VISIBLE
+        container.post {
+            val target = container.measuredHeight
+            if (target <= 0) return@post
+            android.animation.ValueAnimator.ofInt(0, target).apply {
+                duration = AkMotion.SHEET
+                interpolator = AkMotion.HARD
+                addUpdateListener { animator ->
+                    container.layoutParams = container.layoutParams.also {
+                        it.height = animator.animatedValue as Int
+                    }
+                    container.requestLayout()
+                }
+                addListener(object : android.animation.AnimatorListenerAdapter() {
+                    override fun onAnimationEnd(animation: android.animation.Animator) {
+                        container.layoutParams = container.layoutParams.also {
+                            it.height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+                        }
+                        container.requestLayout()
+                    }
+                })
+                start()
+            }
         }
     }
 
