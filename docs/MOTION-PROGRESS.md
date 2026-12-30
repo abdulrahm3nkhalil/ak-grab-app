@@ -10,8 +10,8 @@ built" lines below were established: a search of `app/src/main` for each token, 
 
 | # | Animation | Token | In the code today | Owed |
 | --- | --- | --- | --- | --- |
-| 1 | The ring settles on completion | `STAMP` | The finished-row stamp exists (`HomeFragment.kt:236-245`, `STAMP` with `HARD`). The ring's own settle is not built: nothing in `AkSpinRing` or the card reacts to completion | the settle itself, then a clip |
-| 2 | The storage row collapses on delete | `ROW_OUT` | not built - `ROW_OUT` is referenced nowhere | the collapse and a clip |
+| 1 | The ring settles on completion | `STAMP` | The finished-row stamp exists (`HomeFragment.kt:236-245`, `STAMP` with `HARD`). The ring itself is a problem: the only ring the app draws outside the format sheet is the notification's, and that one is a bitmap inside RemoteViews, which cannot be animated - it can only be redrawn on the next update. **Question for him, through the parent:** which ring did he mean, and is a stepped redraw in the notification enough, or does he want a ring somewhere in the app? | the answer, then the settle and a clip |
+| 2 | The storage row collapses on delete | `ROW_OUT` | built today (`StorageFragment` gives the list a `DefaultItemAnimator` with `ROW_OUT` for a removal and `ROW_IN` for the rows moving up, so the gap closes instead of the row blinking out) | a clip of a delete |
 | 3 | The tab icon flips like a pixel block | `TAB` | built (`MainActivity.kt:683-685`, `TAB_STEPS` with `TAB_STEP_MS`) | a clip |
 | 4 | A failure blinks once in yellow | `SHAKE` | built today (`AkMotion.blinkStrokeOnce`, called from `GenericDownloadAdapter` the first time a failed row is drawn; the ids that have already blinked are kept, so scrolling past a failure does not make it flash again) | a clip of a failed row arriving |
 | 5 | The ring's spin stops as the first format row lands | - | built (`DownloadBottomSheetDialog.kt:1000-1010`; `AkSpinRing.setSpinning`) | a clip |

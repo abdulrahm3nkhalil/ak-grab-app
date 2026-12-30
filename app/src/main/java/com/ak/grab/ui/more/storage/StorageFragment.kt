@@ -47,6 +47,14 @@ class StorageFragment : Fragment() {
         empty = view.findViewById(R.id.storage_empty)
         list = view.findViewById(R.id.storage_list)
         list.layoutManager = LinearLayoutManager(requireContext())
+        // A deleted row leaves over ROW_OUT and the rows under it move up over ROW_IN, so the list
+        // closes the gap instead of the row blinking out of existence and the rest jumping.
+        list.itemAnimator = androidx.recyclerview.widget.DefaultItemAnimator().apply {
+            removeDuration = AkMotion.ROW_OUT
+            addDuration = AkMotion.ROW_IN
+            moveDuration = AkMotion.ROW_IN
+            changeDuration = AkMotion.ROW_IN
+        }
         list.adapter = adapter
         refresh()
     }
