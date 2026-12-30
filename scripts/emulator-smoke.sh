@@ -893,10 +893,15 @@ LONG_NAME_200="200pct_${LONG_NAME}"
 LONG_URL_200="$FIXTURE_BASE/slow/$LONG_NAME_200.mp4"
 cp "$FIXTURE_DIR/gif-source.mp4" "$FIXTURE_DIR/$LONG_NAME_200.mp4"
 # The notification's ring is drawn from the worker's number, so its steps can only be photographed on
-# a download that lasts. Through the slow path at 60KB/s this one runs for about half a minute.
+# a download that lasts. Through the slow path at 60KB/s this one runs for about half a minute - and
+# it has to: the first version of this fixture came out at a couple of hundred kilobytes, so the
+# download was over before the shade opened and all sixteen frames showed the finished card, which
+# proves nothing about the ring. The bitrate is pinned so the file is about 2.5MB and the download
+# outlives the shutter.
 ffmpeg -hide_banner -loglevel error -y \
   -f lavfi -i "testsrc2=size=640x360:rate=15" -f lavfi -i "sine=frequency=550:sample_rate=44100" \
-  -t 30 -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a aac -movflags +faststart \
+  -t 30 -c:v libx264 -preset veryfast -pix_fmt yuv420p -b:v 700k -maxrate 900k -bufsize 1400k \
+  -c:a aac -movflags +faststart \
   "$FIXTURE_DIR/ring_source.mp4" > "$OUT/fixture-ring.txt" 2>&1 \
   || note "the ring fixture could not be made, so the ring's steps will not be photographed"
 RING_URL="$FIXTURE_BASE/slow/ring_source.mp4"
@@ -1729,8 +1734,8 @@ if open_panel_for "$RING_URL" "ring_source" "ring" && press_download; then
   }
   RING_SHOTS=0
   if ensure_card_visible; then
-    for i in $(seq 1 16); do
-      sleep 1
+    for i in $(seq 1 20); do
+      sleep 0.8
       shot "16-ring-$(printf %02d "$i")"
       RING_SHOTS=$i
     done
