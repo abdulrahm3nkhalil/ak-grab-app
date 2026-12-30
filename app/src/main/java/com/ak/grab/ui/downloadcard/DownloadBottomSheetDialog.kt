@@ -24,6 +24,8 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.edit
 import androidx.core.os.bundleOf
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
@@ -1290,6 +1292,19 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             "AKSheet",
             "onStart softInputMode=" + Integer.toHexString(dialog?.window?.attributes?.softInputMode ?: 0)
         )
+        // The DOWNLOAD button is pinned to the bottom of the sheet, and on a phone with a
+        // navigation bar the sheet's bottom edge is under it: on a link with many formats the
+        // sheet grows to its maximum and the bar sits on the button's lower half. Padding the
+        // root by the bar's height lifts the button clear without moving anything else.
+        val root = view ?: return
+        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            if (v.paddingBottom != bars.bottom) {
+                v.setPadding(v.paddingLeft, v.paddingTop, v.paddingRight, bars.bottom)
+            }
+            insets
+        }
+        ViewCompat.requestApplyInsets(root)
     }
 
     override fun onDismiss(dialog: DialogInterface) {
