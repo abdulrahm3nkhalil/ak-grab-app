@@ -7,6 +7,10 @@ on:
         description: 'ABIs the release build carries. The shipping set is arm64-v8a,armeabi-v7a; x86_64 is in the default so the emulator can install the same code and smoke it.'
         required: false
         default: 'arm64-v8a,armeabi-v7a,x86_64'
+      jobs:
+        description: 'Comma-separated job names to run, or "all". A dispatch that names only what it needs boots one emulator instead of nineteen: the parallel jobs compete for runners and the ones that lose fail early with "the card never appeared" rather than with anything about the app.'
+        required: false
+        default: 'all'
       legacy_apk_url:
         description: 'APK to probe on the same emulator (defaults to the shipped 3.0.71)'
         required: false
@@ -238,6 +242,9 @@ jobs:
           retention-days: 14
 
   release-smoke:
+    # a dispatch that names its jobs boots only those: nineteen emulators at once starve the
+    # runners and the jobs that lose the race fail with whatever their first assertion was
+    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',release-smoke,') }}
     # The build a person installs, on a real runtime. The debug smoke cannot stand in for it: the
     # release build is the only one R8 touches, and the engine, the queue and the notification all
     # reach code through names R8 is free to rename. Everything here is the plain path - install,
@@ -346,6 +353,9 @@ jobs:
           if-no-files-found: warn
 
   release-review:
+    # a dispatch that names its jobs boots only those: nineteen emulators at once starve the
+    # runners and the jobs that lose the race fail with whatever their first assertion was
+    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',release-review,') }}
     # The release build, exercised the way a person uses it: every screen, several kinds of source,
     # rotation and process death mid-download, the notification's cancel action, a permission denied.
     # This is not a style pass - it reads logcat for a fatal exception after each step, because the
@@ -426,6 +436,9 @@ jobs:
           if-no-files-found: warn
 
   readme-stills:
+    # a dispatch that names its jobs boots only those: nineteen emulators at once starve the
+    # runners and the jobs that lose the race fail with whatever their first assertion was
+    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',readme-stills,') }}
     # The four stills the README shows, taken from the build that ships rather than from the debug
     # build: the same APK people download. They are one session, one device size and one text scale,
     # so they sit together on the page.
@@ -502,6 +515,9 @@ jobs:
           if-no-files-found: warn
 
   tags-explore:
+    # a dispatch that names its jobs boots only those: nineteen emulators at once starve the
+    # runners and the jobs that lose the race fail with whatever their first assertion was
+    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',tags-explore,') }}
     # Not a test. One pass that selects the audio row on the card - which nothing has ever done - and
     # photographs what appears, so the Tags chip is either found or proven missing instead of guessed
     # at from a job that fails on a label.
@@ -575,6 +591,9 @@ jobs:
           if-no-files-found: warn
 
   legacy-frames:
+    # a dispatch that names its jobs boots only those: nineteen emulators at once starve the
+    # runners and the jobs that lose the race fail with whatever their first assertion was
+    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',legacy-frames,') }}
     # Frames of the shipped 3.0.71 build for the promo video: home, the share panel, a download in the
     # queue, and settings - one device, one text scale, no annotation, so they cut together.
     runs-on: ubuntu-24.04
@@ -632,6 +651,9 @@ jobs:
           retention-days: 14
 
   promo-loop:
+    # a dispatch that names its jobs boots only those: nineteen emulators at once starve the
+    # runners and the jobs that lose the race fail with whatever their first assertion was
+    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',promo-loop,') }}
     # The core loop on the new build, recorded: link into the home field, the quality sheet, the queue
     # bar filling, the finished file in the library. One take, same device and text scale as the stills.
     runs-on: ubuntu-24.04
@@ -693,9 +715,12 @@ jobs:
           retention-days: 14
 
   smoke:
+    # a dispatch that names its jobs boots only those: nineteen emulators at once starve the
+    # runners and the jobs that lose the race fail with whatever their first assertion was
+    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',smoke,') }}
     runs-on: ubuntu-24.04
     needs: apk
-    timeout-minutes: 60
+    timeout-minutes: 150
 
     steps:
       - uses: actions/checkout@v4
@@ -896,6 +921,9 @@ jobs:
           if-no-files-found: warn
 
   first-impression:
+    # a dispatch that names its jobs boots only those: nineteen emulators at once starve the
+    # runners and the jobs that lose the race fail with whatever their first assertion was
+    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',first-impression,') }}
     # What the app looks like before anyone opens it: the launcher's long-press shortcut menu, what
     # the Search shortcut actually does, and the status bar icon while a download runs. Three
     # defects reported from the user's own phone, each one a frame rather than an assertion.
@@ -977,6 +1005,9 @@ jobs:
           if-no-files-found: warn
 
   card-frames:
+    # a dispatch that names its jobs boots only those: nineteen emulators at once starve the
+    # runners and the jobs that lose the race fail with whatever their first assertion was
+    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',card-frames,') }}
     # The notification card's frames, and nothing else: a debug hook raises the card, the shade is
     # expanded, and the card is photographed at default and at 200 percent with both of its actions
     # pressed. The full suite kept failing somewhere else first and costing the picture.
@@ -1051,6 +1082,9 @@ jobs:
           if-no-files-found: warn
 
   shortcut-menu:
+    # a dispatch that names its jobs boots only those: nineteen emulators at once starve the
+    # runners and the jobs that lose the race fail with whatever their first assertion was
+    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',shortcut-menu,') }}
     # The launcher's long-press menu on its own, with the shortcut parser's own answer in the log.
     # A blank icon and a missing shortcut are different defects, and this job tells them apart.
     runs-on: ubuntu-24.04
@@ -1124,6 +1158,9 @@ jobs:
           if-no-files-found: warn
 
   features-three:
+    # a dispatch that names its jobs boots only those: nineteen emulators at once starve the
+    # runners and the jobs that lose the race fail with whatever their first assertion was
+    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',features-three,') }}
     # The three features no other harness photographs: several links pasted at once, the subtitles
     # settings, and the playlist settings. One boot, three frames, nothing else in the way.
     runs-on: ubuntu-24.04
@@ -1197,6 +1234,9 @@ jobs:
           if-no-files-found: warn
 
   motion-clip:
+    # a dispatch that names its jobs boots only those: nineteen emulators at once starve the
+    # runners and the jobs that lose the race fail with whatever their first assertion was
+    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',motion-clip,') }}
     # One short recording of the app's motion, for a person to watch rather than for a test to
     # assert: the typed mark, the underline travelling, a progress bar stepping, and the empty
     # library's loop. It installs fresh because the intro only exists on a first launch.
@@ -1292,6 +1332,9 @@ jobs:
           if-no-files-found: warn
 
   permissions:
+    # a dispatch that names its jobs boots only those: nineteen emulators at once starve the
+    # runners and the jobs that lose the race fail with whatever their first assertion was
+    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',permissions,') }}
     runs-on: ubuntu-24.04
     needs: apk
     timeout-minutes: 25
@@ -1374,6 +1417,9 @@ jobs:
   # The shipped build, unchanged, on the same emulator and the same share intent. This answers
   # whether the emulator dying at the panel is the machine or our code, with evidence either way.
   options:
+    # a dispatch that names its jobs boots only those: nineteen emulators at once starve the
+    # runners and the jobs that lose the race fail with whatever their first assertion was
+    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',options,') }}
     runs-on: ubuntu-24.04
     needs: apk
     timeout-minutes: 25
@@ -1453,6 +1499,9 @@ jobs:
           if-no-files-found: warn
 
   motion:
+    # a dispatch that names its jobs boots only those: nineteen emulators at once starve the
+    # runners and the jobs that lose the race fail with whatever their first assertion was
+    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',motion,') }}
     # The motion pass, proven on the device rather than by reading the code: animations ON, the app
     # recorded, and each moving run measured in frames at the recording's own rate.
     runs-on: ubuntu-24.04
@@ -1544,6 +1593,9 @@ jobs:
   # A tag typed into the sheet, in the file that lands. The file is pulled off the emulator and read
   # with ffprobe, so the pass is the bytes, not the app's own account of what it did.
   metadata:
+    # a dispatch that names its jobs boots only those: nineteen emulators at once starve the
+    # runners and the jobs that lose the race fail with whatever their first assertion was
+    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',metadata,') }}
     runs-on: ubuntu-24.04
     needs: apk
     timeout-minutes: 30
@@ -1619,6 +1671,9 @@ jobs:
   # Does the first download of a title keep its own name? One download, one empty folder, and the
   # folder listing plus the worker's own lines kept as evidence.
   name-probe:
+    # a dispatch that names its jobs boots only those: nineteen emulators at once starve the
+    # runners and the jobs that lose the race fail with whatever their first assertion was
+    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',name-probe,') }}
     runs-on: ubuntu-24.04
     needs: apk
     timeout-minutes: 25

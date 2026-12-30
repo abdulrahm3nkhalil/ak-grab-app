@@ -74,6 +74,51 @@ PY
   return 0
 }
 
+
+# The button's bounds out of a dump, or nothing. The release build's panel is the same layout as the
+# debug one, and the button is in every dump at [42,1827][1038,1920] while the sheet is still rising
+# and at [42,1802][1038,1866] once it has settled. A tap at the centre of the rising bounds lands in
+# the gesture strip at the very bottom of the screen, where the system takes it: the press that
+# "never offered DOWNLOAD" was a press on the wrong pixel, not a missing button.
+download_bounds() {
+  python3 - "$1" <<'PYX'
+import re, sys
+try:
+    data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(0)
+for node in re.finditer(r'<node[^>]*>', data):
+    tag = node.group(0)
+    if 'bottomsheet_download_button' not in tag:
+        continue
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+    if b:
+        print(' '.join(b.groups()))
+    break
+PYX
+}
+
+# Press DOWNLOAD where a thumb would: inside the button, above its lower edge, and only once two
+# dumps in a row agree that it has stopped moving.
+press_download() {
+  local prev="" cur="" i
+  for i in $(seq 1 8); do
+    sleep 2
+    dump "04-settle-$i"
+    cur=$(download_bounds "$OUT/04-settle-$i.xml")
+    if [ -n "$cur" ] && [ "$cur" = "$prev" ]; then
+      set -- $cur
+      local x=$(( ($1 + $3) / 2 ))
+      local y=$(( $2 + ($4 - $2) / 3 ))
+      echo "   DOWNLOAD sits at [$1,$2][$3,$4]; pressing its upper third at $x $y"
+      adb shell input tap $x $y
+      return 0
+    fi
+    prev="$cur"
+  done
+  return 1
+}
+
 echo "== the release APK"
 ls -l "$APK"
 sha256sum "$APK" | tee "$OUT/apk-sha256.txt"
@@ -158,7 +203,8 @@ for i in $(seq 1 10); do
   shot "04-panel-$i"
   if grep -q 'text="DOWNLOAD"' "$OUT/04-panel-$i.xml" 2>/dev/null; then
     shot 04-share-panel
-    if tap_text "DOWNLOAD"; then PRESSED=1; echo "   pressed DOWNLOAD (pass $i)"; break; fi
+    if press_download; then PRESSED=1; echo "   pressed DOWNLOAD (pass $i)"; break; fi
+    echo "   DOWNLOAD was in the dump on pass $i but the sheet never settled, so nothing was pressed"
   fi
   # The sheet shows the link, the format and the source, and DOWNLOAD sits below the fold: a run
   # that only looked for the button called a working sheet broken (run 52021031188). The sheet is
