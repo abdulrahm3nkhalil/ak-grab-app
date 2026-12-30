@@ -909,7 +909,11 @@ ffmpeg -hide_banner -loglevel error -y \
   -c:a aac -movflags +faststart \
   "$FIXTURE_DIR/ring_source.mp4" > "$OUT/fixture-ring.txt" 2>&1 \
   || note "the ring fixture could not be made, so the ring's steps will not be photographed"
-RING_URL="$FIXTURE_BASE/slow/ring_source.mp4"
+# Its own file name, not the two-worker case's: run 52831326475 photographed twenty finished cards
+# because that case had already downloaded ring_source.mp4, so this press met "Download already
+# exists", no new download started, and the shade showed the previous finished notification.
+cp "$FIXTURE_DIR/ring_source.mp4" "$FIXTURE_DIR/ring_motion.mp4"
+RING_URL="$FIXTURE_BASE/slow/ring_motion.mp4"
 # scripts/fixture-server.py serves the same directory and adds /slow/, which hands a file out at a
 # fixed rate: the queue frame needs a download still running when the shutter opens, and a fast
 # local file is over in about a second.
