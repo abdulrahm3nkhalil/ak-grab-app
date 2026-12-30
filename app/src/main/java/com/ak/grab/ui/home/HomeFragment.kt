@@ -244,9 +244,33 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                             .setDuration(AkMotion.STAMP)
                             .setInterpolator(AkMotion.HARD)
                             .start()
+                        // the row says where the file went before it leaves, with the same line the
+                        // footer carries, so the last thing seen on that row is the answer to "where
+                        // is it", not a row that simply disappears
+                        val kind = when (item.type) {
+                            com.ak.grab.database.enums.DownloadType.audio -> "audio"
+                            com.ak.grab.database.enums.DownloadType.video -> "video"
+                            else -> "other"
+                        }
+                        runCatching {
+                            row.meta.text = getString(
+                                R.string.home_saved_line,
+                                com.ak.grab.util.FileUtil.destinationBreadcrumb(requireContext(), kind)
+                            )
+                        }
                         val finishedId = event.downloadItemID
                         viewLifecycleOwner.lifecycleScope.launch {
                             delay(1200)
+                            // it leaves by sliding out over its own width, ROW_OUT, then the list
+                            // closes the gap: the same movement the spec gives a row leaving
+                            val width = row.root.width.toFloat()
+                            if (width > 0f) {
+                                row.root.animate().translationX(-width)
+                                    .setDuration(AkMotion.ROW_OUT)
+                                    .setInterpolator(AkMotion.HARD)
+                                    .start()
+                                delay(AkMotion.ROW_OUT)
+                            }
                             queueFinished.remove(finishedId)
                             queueLastKnown.remove(finishedId)
                             renderQueue(queueContainer, queueShown)
