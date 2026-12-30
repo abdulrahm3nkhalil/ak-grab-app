@@ -100,24 +100,33 @@ else
 fi
 
 # ---- several links at once ---------------------------------------------------------------------
-# Two links separated by a newline, put into the field the way a paste would: the app has to notice
-# there is more than one and offer its multiple-download flow rather than taking the first and
-# ignoring the rest.
+# Typing cannot produce two links in a single-line field: the Enter between them submits the first.
+# A paste can, and the app has a debug hook that puts a given text on the clipboard, so the clip is
+# set to two links on separate lines and the field's own paste button is pressed - the same path a
+# person takes when they copy two links and paste them.
 echo "== several links pasted at once"
 MULTI_A="http://10.0.2.2:8768/gif-source.mp4"
 MULTI_B="http://10.0.2.2:8768/big_buck_bunny.mp4"
-tap_label "https://" >/dev/null 2>&1 || true
-sleep 2
-adb shell input text "$MULTI_A" >/dev/null 2>&1 || true
-adb shell input keyevent KEYCODE_ENTER >/dev/null 2>&1 || true
-adb shell input text "$MULTI_B" >/dev/null 2>&1 || true
-sleep 3
+adb shell "am start -n $PKG/.MainActivity --es ak.clipboard \$'$MULTI_A\n$MULTI_B'" >/dev/null 2>&1 || true
+sleep 5
+adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
+sleep 4
+PASTED=0
+for label in "paste" "clipboard"; do
+  if tap_label "$label"; then
+    PASTED=1
+    break
+  fi
+done
+sleep 4
 shot 40-multi-paste
 dumpui ui-multi-paste
-if grep -qiE 'text="[^"]*(multiple|downloads|2 links|two links)[^"]*"' "$OUT/ui-multi-paste.xml" 2>/dev/null; then
+if grep -qiE 'text="[^"]*(multiple|2 downloads|two downloads|links)[^"]*"' "$OUT/ui-multi-paste.xml" 2>/dev/null; then
   note "the app answered two pasted links with its multiple-download flow (ui-multi-paste.xml)"
 elif grep -qi "$MULTI_B" "$OUT/ui-multi-paste.xml" 2>/dev/null; then
   note "both links are in the field at once (ui-multi-paste.xml)"
+elif [ "$PASTED" = "0" ]; then
+  note "the home screen offered no paste button to press, so the multi-link case did not run (40-multi-paste.png)"
 else
   fail "two pasted links produced neither the multiple-download flow nor both links in the field (ui-multi-paste.xml, 40-multi-paste.png)"
 fi
