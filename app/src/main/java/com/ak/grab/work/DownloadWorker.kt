@@ -90,9 +90,21 @@ class DownloadWorker(
             return Result.retry()
         }
         val workManager = WorkManager.Companion.getInstance(context)
-        if (workManager.isOtherDownloadRunning("download") || isStopped) {
-            android.util.Log.i("AKGRAB_WORK", "start refused running=${workManager.isOtherDownloadRunning("download")} stopped=$isStopped")
+        // Two outcomes, and they are not the same outcome. A stop is final: nothing may run this
+        // item again. Another download already running is a wait, not a refusal - and returning
+        // Failure there is what left items Active for good. WorkManager starts a second worker the
+        // moment a second item is queued, that worker saw two RUNNING items (itself and the one that
+        // was really downloading), failed itself, and nothing ever tried the item again: the queue
+        // showed a row at its old percentage with no engine behind it. A retry comes back when the
+        // other download has finished, which is exactly what the user is waiting for.
+        val othersRunning = workManager.runningDownloadCount("download") - 1
+        if (isStopped) {
+            android.util.Log.i("AKGRAB_WORK", "start refused stopped=true")
             return Result.Failure()
+        }
+        if (othersRunning > 0) {
+            android.util.Log.i("AKGRAB_WORK", "start deferred: $othersRunning other download(s) running; retrying")
+            return Result.retry()
         }
         android.util.Log.i(
             "AKGRAB_WORK",
