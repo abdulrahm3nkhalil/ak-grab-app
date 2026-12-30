@@ -1255,6 +1255,44 @@ cat "$HLS_TIMING"
 echo "== the file name screen"
 # The screen is reached from the More options row of the same name. The panel is opened, More
 # options tapped, and the File name row tapped by its own title, which is what the render labels it.
+# One row of the More options sheet: tap it, photograph what it opens, and check the process is still
+# there afterwards. Cut and crop killed the app on his phone, so every row is walked the same way
+# rather than trusting that the one row he happened to tap is the only broken one.
+more_options_row() {
+  local label="$1" tag="$2"
+  echo "== More options: $label"
+  adb logcat -c >/dev/null 2>&1 || true
+  if ! tap_text "$label"; then
+    note "the More options sheet did not offer $label this run"
+    return 1
+  fi
+  sleep 5
+  shot "19-$tag"
+  dump "ui-$tag"
+  adb shell pidof "$PKG" > "$OUT/$tag-pid.txt" 2>/dev/null || true
+  adb logcat -d > "$OUT/$tag-logcat.txt" 2>/dev/null || true
+  if [ -s "$OUT/$tag-pid.txt" ]; then
+    note "$label opened and the app is still running (19-$tag.png)"
+  else
+    grep -E "FATAL EXCEPTION|AndroidRuntime" "$OUT/$tag-logcat.txt" | tail -40 > "$OUT/$tag-crash.txt" 2>/dev/null || true
+    fail "the app died on More options > $label; the exception is in emulator-out/$tag-crash.txt"
+    return 1
+  fi
+  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+  sleep 2
+  # whatever opened has to be closed again before the next row can be tapped: a full screen comes
+  # back to the sheet, a dialog may not, so the sheet is reopened when its title is not in the dump
+  dump "ui-after-$tag"
+  if ! grep -qi "MORE OPTIONS" "$OUT/ui-after-$tag.xml" 2>/dev/null; then
+    tap_text "More options" >/dev/null 2>&1 || true
+    sleep 4
+  fi
+  return 0
+}
+
+# Wait until the sheet has stopped moving: the same dump twice in a row, with the DOWNLOAD button at
+# its full height. A frame taken before that catches a sheet on its way up and measures a button
+# that is not where it will be.
 if open_panel_for "$QUEUE_URL" "big_buck_bunny" "filename"; then
   if tap_text "More options"; then
     sleep 6
@@ -1324,44 +1362,6 @@ fi
 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
 sleep 1
 
-# One row of the More options sheet: tap it, photograph what it opens, and check the process is still
-# there afterwards. Cut and crop killed the app on his phone, so every row is walked the same way
-# rather than trusting that the one row he happened to tap is the only broken one.
-more_options_row() {
-  local label="$1" tag="$2"
-  echo "== More options: $label"
-  adb logcat -c >/dev/null 2>&1 || true
-  if ! tap_text "$label"; then
-    note "the More options sheet did not offer $label this run"
-    return 1
-  fi
-  sleep 5
-  shot "19-$tag"
-  dump "ui-$tag"
-  adb shell pidof "$PKG" > "$OUT/$tag-pid.txt" 2>/dev/null || true
-  adb logcat -d > "$OUT/$tag-logcat.txt" 2>/dev/null || true
-  if [ -s "$OUT/$tag-pid.txt" ]; then
-    note "$label opened and the app is still running (19-$tag.png)"
-  else
-    grep -E "FATAL EXCEPTION|AndroidRuntime" "$OUT/$tag-logcat.txt" | tail -40 > "$OUT/$tag-crash.txt" 2>/dev/null || true
-    fail "the app died on More options > $label; the exception is in emulator-out/$tag-crash.txt"
-    return 1
-  fi
-  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
-  sleep 2
-  # whatever opened has to be closed again before the next row can be tapped: a full screen comes
-  # back to the sheet, a dialog may not, so the sheet is reopened when its title is not in the dump
-  dump "ui-after-$tag"
-  if ! grep -qi "MORE OPTIONS" "$OUT/ui-after-$tag.xml" 2>/dev/null; then
-    tap_text "More options" >/dev/null 2>&1 || true
-    sleep 4
-  fi
-  return 0
-}
-
-# Wait until the sheet has stopped moving: the same dump twice in a row, with the DOWNLOAD button at
-# its full height. A frame taken before that catches a sheet on its way up and measures a button
-# that is not where it will be.
 settle_panel() {
   local prev="" cur="" h=0 i
   for i in 1 2 3 4 5 6 7 8; do
