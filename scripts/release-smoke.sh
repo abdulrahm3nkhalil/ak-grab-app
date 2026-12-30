@@ -152,6 +152,10 @@ PRESSED=0
 for i in $(seq 1 10); do
   sleep 4
   dump "04-panel-$i"
+  # a frame on every pass, not only the one that succeeds: the failure that says the release build
+  # "never offered DOWNLOAD" kept ten dumps and no picture, so whether the button was absent or
+  # merely below the fold could not be decided from the artifact
+  shot "04-panel-$i"
   if grep -q 'text="DOWNLOAD"' "$OUT/04-panel-$i.xml" 2>/dev/null; then
     shot 04-share-panel
     if tap_text "DOWNLOAD"; then PRESSED=1; echo "   pressed DOWNLOAD (pass $i)"; break; fi
