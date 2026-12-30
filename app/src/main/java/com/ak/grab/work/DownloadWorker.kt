@@ -331,12 +331,30 @@ class DownloadWorker(
                         }
                         runCatching {
                             RuntimeManager.getInstance().destroyProcessById(downloadItem.id.toString())
+                            // A download that is still running and a download that has stopped moving look
+                            // the same from the queue's side: one row Active, everything else refused with
+                            // "start refused running=true". Run 52722414487 left one item Active for nine
+                            // minutes and no log line said what it was doing. This one does, every ten
+                            // seconds, with the engine's own last line.
+                            var lastBeat = 0L
+                            android.util.Log.i(
+                                "AKHEART",
+                                "start id=${downloadItem.id} type=${downloadItem.type} url=${downloadItem.url}"
+                            )
                             RuntimeManager.getInstance().execute(
                                 request = request,
                                 processId = downloadItem.id.toString(),
                                 redirectErrorStream = true,
                                 usingCacheDir = true
                             ) { progress, _, line ->
+                                val now = System.currentTimeMillis()
+                                if (now - lastBeat >= 10_000L) {
+                                    lastBeat = now
+                                    android.util.Log.i(
+                                        "AKHEART",
+                                        "id=${downloadItem.id} progress=${progress.toInt()} last=${line.take(200)}"
+                                    )
+                                }
                                 WorkerEventBus.post(
                                     WorkerProgress(
                                         progress.toInt(),
