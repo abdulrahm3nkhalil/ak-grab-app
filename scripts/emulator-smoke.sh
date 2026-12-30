@@ -2048,6 +2048,13 @@ if set_pref video_format gif; then
         # item never produced a single engine line - the activity manager's record of the app's own
         # process dying and coming back, which is what a native crash in the conversion looks like.
         adb logcat -d > "$OUT/gif-full-logcat.txt" 2>/dev/null || true
+        # the crash buffer is the one place a native death names itself; the main buffer only shows
+        # the process gone and a new one loading the same libraries again
+        adb logcat -d -b crash > "$OUT/gif-crash-buffer.txt" 2>/dev/null || true
+        adb shell "ls -l /data/tombstones 2>/dev/null | tail -5" > "$OUT/gif-tombstones.txt" 2>&1 || true
+        if [ -s "$OUT/gif-crash-buffer.txt" ]; then
+          note "the crash buffer has entries from the gif case: emulator-out/gif-crash-buffer.txt"
+        fi
         adb logcat -d 2>/dev/null | grep -iE "AKGRAB|AKHEART|FileUtil|gif|recode|ffmpeg|Exception|ERROR|FATAL|has died|Process com.ak.grab" | tail -400 > "$OUT/gif-failure-log.txt" || true
         # whether the file exists anywhere on the device, not only in the folder it was meant for
         adb shell "find /sdcard -iname '*gif*' 2>/dev/null | head -40" > "$OUT/gif-anywhere.txt" 2>&1 || true
