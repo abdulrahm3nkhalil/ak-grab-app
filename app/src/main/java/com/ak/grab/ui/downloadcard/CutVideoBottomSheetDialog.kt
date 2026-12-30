@@ -239,7 +239,7 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
                 // the wait has to end in one of two honest states, never in a hang: the length could
                 // not be read, so the sheet says that, and Cancel is still there to get out
                 if (itemDurationTimestamp <= 0L) {
-                    durationText.text = getString(R.string.ak_cut_no_length)
+                    showCutMessage(getString(R.string.ak_cut_no_length))
                 }
                 e.printStackTrace()
             }
@@ -327,6 +327,28 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
     }
 
     @SuppressLint("SetTextI18n", "ClickableViewAccessibility")
+    /**
+     * A sentence in the place the video counter lives. The counter is capped at seventeen characters
+     * and one line because that is all "0:00.000 / 1:23.456" needs, so a sentence put there came out
+     * as "The length of thi" on a black block at the corner of the frame. The cap is lifted, the line
+     * is allowed to wrap, and the view is given the frame's own width so the words have room.
+     */
+    private fun showCutMessage(text: String) {
+        durationText.text = text
+        durationText.maxLength = 200
+        durationText.maxLines = 2
+        durationText.ellipsize = android.text.TextUtils.TruncateAt.END
+        durationText.gravity = android.view.Gravity.CENTER_VERTICAL or android.view.Gravity.START
+        durationText.post {
+            val frameView = view?.findViewById<MaterialCardView>(R.id.frame_layout)
+            val available = when {
+                (frameView?.width ?: 0) > 0 -> frameView!!.width - (20 * resources.displayMetrics.density).toInt()
+                else -> resources.displayMetrics.widthPixels - (40 * resources.displayMetrics.density).toInt()
+            }
+            durationText.layoutParams = durationText.layoutParams.also { it.width = available }
+        }
+    }
+
     private fun initCutSection() {
         // The slider must have a span, and Material enforces it on the first draw:
         // "valueFrom(0.0) must be smaller than valueTo(0.0)" is an IllegalStateException thrown from
@@ -341,7 +363,7 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
         // getting the length, and the moment the player knows it the times fill in and Cut becomes
         // usable. A link whose length is already known never shows the line at all.
         if (itemDurationTimestamp <= 0L) {
-            durationText.text = getString(R.string.ak_cut_waiting)
+            showCutMessage(getString(R.string.ak_cut_waiting))
         }
         rangeSlider.setOnTouchListener { _, event -> // Handle touch events here
             when (event.action) {
