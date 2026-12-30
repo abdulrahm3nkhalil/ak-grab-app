@@ -70,15 +70,26 @@ class NotificationUtil(var context: Context) {
         val ring = androidx.core.content.ContextCompat.getDrawable(
             context, if (ringRes != 0) ringRes else R.drawable.ic_ring_0
         )
+        // At 100 the arc is closed and the check is drawn inside it, so the last frame of a download
+        // says finished on its own - plenty of people only ever see that one. RemoteViews cannot
+        // animate, so the ring's own ten-percent steps are the movement and this is its final step.
+        val finished = progress.coerceIn(0, 100) >= 100
         // the coarse mark, not the launcher icon: at this size the 14 by 9 grid reads as a smudge,
         // and the same silhouette on 8 by 5 cells reads as cells. The insets are per axis because
         // the mark is wider than it is tall.
-        val glyph = androidx.core.content.ContextCompat.getDrawable(context, R.drawable.ak_mark_coarse)
+        val glyph = androidx.core.content.ContextCompat.getDrawable(
+            context, if (finished) R.drawable.ak_check_accent else R.drawable.ak_mark_coarse
+        )
         val size = (48 * context.resources.displayMetrics.density).toInt()
         val layer = android.graphics.drawable.LayerDrawable(arrayOf(ring, glyph)).apply {
-            val insetX = (size * 0.271f).toInt()
-            val insetY = (size * 0.357f).toInt()
-            setLayerInset(1, insetX, insetY, insetX, insetY)
+            if (finished) {
+                // the check drawable centres itself in the ring's own box
+                setLayerInset(1, 0, 0, 0, 0)
+            } else {
+                val insetX = (size * 0.271f).toInt()
+                val insetY = (size * 0.357f).toInt()
+                setLayerInset(1, insetX, insetY, insetX, insetY)
+            }
         }
         val bitmap = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
         val canvas = android.graphics.Canvas(bitmap)

@@ -67,6 +67,37 @@ ZQ6
   return 0
 }
 
+# Tap a view by its resource id. A label is not unique - "paste" is both the clipboard button and
+# the empty state's line "PASTE A LINK TO START" - and a tap on the wrong one looks exactly like the
+# app refusing the paste. That is what this case was doing: it pressed the hint, nothing happened, and
+# the run reported the app as failing a case it had never actually exercised.
+tap_id() {
+  local want="$1" at
+  dumpui "ui-id"
+  at=$(python3 - "$OUT/ui-id.xml" "$want" <<'ZQ7'
+import re, sys
+try:
+    data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(0)
+want = sys.argv[2]
+for node in re.finditer(r'<node[^>]*>', data):
+    tag = node.group(0)
+    rid = re.search(r'resource-id="([^"]*)"', tag)
+    if not rid or not rid.group(1).endswith(want):
+        continue
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+    if b:
+        x1, y1, x2, y2 = map(int, b.groups())
+        print((x1 + x2) // 2, (y1 + y2) // 2)
+        sys.exit(0)
+ZQ7
+)
+  [ -n "$at" ] || return 1
+  adb shell input tap ${at% *} ${at#* } >/dev/null 2>&1 || true
+  return 0
+}
+
 adb install -r "$APK" > "$OUT/install.txt" 2>&1 || harness_fail "the APK would not install (emulator-out-features/install.txt)"
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
 note "installed $(basename "$APK")"
@@ -112,12 +143,10 @@ sleep 5
 adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
 sleep 4
 PASTED=0
-for label in "paste" "clipboard"; do
-  if tap_label "$label"; then
-    PASTED=1
-    break
-  fi
-done
+# the clipboard button, by id: the only other node with "paste" in it is the empty-state hint
+if tap_id "copied_url_fab"; then
+  PASTED=1
+fi
 sleep 4
 shot 40-multi-paste
 dumpui ui-multi-paste

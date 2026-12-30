@@ -867,6 +867,14 @@ LONG_NAME_200="200pct_${LONG_NAME}"
 # running, so this one has to take about twelve seconds rather than one
 LONG_URL_200="$FIXTURE_BASE/slow/$LONG_NAME_200.mp4"
 cp "$FIXTURE_DIR/gif-source.mp4" "$FIXTURE_DIR/$LONG_NAME_200.mp4"
+# The notification's ring is drawn from the worker's number, so its steps can only be photographed on
+# a download that lasts. Through the slow path at 60KB/s this one runs for about half a minute.
+ffmpeg -hide_banner -loglevel error -y \
+  -f lavfi -i "testsrc2=size=640x360:rate=15" -f lavfi -i "sine=frequency=550:sample_rate=44100" \
+  -t 30 -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a aac -movflags +faststart \
+  "$FIXTURE_DIR/ring_source.mp4" > "$OUT/fixture-ring.txt" 2>&1 \
+  || note "the ring fixture could not be made, so the ring's steps will not be photographed"
+RING_URL="$FIXTURE_BASE/slow/ring_source.mp4"
 # scripts/fixture-server.py serves the same directory and adds /slow/, which hands a file out at a
 # fixed rate: the queue frame needs a download still running when the shutter opens, and a fast
 # local file is over in about a second.
@@ -1614,6 +1622,26 @@ else
 fi
 adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
 sleep 1
+
+echo "== the notification's ring closing at the end of a download"
+# The ring is a bitmap inside a RemoteViews card, so nothing on it animates itself: the movement is
+# the ten-percent steps the worker posts. The last step is the one that matters. At 100 the arc
+# closes and the check is drawn, so the card already says finished before the finished notification
+# replaces it, and somebody who only ever sees the last frame still reads it as done.
+if open_panel_for "$RING_URL" "ring_source" "ring" && press_download; then
+  adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
+  RING_SHOTS=0
+  for i in $(seq 1 16); do
+    sleep 1
+    shot "16-ring-$(printf %02d "$i")"
+    RING_SHOTS=$i
+  done
+  shot "16-ring-done"
+  adb shell cmd statusbar collapse >/dev/null 2>&1 || true
+  note "the ring's steps were photographed in $RING_SHOTS frames (16-ring-01.png onwards) plus 16-ring-done"
+else
+  note "the panel did not offer DOWNLOAD for the ring case, so the ring's last steps are not photographed"
+fi
 
 echo "== the notification card, after a download has finished"
 adb shell dumpsys notification --noredact 2>/dev/null > "$OUT/notif-done-dumpsys.txt" || true

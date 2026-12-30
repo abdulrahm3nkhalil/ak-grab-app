@@ -51,7 +51,14 @@ object NotificationCardArt {
 
     fun preparing(context: Context): Bitmap = draw(context, Ring.Preparing, 0)
 
-    fun progress(context: Context, percent: Int): Bitmap = draw(context, Ring.Progress, percent)
+    /**
+     * The ring at a real percentage - except at 100, where it is the finished ring: the arc closed and
+     * the check drawn on it, once. A download's last progress frame therefore already says finished,
+     * so the card reads as done whether somebody catches the step before the finished notification or
+     * only ever sees the finished one.
+     */
+    fun progress(context: Context, percent: Int): Bitmap =
+        draw(context, if (percent >= 100) Ring.Done else Ring.Progress, percent)
 
     fun done(context: Context): Bitmap = draw(context, Ring.Done, 100)
 
