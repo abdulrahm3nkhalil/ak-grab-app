@@ -48,6 +48,13 @@ Each of these is in the code and the build is green on it. None has a run behind
 - **Multi-link paste has never actually been tested.** The case pressed a node whose label matched
   "paste", and the first such node is the empty state's line "PASTE A LINK TO START". It now presses
   the clipboard button by its id. First real result pending.
+- **The DOWNLOAD button on a many-format link, in the release build.** release-smoke fails with "the
+  release build never offered DOWNLOAD for a direct media link", and its ten dumps carry every format,
+  the audio group and More options, with no DOWNLOAD node. Either the button is absent from the
+  release build - a shipping blocker - or it is below the fold, which is the complaint he reopened.
+  The artifact kept no frames, so it could not be decided; it keeps one per poll now, and the smoke
+  measures the button's own bounds against the screen on the smallest screen this emulator can be set
+  to and at 200% text, because the default profile passing proves nothing.
 - **Speed and retry** on a running row and on a failed row: unproven. Not passing, not failing.
 - **The launcher's popup rows and icons**: launcher-only, needs his phone. The three shortcut intents
   themselves are proven cold and warm by starting them directly.
