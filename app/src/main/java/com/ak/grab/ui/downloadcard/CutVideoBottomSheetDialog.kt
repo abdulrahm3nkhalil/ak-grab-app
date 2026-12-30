@@ -343,6 +343,9 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
         waitGroup.visibility = View.VISIBLE
         waitRing.setSpinning(true)
         durationText.visibility = View.INVISIBLE
+        // the stock indeterminate bar is centred in the same place as the ring, and it is declared
+        // after the waiting group, so leaving it visible draws two spinners on top of each other
+        progress.visibility = View.GONE
     }
 
     private fun hideCutWaiting() {
