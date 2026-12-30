@@ -37,29 +37,46 @@ Each of these is in the code and the build is green on it. None has a run behind
 
 ## Open, with the evidence that opened it
 
-- **The queue may wedge: suspected, not reproduced.** Run 52722414487 shows one item Active from
-  10:06:42 to at least 10:15:18 while two later items queued behind it and the scheduler answered
-  "start refused running=true stopped=false" twice; that run had no heartbeat, so what the item was
-  doing cannot be recovered. Run 52733732030, the first with the heartbeat, shows the opposite: every
-  download that ran reported its progress moving (72% of 737.54KiB at 62.34KiB/s, twice, and a
-  deliberate 404 failing in three seconds), and nothing held the queue. A wedge would now show as one
-  progress number and one engine line repeating every ten seconds. It is the same shape as the speed
-  and retry failures, which stay unproven.
+- **The queue wedge: found, fixed, proven.** It was real, and it was in the guard at the top of
+  DownloadWorker. WorkManager starts one worker per queued item; the guard counted RUNNING items
+  tagged "download" and returned Failure when the count was over one, so two items queued together
+  meant two workers, each counting the other, each failing - and nothing retries a failed worker, so
+  the row stayed Active at its old percentage. That is the "start refused running=true stopped=false"
+  in the gif runs. The guard is now an in-memory gate (AkDownloadGate): it cannot outlive the process
+  that set it, so a record left RUNNING by a killed process no longer blocks a live download, and two
+  workers in one process take turns. Proven by the smoke's two-downloads-at-once case: "second item
+  queued while the first was still downloading (app pid 7437)", "start deferred: an item is already
+  being processed; retrying", "both items of the pair landed in the same process (pid 7437)".
 - **Multi-link paste has never actually been tested.** The case pressed a node whose label matched
   "paste", and the first such node is the empty state's line "PASTE A LINK TO START". It now presses
   the clipboard button by its id. First real result pending.
-- **The DOWNLOAD button on a many-format link, in the release build.** release-smoke fails with "the
-  release build never offered DOWNLOAD for a direct media link", and its ten dumps carry every format,
-  the audio group and More options, with no DOWNLOAD node. Either the button is absent from the
-  release build - a shipping blocker - or it is below the fold, which is the complaint he reopened.
-  The artifact kept no frames, so it could not be decided; it keeps one per poll now, and the smoke
-  measures the button's own bounds against the screen on the smallest screen this emulator can be set
-  to and at 200% text, because the default profile passing proves nothing.
+- **The DOWNLOAD button on a many-format link, in the release build: closed.** The button was never
+  missing. It is in all thirteen panel dumps, enabled and on screen; the harness pressed its centre
+  while the sheet was still rising, which is the gesture strip at the screen's bottom edge, and the
+  system took the tap. The release smoke now waits for two identical dumps and presses the button's
+  upper third, and it passes end to end: "DOWNLOAD sits at [16,618][304,640]; pressing its upper third
+  at 160 625", then the file landed two polls later, then "release smoke: all assertions passed".
+  The worst cases are measured from the button's own bounds on a many-format link: at 720x1280 its
+  bottom is 1240 of 1280, and at 320x640 with 200% text its bottom is 620 of 640. Both inside the
+  screen and pinned to the sheet's bottom edge, so nothing is scrolled to reach it.
 - **Speed and retry** on a running row and on a failed row: unproven. Not passing, not failing.
 - **The launcher's popup rows and icons**: launcher-only, needs his phone. The three shortcut intents
   themselves are proven cold and warm by starting them directly.
 - **The 4.1.0 APK** predates the update-check fix and must be rebuilt from this branch and re-signed
   before anything is published.
+
+## The gif was never broken
+
+The gif case passed twice once it was actually reached: a real gif in Pictures/AK Grab, one video
+stream, no audio, and the notification naming the same folder. What looked like a broken conversion -
+the item Active for ever, ffmpeg and python restarting, two later items refused - was the queue guard
+above, plus the harness force-stopping the app mid-download and leaving a RUNNING work record behind.
+
+Two harness facts worth keeping. The smoke job's own timeout-minutes was 60 while the suite now needs
+more, so everything after the button case - the gif, the paste, the button's worst case - had never
+run; it is 150 now. And a dispatch takes `jobs`, a comma list, so a run that needs one case boots one
+emulator instead of nineteen; four of the nineteen were failing early with whatever their first
+assertion was.
 
 ## Corrections made today, so they are not repeated
 
