@@ -130,5 +130,24 @@ object AkMotion {
         }
     }
 
+    /**
+     * A row that can be pressed lifts by [LIFT_DP] under the finger and settles back when it is let
+     * go - the spec's "1dp of travel" press. The row moves, not its label, and nothing changes
+     * colour. Returning false leaves the click and the long press to the view's own listeners.
+     */
+    fun liftOnPress(row: View): View.OnTouchListener {
+        val distance = LIFT_DP * row.resources.displayMetrics.density
+        return View.OnTouchListener { _, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> row.animate().translationY(-distance)
+                    .setDuration(PRESS).setInterpolator(STEP).start()
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> row.animate().translationY(0f)
+                    .setDuration(PRESS).setInterpolator(STEP).start()
+            }
+            false
+        }
+    }
+
+    const val LIFT_DP = 1f
     const val NUDGE_DP = 2f
 }
