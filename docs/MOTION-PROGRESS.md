@@ -44,3 +44,20 @@ drop are named from that end of the list rather than thinning every one of them.
 A recording of the emulator while the case runs, trimmed to the animation, with the device clock
 visible in the run's own log so the duration can be read from logcat rather than from the video
 frames, which drop. A clip that shows the finished state without the movement proves nothing.
+
+## The optimistic row, when it comes
+
+It is the last of the fifteen and it waits behind the queue question, because a row that shows a
+download the worker then refuses is exactly the lie the refusal case exists to prevent, and the queue
+is where refusals are decided right now.
+
+How it will be built: the panel's DOWNLOAD press publishes the item it is about to queue to a small
+state holder before the database row exists, and the home queue block draws one provisional row from
+it at zero percent, marked as starting. The provisional row is replaced the moment a real row with the
+same URL arrives, and it is removed - not left at zero - when the worker refuses the link or when the
+queue reports an error for it. If neither arrives inside a short window it is removed too, and the
+row never outlives the truth it was standing in for.
+
+How it will be proven, both halves: one frame a second after the press showing the row at zero, and
+one after the refusal showing the row gone and the queue honest about it. A clip of the happy path
+alone is not proof of this animation; the refusal is the part he asked for.
