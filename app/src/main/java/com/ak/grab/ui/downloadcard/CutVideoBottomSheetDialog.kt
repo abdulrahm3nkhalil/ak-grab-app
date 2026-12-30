@@ -351,8 +351,16 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
         // sentence. The wait keeps them (the ring sits between them, clear of both); the failure
         // takes them away and leaves the line alone on the frame.
         if (!spinning) {
-            listOf(R.id.pause, R.id.rewind, R.id.forward, R.id.mute).forEach { id ->
-                runCatching { view?.findViewById<android.view.View>(id)?.visibility = View.GONE }
+            // the bound fields, not a findViewById from a view that is not this sheet's: the first
+            // attempt looked the ids up on the wrong hierarchy, found nothing and hid nothing, so
+            // 19d from run 52815821065 still had the arrows drawn across the sentence
+            listOf(pauseBtn, rewindBtn, forwardBtn, muteBtn).forEach { it.visibility = View.GONE }
+            // and the line moves to the bottom of the frame whatever the buttons do: a layout that
+            // does not depend on a visibility race is worth more than one that does
+            (waitGroup.layoutParams as? android.widget.FrameLayout.LayoutParams)?.let { lp ->
+                lp.gravity = android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL
+                lp.bottomMargin = (24 * resources.displayMetrics.density).toInt()
+                waitGroup.layoutParams = lp
             }
         }
         durationText.visibility = View.INVISIBLE

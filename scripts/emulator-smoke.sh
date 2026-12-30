@@ -1776,13 +1776,15 @@ if open_panel_for "$RING_URL" "ring_source" "ring" && press_download; then
   # taken once a dump has the app's own row in it.
   ensure_card_visible() {
     local tries=0
-    while [ "$tries" -lt 3 ]; do
+    # five tries, not three: run 52815821065 photographed zero frames because the shade came up on
+    # the quick settings tiles three times running and the case gave up
+    while [ "$tries" -lt 5 ]; do
       dump "ui-ring-check"
       if grep -q 'text="AK GRAB"' "$OUT/ui-ring-check.xml" 2>/dev/null; then return 0; fi
       adb shell cmd statusbar collapse >/dev/null 2>&1 || true
-      sleep 1
-      adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
       sleep 2
+      adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
+      sleep 3
       tries=$((tries + 1))
     done
     return 1
