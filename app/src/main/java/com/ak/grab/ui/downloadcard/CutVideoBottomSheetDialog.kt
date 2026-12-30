@@ -346,6 +346,15 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
         // the line and drops the ring.
         waitRing.visibility = if (spinning) View.VISIBLE else View.GONE
         waitRing.setSpinning(spinning)
+        // In the failure state there is no media, so the transport row is four dead buttons - and the
+        // centred line runs straight under them: 19d showed the play and skip arrows drawn across the
+        // sentence. The wait keeps them (the ring sits between them, clear of both); the failure
+        // takes them away and leaves the line alone on the frame.
+        if (!spinning) {
+            listOf(R.id.pause, R.id.rewind, R.id.forward, R.id.mute).forEach { id ->
+                runCatching { view?.findViewById<android.view.View>(id)?.visibility = View.GONE }
+            }
+        }
         durationText.visibility = View.INVISIBLE
         // the stock indeterminate bar is centred in the same place as the ring, and it is declared
         // after the waiting group, so leaving it visible draws two spinners on top of each other
