@@ -97,6 +97,9 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
      * The duration of the video in milliseconds.
      */
     private var itemDurationTimestamp = 0L
+
+    /** Material's RangeSlider needs valueTo > valueFrom; with no known duration it gets this. */
+    private val MIN_SLIDER_SPAN_MS = 1000L
     private lateinit var selectedCuts: MutableList<String>
 
     private var startTimestamp = 0L
@@ -308,8 +311,14 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
 
     @SuppressLint("SetTextI18n", "ClickableViewAccessibility")
     private fun initCutSection() {
+        // The slider must have a span, and Material enforces it on the first draw:
+        // "valueFrom(0.0) must be smaller than valueTo(0.0)" is an IllegalStateException thrown from
+        // BaseSlider.onDraw, which kills the process. A link shared into the app has no duration
+        // until the metadata arrives, so itemDurationTimestamp is 0 and this crashed the app the
+        // moment the cut sheet tried to draw. A one second span keeps the control valid; with no
+        // duration there is nothing to cut, and OK stays disabled by its own rule.
         rangeSlider.valueFrom = 0F
-        rangeSlider.valueTo = itemDurationTimestamp.toFloat()
+        rangeSlider.valueTo = itemDurationTimestamp.coerceAtLeast(MIN_SLIDER_SPAN_MS).toFloat()
         resetCutTimestamps()
         rangeSlider.setOnTouchListener { _, event -> // Handle touch events here
             when (event.action) {
