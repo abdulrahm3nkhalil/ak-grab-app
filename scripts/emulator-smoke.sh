@@ -1291,11 +1291,16 @@ more_options_row() {
   # covered the list, so the next tap had nothing to hit and the run said the sheet "did not offer"
   # the row. Whatever is open is closed first, and the sheet is reopened if that closed it too.
   dump "ui-before-$tag"
-  if ! grep -qi "MORE OPTIONS" "$OUT/ui-before-$tag.xml" 2>/dev/null; then
+  local tries=0
+  while [ "$tries" -lt 3 ] && ! grep -qi "MORE OPTIONS" "$OUT/ui-before-$tag.xml" 2>/dev/null; do
     adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
     sleep 2
-    dump "ui-before2-$tag"
-    if ! grep -qi "MORE OPTIONS" "$OUT/ui-before2-$tag.xml" 2>/dev/null; then
+    dump "ui-before-$tag"
+    tries=$((tries + 1))
+  done
+  if ! grep -qi "MORE OPTIONS" "$OUT/ui-before-$tag.xml" 2>/dev/null; then
+    # the back presses took the panel with them, so the walk reopens the panel and steps back in
+    if open_panel_for "$QUEUE_URL" "big_buck_bunny" "$tag-reopen"; then
       tap_text "More options" >/dev/null 2>&1 || true
       sleep 4
     fi
@@ -1364,13 +1369,29 @@ if open_panel_for "$QUEUE_URL" "big_buck_bunny" "filename"; then
       sleep 6
       shot 19d-cut-filled
       dump ui-cut-filled
-      if grep -q "Getting the length" "$OUT/ui-cut-and-crop.xml" 2>/dev/null \
-        && ! grep -q "Getting the length" "$OUT/ui-cut-filled.xml" 2>/dev/null; then
-        note "the cut sheet said it was getting the length, then filled its times in (19b, 19d-cut-filled)"
-      elif grep -q "Getting the length" "$OUT/ui-cut-filled.xml" 2>/dev/null; then
-        note "the cut sheet was still waiting for the length ten seconds in (19d-cut-filled)"
+      # The sheet's state is read from the two time fields, which are always in the dump: a sheet that
+      # knows the length puts it in the End field, and one that does not leaves both at zero. The
+      # waiting line itself lives inside the video frame and is not in a dump, so it cannot be the
+      # signal - the earlier check grepped for it, never found it, and reported the opposite of the
+      # truth on two runs.
+      CUT_END=$(python3 - "$OUT/ui-cut-filled.xml" <<'ZQ4'
+import re, sys
+try:
+    data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(0)
+for m in re.finditer(r'<node[^>]*>', data):
+    tag = m.group(0)
+    if 'to_textinput_edittext' in tag:
+        t = re.search(r'text="([^"]*)"', tag)
+        print(t.group(1) if t else '')
+        break
+ZQ4
+)
+      if [ "$CUT_END" = "0:00.000" ] || [ -z "$CUT_END" ]; then
+        note "the cut sheet was still at 0:00.000 ten seconds in: the length had not arrived (19d-cut-filled)"
       else
-        note "the cut sheet had its length already, so 19d-cut-filled is the filled state and no waiting frame exists"
+        note "the cut sheet filled its End field to $CUT_END, so the length arrived (19d-cut-filled)"
       fi
       adb shell pidof "$PKG" > "$OUT/cut-pid.txt" 2>/dev/null || true
       adb logcat -d > "$OUT/cut-logcat.txt" 2>/dev/null || true

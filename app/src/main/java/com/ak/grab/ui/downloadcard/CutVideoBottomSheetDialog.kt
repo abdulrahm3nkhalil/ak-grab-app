@@ -233,7 +233,8 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
                 player.play()
             }catch (e: Exception){
                 progress.visibility = View.GONE
-                frame.visibility = View.GONE
+                // the frame itself stays: the line that says the length could not be read lives
+                // inside it, and hiding the frame hid the only explanation the sheet had
                 videoView.visibility = View.GONE
                 // the wait has to end in one of two honest states, never in a hang: the length could
                 // not be read, so the sheet says that, and Cancel is still there to get out
