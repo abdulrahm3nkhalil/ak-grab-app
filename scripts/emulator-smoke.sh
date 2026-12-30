@@ -1261,6 +1261,30 @@ if open_panel_for "$QUEUE_URL" "big_buck_bunny" "filename"; then
     # the card itself, against the render's 378.5dp: the rows are 64dp and the dividers hairlines,
     # so the height is 386dp where the render's 65dp pitch gives 388.8
     note "the More options card's render size is not asserted; 19-more-options.png is kept"
+    # The crash he reported on his own phone: More options, Cut and crop, and the app is gone with
+    # no download started. The row is tapped here and the app's own log is taken immediately, so the
+    # exception and its line are in the artifact whether the screen opens or the process dies.
+    echo "== More options: Cut and crop"
+    adb logcat -c >/dev/null 2>&1 || true
+    if tap_text "Cut and crop"; then
+      sleep 4
+      shot 19b-cut-and-crop
+      dump ui-cut-and-crop
+      adb shell pidof "$PKG" > "$OUT/cut-pid.txt" 2>/dev/null || true
+      adb logcat -d > "$OUT/cut-logcat.txt" 2>/dev/null || true
+      grep -E "FATAL EXCEPTION|AndroidRuntime|ak\\.grab" "$OUT/cut-logcat.txt" | tail -60 > "$OUT/cut-crash.txt" 2>/dev/null || true
+      if [ -s "$OUT/cut-pid.txt" ] && grep -qi "cut_section\|Cut\|from_textinput" "$OUT/ui-cut-and-crop.xml" 2>/dev/null; then
+        note "Cut and crop opened and the app is still running (19b-cut-and-crop.png)"
+      elif [ -s "$OUT/cut-pid.txt" ]; then
+        note "the app survived the tap but the cut screen was not recognised (ui-cut-and-crop.xml, 19b-cut-and-crop.png)"
+      else
+        fail "the app died on More options > Cut and crop; the exception is in emulator-out/cut-crash.txt"
+      fi
+      adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+      sleep 2
+    else
+      note "the More options sheet did not offer Cut and crop this run"
+    fi
     if tap_text "File name"; then
       sleep 3
       shot 14-file-name
