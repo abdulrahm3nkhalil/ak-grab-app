@@ -1,0 +1,46 @@
+# The fifteen animations: where each one stands
+
+The list is the one he approved on 30 December, in the order he approved it: the twelve that fit
+comfortably first, then the three that carry risk. Each line says what is in the code today and what
+is still owed, and the owed part is always the same thing: a recorded clip from a run, because motion
+is judged by watching it, not by reading a still.
+
+A token that exists in `AkMotion` but is referenced nowhere is not an animation. That is how the "not
+built" lines below were established: a search of `app/src/main` for each token, not an impression.
+
+| # | Animation | Token | In the code today | Owed |
+| --- | --- | --- | --- | --- |
+| 1 | The ring settles on completion | `STAMP` | The finished-row stamp exists (`HomeFragment.kt:236-245`, `STAMP` with `HARD`). The ring's own settle is not built: nothing in `AkSpinRing` or the card reacts to completion | the settle itself, then a clip |
+| 2 | The storage row collapses on delete | `ROW_OUT` | not built - `ROW_OUT` is referenced nowhere | the collapse and a clip |
+| 3 | The tab icon flips like a pixel block | `TAB` | built (`MainActivity.kt:683-685`, `TAB_STEPS` with `TAB_STEP_MS`) | a clip |
+| 4 | A failure blinks once in yellow | `SHAKE` | not built - `SHAKE` is referenced nowhere | the blink and a clip |
+| 5 | The ring's spin stops as the first format row lands | - | built (`DownloadBottomSheetDialog.kt:1000-1010`; `AkSpinRing.setSpinning`) | a clip |
+| 6 | The notification percentage ticks in whole steps | `PROGRESS_STEPS` | built (`WorkerEventBus.kt:18`, `AkMotion.steppedProgress`, and the three bars that draw progress) | a clip |
+| 7 | The storage total counts up in 180ms | `SCREEN` | not built | the count and a clip |
+| 8 | A pressed queue row lifts 1dp and settles | `PRESS` | the drag state animates (`QueuedDownloadsFragment.kt:355-400`) but that is drag, not press; the 1dp press lift is not built | the lift and a clip |
+| 9 | Library thumbnails fade in as they arrive | `SCREEN` | not built - the only `animate().alpha` calls are the lyrics sheet and the queued sheet | the fade and a clip |
+| 10 | The More list row's arrow nudges 2dp on press | `PRESS` | not built | the nudge and a clip |
+| 11 | The onboarding dots travel between pages | `TAB` | built (`ui/welcome/AkDots.kt:60-61`, pill centre interpolated over `TAB` with `HARD`) | a clip |
+| 12 | Settings search results stagger in | `ROW_IN` | not built - `ROW_IN` is referenced nowhere | the stagger and a clip |
+| 13 | The queue row snaps full then slides out with its "Saved to" line (at risk) | `ROW_OUT` | not built | the row's exit and a clip, and the removal path proven not to fight the worker |
+| 14 | The optimistic row at zero percent (at risk) | `ROW_IN` | not built | the row, the refusal case he asked for, and a clip of both |
+| 15 | The panel's video and audio groups open with a height animation (at risk) | `SHEET` | not built - `SHEET` is referenced nowhere | the height animation and a clip, and proof it does not fight the sheet's drag |
+
+## What exists beyond the fifteen
+
+Two animations are built and were not on his list: the welcome mark typing itself in block by block
+(`widget/AkBlockMark.kt`, one `SCREEN` for the whole build) and the empty-library loop
+(`widget/AkEmptyMark.kt`, the app's only continuous motion, `EMPTY_LOOP`). They are named here so the
+count is not confused: fifteen asked for, two extra that were already there.
+
+## The order the work goes in
+
+The twelve that fit first, then the three at risk in the order he was told: the queue row's exit,
+the optimistic row, the panel's height animation. If Saturday afternoon comes up short, the ones that
+drop are named from that end of the list rather than thinning every one of them.
+
+## What a clip has to show
+
+A recording of the emulator while the case runs, trimmed to the animation, with the device clock
+visible in the run's own log so the duration can be read from logcat rather than from the video
+frames, which drop. A clip that shows the finished state without the movement proves nothing.
