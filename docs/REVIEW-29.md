@@ -6,8 +6,8 @@ only where today's work proved something; everything else says what it is, not w
 
 | id | finding | status |
 | --- | --- | --- |
-| A1 | A publish that writes nothing still deletes the download | to verify |
-| A2 | On Android 7 to 9 a download never leaves the app's private folder | to verify |
+| A1 | A publish that writes nothing still deletes the download | fixed in 4646d8be: the staged copy is removed only after a publish that wrote every byte, a short write drops the row and falls back, and a run the media library took nothing from goes to Error instead of being deleted under a finished card. Checked by AkPublishTest, which runs on every build |
+| A2 | On Android 7 to 9 a download never leaves the app's private folder | fixed today: before Android 10, with the storage permission granted, the file is copied into the chosen folder and scanned, so the gallery lists it; without the permission it stays in the app folder as before. Not proven on a pre-Android-10 device - our emulator is newer - so this is a fix with reasoning behind it, not a photographed one |
 | A3 | A download he never asked for starts by itself at launch | to verify |
 | A4 | A paused queue resumes itself at launch | to verify |
 | A5 | The two new guards refuse in silence | to verify |
