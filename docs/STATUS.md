@@ -30,19 +30,21 @@ Each of these is in the code and the build is green on it. None has a run behind
 - A finished queue row saying "Saved to <destination>" and then sliding out over its own width.
 - The panel's video and audio groups opening and closing by moving their height.
 - The notification's ring closing at 100: the arc full and the check drawn on it, which is also what
-  the finished card shows.
+  the finished card shows. The first attempt to photograph it took sixteen frames of the quick
+  settings tiles instead of the card; the case now checks that the card is on screen before shooting.
 - The cut sheet waiting for the link's length, filling its times when the player knows it, and saying
   so in one line when the length cannot be read.
 
 ## Open, with the evidence that opened it
 
-- **The queue may wedge.** Run 52722414487 shows one item Active from 10:06:42 to at least 10:15:18
-  while two later items queued behind it and the scheduler answered "start refused running=true
-  stopped=false" twice. The scheduler's refusal is its own guard working. Whether that item was moving
-  is unknown: the worker logged no progress between start and finish, so the artifacts cannot tell a
-  slow download from a stuck one. The worker now logs a heartbeat every ten seconds with the engine's
-  own last line, and the next run decides it. Until then this is a suspected defect, not a confirmed
-  one, and it is the same shape as the speed and retry failures that have never been proven.
+- **The queue may wedge: suspected, not reproduced.** Run 52722414487 shows one item Active from
+  10:06:42 to at least 10:15:18 while two later items queued behind it and the scheduler answered
+  "start refused running=true stopped=false" twice; that run had no heartbeat, so what the item was
+  doing cannot be recovered. Run 52733732030, the first with the heartbeat, shows the opposite: every
+  download that ran reported its progress moving (72% of 737.54KiB at 62.34KiB/s, twice, and a
+  deliberate 404 failing in three seconds), and nothing held the queue. A wedge would now show as one
+  progress number and one engine line repeating every ten seconds. It is the same shape as the speed
+  and retry failures, which stay unproven.
 - **Multi-link paste has never actually been tested.** The case pressed a node whose label matched
   "paste", and the first such node is the empty state's line "PASTE A LINK TO START". It now presses
   the clipboard button by its id. First real result pending.
