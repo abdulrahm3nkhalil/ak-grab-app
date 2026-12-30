@@ -1267,8 +1267,12 @@ if open_panel_for "$QUEUE_URL" "big_buck_bunny" "filename"; then
     echo "== More options: Cut and crop"
     adb logcat -c >/dev/null 2>&1 || true
     if tap_text "Cut and crop"; then
+      # the sheet slides up, so the shot is taken after it settles or it catches the footer over the
+      # list; the second frame is the one that shows the whole cut screen
       sleep 4
       shot 19b-cut-and-crop
+      sleep 4
+      shot 19c-cut-and-crop-settled
       dump ui-cut-and-crop
       adb shell pidof "$PKG" > "$OUT/cut-pid.txt" 2>/dev/null || true
       adb logcat -d > "$OUT/cut-logcat.txt" 2>/dev/null || true
