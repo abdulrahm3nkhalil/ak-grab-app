@@ -1303,12 +1303,53 @@ if open_panel_for "$QUEUE_URL" "big_buck_bunny" "filename"; then
     else
       note "could not tap the File name row, so 14-file-name is not a picture of that screen"
     fi
+    # Every remaining row, one at a time, each with the same alive-check Cut and crop gets. Folder
+    # goes last because it may hand the screen to the system picker.
+    for row in "Subtitles:subtitles" "SponsorBlock:sponsorblock" "Tags:tags" \
+               "Extra commands:extra-commands" "Folder:folder"; do
+      more_options_row "${row%%:*}" "${row##*:}" || break
+    done
   else
     note "could not open More options, so the file name screen was not reached"
   fi
 fi
 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
 sleep 1
+
+# One row of the More options sheet: tap it, photograph what it opens, and check the process is still
+# there afterwards. Cut and crop killed the app on his phone, so every row is walked the same way
+# rather than trusting that the one row he happened to tap is the only broken one.
+more_options_row() {
+  local label="$1" tag="$2"
+  echo "== More options: $label"
+  adb logcat -c >/dev/null 2>&1 || true
+  if ! tap_text "$label"; then
+    note "the More options sheet did not offer $label this run"
+    return 1
+  fi
+  sleep 5
+  shot "19-$tag"
+  dump "ui-$tag"
+  adb shell pidof "$PKG" > "$OUT/$tag-pid.txt" 2>/dev/null || true
+  adb logcat -d > "$OUT/$tag-logcat.txt" 2>/dev/null || true
+  if [ -s "$OUT/$tag-pid.txt" ]; then
+    note "$label opened and the app is still running (19-$tag.png)"
+  else
+    grep -E "FATAL EXCEPTION|AndroidRuntime" "$OUT/$tag-logcat.txt" | tail -40 > "$OUT/$tag-crash.txt" 2>/dev/null || true
+    fail "the app died on More options > $label; the exception is in emulator-out/$tag-crash.txt"
+    return 1
+  fi
+  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+  sleep 2
+  # whatever opened has to be closed again before the next row can be tapped: a full screen comes
+  # back to the sheet, a dialog may not, so the sheet is reopened when its title is not in the dump
+  dump "ui-after-$tag"
+  if ! grep -qi "MORE OPTIONS" "$OUT/ui-after-$tag.xml" 2>/dev/null; then
+    tap_text "More options" >/dev/null 2>&1 || true
+    sleep 4
+  fi
+  return 0
+}
 
 # Wait until the sheet has stopped moving: the same dump twice in a row, with the DOWNLOAD button at
 # its full height. A frame taken before that catches a sheet on its way up and measures a button
