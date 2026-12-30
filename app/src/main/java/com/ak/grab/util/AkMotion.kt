@@ -110,5 +110,25 @@ object AkMotion {
         }
     }
 
+    /**
+     * A row that failed says so once, in the accent, and then stays still: the card's stroke goes to
+     * [accent] and back to [resting] over [SHAKE]. Nothing moves - a row that jumps in a list somebody
+     * is reading is noise - because the colour is the part that carries the news.
+     */
+    fun blinkStrokeOnce(card: com.google.android.material.card.MaterialCardView, accent: Int, resting: Int) {
+        val evaluator = android.animation.ArgbEvaluator()
+        android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = SHAKE
+            interpolator = STEP
+            addUpdateListener { animator ->
+                val t = animator.animatedFraction
+                // out to the accent by the middle of the blink, back to the resting colour by the end
+                val strength = if (t < 0.5f) t * 2f else (1f - t) * 2f
+                card.strokeColor = evaluator.evaluate(strength, resting, accent) as Int
+            }
+            start()
+        }
+    }
+
     const val NUDGE_DP = 2f
 }

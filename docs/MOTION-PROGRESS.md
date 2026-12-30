@@ -13,7 +13,7 @@ built" lines below were established: a search of `app/src/main` for each token, 
 | 1 | The ring settles on completion | `STAMP` | The finished-row stamp exists (`HomeFragment.kt:236-245`, `STAMP` with `HARD`). The ring's own settle is not built: nothing in `AkSpinRing` or the card reacts to completion | the settle itself, then a clip |
 | 2 | The storage row collapses on delete | `ROW_OUT` | not built - `ROW_OUT` is referenced nowhere | the collapse and a clip |
 | 3 | The tab icon flips like a pixel block | `TAB` | built (`MainActivity.kt:683-685`, `TAB_STEPS` with `TAB_STEP_MS`) | a clip |
-| 4 | A failure blinks once in yellow | `SHAKE` | not built - `SHAKE` is referenced nowhere | the blink and a clip |
+| 4 | A failure blinks once in yellow | `SHAKE` | built today (`AkMotion.blinkStrokeOnce`, called from `GenericDownloadAdapter` the first time a failed row is drawn; the ids that have already blinked are kept, so scrolling past a failure does not make it flash again) | a clip of a failed row arriving |
 | 5 | The ring's spin stops as the first format row lands | - | built (`DownloadBottomSheetDialog.kt:1000-1010`; `AkSpinRing.setSpinning`) | a clip |
 | 6 | The notification percentage ticks in whole steps | `PROGRESS_STEPS` | built (`WorkerEventBus.kt:18`, `AkMotion.steppedProgress`, and the three bars that draw progress) | a clip |
 | 7 | The storage total counts up in 180ms | `SCREEN` | built today (`StorageFragment.countTotalTo`, a `ValueAnimator` over `SCREEN` with `STEP`, from the number on screen to the new one; the first value is written without motion) | a clip of a delete making the total move |
