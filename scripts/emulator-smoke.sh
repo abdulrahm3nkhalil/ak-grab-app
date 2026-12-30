@@ -835,12 +835,17 @@ elif grep -qE "formats arrived: [1-9]" "$OUT/ring-formats-log.txt" 2>/dev/null; 
 fi
 if [ -n "$ENGINE_EVIDENCE" ]; then
   note "$ENGINE_EVIDENCE"
+elif grep -q "libpython" "$OUT/logcat-download.txt" 2>/dev/null; then
+  # The interpreter is on the device and ran: those audit lines are the kernel granting execute on
+  # libpython3.14.so out of the app's own unpacked directory. So the engine is present and the run's
+  # failures belong to the app, not to a missing binary - which is the opposite of what the file
+  # search in engine.txt suggested on run 52722414487, where it printed "python binary path: <none>"
+  # while that same log showed the interpreter executing.
+  fail "the engine is on the device and ran, but it returned nothing this run: no version line and no formats (emulator-out/ring-formats-log.txt)"
 else
-  # Without the engine every case behind this one fails for the same reason - no formats, no
-  # download, no length, no speed line - and the run reads as five app defects when it is one
-  # missing binary. The engine's own verdict said "python binary path: <none>" on run 52722414487,
-  # and that run reported five failures that were all the same thing.
-  harness_fail "the engine never answered on this device (emulator-out/engine.txt, engine-version.txt, ring-formats-log.txt), so no case behind this point can be judged"
+  # No interpreter anywhere: nothing behind this point can be judged, and five app-looking failures
+  # would all be one missing binary.
+  harness_fail "the engine is not on this device at all: no version line, no formats, and no libpython in the log (emulator-out/engine.txt, engine-version.txt, ring-formats-log.txt)"
 fi
 
 if grep -qE "FATAL EXCEPTION" "$OUT/logcat.txt" 2>/dev/null; then
