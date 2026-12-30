@@ -99,6 +99,12 @@ echo "== install"
 adb uninstall "$PKG" >/dev/null 2>&1 || true
 adb install -r "$APK" 2>&1 | tail -2 | tee "$OUT/install.txt"
 adb shell dumpsys package "$PKG" | grep -m1 versionName | tr -d '\r' | tee "$OUT/version.txt"
+# The emulator this job boots is 320x640, which is not a phone anyone owns and leaves the panel with no
+# room: on that screen the DOWNLOAD button sat off the bottom in a 320x640 dump and could not be found
+# at all. The pictures are taken at a real phone's size instead - 1080x1920 at 420dpi.
+adb shell wm size 1080x1920 >/dev/null 2>&1 || true
+adb shell wm density 420 >/dev/null 2>&1 || true
+sleep 3
 adb shell wm size | tr -d '\r' | tee "$OUT/size.txt"
 
 echo "== launch and get past the first-run screens"
