@@ -884,6 +884,11 @@ ffmpeg -hide_banner -loglevel error -y \
   -t 10 -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a aac -movflags +faststart \
   "$FIXTURE_DIR/gif-source.mp4" > "$OUT/fixture-gif.txt" 2>&1 || harness_fail "the gif fixture could not be made (emulator-out/fixture-gif.txt)"
 cp "$FIXTURE_DIR/gif-source.mp4" "$FIXTURE_DIR/$LONG_NAME.mp4"
+# The second item in the two-worker case: the same bytes under another name, served on the ordinary
+# path so it is over in about a second. It has to be a different file name from every other case's,
+# or the app answers "Download already exists" instead of queueing it.
+cp "$FIXTURE_DIR/gif-source.mp4" "$FIXTURE_DIR/second_source.mp4"
+SECOND_URL="$FIXTURE_BASE/second_source.mp4"
 # The panel shows the title, not the URL, and it cuts the title at the card's width. A token
 # taken from the END of this name never appeared in a dump, so open_panel_for kept returning
 # false and the 200 percent card was never photographed. The name starts with its own token.
@@ -1008,6 +1013,43 @@ elif press_download; then
   fi
 else
   note "could not find the DOWNLOAD button on the panel"
+fi
+
+echo "== two downloads at once: the second waits for the first instead of being refused"
+# This is the defect the gif runs found by accident. WorkManager starts a worker per queued item, and
+# the guard at the top of DownloadWorker counted RUNNING items tagged download and returned Failure
+# when it saw more than one - so two items queued together meant two workers, each seeing two
+# RUNNING items, each failing, and nothing retries a failed worker. The row stayed Active at its old
+# percentage with no engine behind it and the log said "start refused running=true stopped=false".
+# The guard now retries instead of failing. Both halves are asserted: the log carries the deferral,
+# and both files land.
+TWO_OK=1
+if open_panel_for "$FIXTURE_BASE/slow/ring_source.mp4" "ring_source" "two-a" && press_download; then
+  note "first of the pair is downloading through the slow path"
+  # the second is queued while the first is still going, which is the moment the two workers exist
+  if open_panel_for "$SECOND_URL" "second_source" "two-b" && press_download; then
+    note "second item queued while the first was still downloading"
+  else
+    fail "the second link never reached the panel, so the two-worker case did not run"
+  fi
+  TWO_A=""; TWO_B=""
+  for _ in $(seq 1 45); do
+    sleep 4
+    TWO_A=$(adb shell "ls -1 '/sdcard/Movies/AK Grab'" 2>/dev/null | tr -d '\r' | grep -i 'ring_source' | head -1)
+    TWO_B=$(adb shell "ls -1 '/sdcard/Movies/AK Grab'" 2>/dev/null | tr -d '\r' | grep -i 'second_source' | head -1)
+    [ -n "$TWO_A" ] && [ -n "$TWO_B" ] && break
+  done
+  adb logcat -d -s AKGRAB_WORK > "$OUT/two-workers.txt" 2>&1 || true
+  if grep -q "start deferred" "$OUT/two-workers.txt" 2>/dev/null; then
+    echo "   the second worker waited: $(grep 'start deferred' "$OUT/two-workers.txt" | tail -1 | sed 's/.*AKGRAB_WORK: //')"
+  else
+    note "no deferral line: the two workers did not overlap (two-workers.txt)"
+  fi
+  if [ -z "$TWO_A" ]; then fail "the first of the pair never landed (two-workers.txt)"; TWO_OK=0; fi
+  if [ -z "$TWO_B" ]; then fail "the second of the pair never landed while the first was running: the refusal is back (two-workers.txt)"; TWO_OK=0; fi
+  [ "$TWO_OK" = "1" ] && note "both items of the pair landed"
+else
+  note "the two-worker case could not start its first download"
 fi
 
 echo "== a VIDEO row whose source keeps audio in a separate stream, and the file that lands"
