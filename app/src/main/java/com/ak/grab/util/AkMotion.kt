@@ -1,5 +1,7 @@
 package com.ak.grab.util
 
+import android.view.MotionEvent
+import android.view.View
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.Interpolator
 import android.view.animation.LinearInterpolator
@@ -86,4 +88,27 @@ object AkMotion {
 
     /** A shake: one pass out and back, then still. */
     val SHAKE_CURVE: Interpolator = DecelerateInterpolator(1.2f)
+
+    /**
+     * The chevron of a row that opens something else: it moves [NUDGE_DP] to the right while the row
+     * is held and comes back when it is let go. The row itself does not move, and nothing is drawn
+     * behind it - the movement says "this goes somewhere", which is what the tap is about to do.
+     *
+     * Returning false leaves the click to the row's own listener, so this can sit on a view that
+     * already has a click without taking it away.
+     */
+    fun nudgeOnPress(row: View, chevron: View): View.OnTouchListener {
+        val distance = NUDGE_DP * row.resources.displayMetrics.density
+        return View.OnTouchListener { _, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> chevron.animate().translationX(distance)
+                    .setDuration(PRESS).setInterpolator(STEP).start()
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> chevron.animate().translationX(0f)
+                    .setDuration(PRESS).setInterpolator(STEP).start()
+            }
+            false
+        }
+    }
+
+    const val NUDGE_DP = 2f
 }

@@ -11,6 +11,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.ak.grab.R
+import com.ak.grab.util.AkMotion
 import com.ak.grab.util.AkStorage
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers
@@ -29,6 +30,10 @@ class StorageFragment : Fragment() {
     private lateinit var summary: TextView
     private lateinit var empty: TextView
     private lateinit var list: RecyclerView
+
+    /** The total as it is drawn right now, and the count that is moving it there. */
+    private var shownMine = -1L
+    private var counting: android.animation.ValueAnimator? = null
     private val adapter = StorageAdapter { entry -> showDetails(entry) }
 
     override fun onCreateView(
@@ -54,14 +59,43 @@ class StorageFragment : Fragment() {
             val free = withContext(Dispatchers.IO) { AkStorage.freeBytes() }
             val mine = entries.sumOf { it.size } + privateBytes
             adapter.submit(entries)
+            countTotalTo(mine, free)
+            empty.isVisible = entries.isEmpty()
+            list.isVisible = entries.isNotEmpty()
+        }
+    }
+
+    /**
+     * The total is a number that changed, so it moves: from what was on screen to what is there now,
+     * in one [AkMotion.SCREEN], in steps rather than a glide. The first value is written without
+     * motion - nothing changed, so nothing should move.
+     */
+    private fun countTotalTo(mine: Long, free: Long) {
+        val from = shownMine
+        if (from < 0 || from == mine) {
+            shownMine = mine
             summary.text = getString(
                 R.string.ak_storage_summary,
                 AkStorage.format(mine),
                 AkStorage.format(free)
             )
-            empty.isVisible = entries.isEmpty()
-            list.isVisible = entries.isNotEmpty()
+            return
         }
+        counting?.cancel()
+        counting = android.animation.ValueAnimator.ofFloat(from.toFloat(), mine.toFloat()).apply {
+            duration = AkMotion.SCREEN
+            interpolator = AkMotion.STEP
+            addUpdateListener { animator ->
+                val at = (animator.animatedValue as Float).toLong()
+                summary.text = getString(
+                    R.string.ak_storage_summary,
+                    AkStorage.format(at),
+                    AkStorage.format(free)
+                )
+            }
+            start()
+        }
+        shownMine = mine
     }
 
     private fun showDetails(entry: AkStorage.Entry) {

@@ -16,10 +16,10 @@ built" lines below were established: a search of `app/src/main` for each token, 
 | 4 | A failure blinks once in yellow | `SHAKE` | not built - `SHAKE` is referenced nowhere | the blink and a clip |
 | 5 | The ring's spin stops as the first format row lands | - | built (`DownloadBottomSheetDialog.kt:1000-1010`; `AkSpinRing.setSpinning`) | a clip |
 | 6 | The notification percentage ticks in whole steps | `PROGRESS_STEPS` | built (`WorkerEventBus.kt:18`, `AkMotion.steppedProgress`, and the three bars that draw progress) | a clip |
-| 7 | The storage total counts up in 180ms | `SCREEN` | not built | the count and a clip |
+| 7 | The storage total counts up in 180ms | `SCREEN` | built today (`StorageFragment.countTotalTo`, a `ValueAnimator` over `SCREEN` with `STEP`, from the number on screen to the new one; the first value is written without motion) | a clip of a delete making the total move |
 | 8 | A pressed queue row lifts 1dp and settles | `PRESS` | the drag state animates (`QueuedDownloadsFragment.kt:355-400`) but that is drag, not press; the 1dp press lift is not built | the lift and a clip |
 | 9 | Library thumbnails fade in as they arrive | `SCREEN` | not built - the only `animate().alpha` calls are the lyrics sheet and the queued sheet | the fade and a clip |
-| 10 | The More list row's arrow nudges 2dp on press | `PRESS` | not built | the nudge and a clip |
+| 10 | The More list row's arrow nudges 2dp on press | `PRESS` | built today (`AkMotion.nudgeOnPress`, wired into both sheets that draw that row - More options and File name; the row itself does not move and the click still belongs to the row) | a clip of a held row |
 | 11 | The onboarding dots travel between pages | `TAB` | built (`ui/welcome/AkDots.kt:60-61`, pill centre interpolated over `TAB` with `HARD`) | a clip |
 | 12 | Settings search results stagger in | `ROW_IN` | not built - `ROW_IN` is referenced nowhere | the stagger and a clip |
 | 13 | The queue row snaps full then slides out with its "Saved to" line (at risk) | `ROW_OUT` | not built | the row's exit and a clip, and the removal path proven not to fight the worker |

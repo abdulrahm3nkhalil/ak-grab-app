@@ -12,6 +12,7 @@ import androidx.annotation.StringRes
 import com.ak.grab.R
 import com.ak.grab.database.enums.MetadataTag
 import com.ak.grab.database.models.DownloadItem
+import com.ak.grab.util.AkMotion
 import com.ak.grab.util.FileNameTemplate
 import com.ak.grab.util.FileUtil
 import com.ak.grab.util.UiUtil
@@ -210,6 +211,10 @@ class MoreOptionsBottomSheetDialog(
                 if (row.title != R.string.mo_folder) changed.add(index)
                 row.onClick()
             }
+            // the chevron moves under the finger; the row does not, so nothing under the tap shifts
+            rowView.setOnTouchListener(
+                AkMotion.nudgeOnPress(rowView, rowView.findViewById(R.id.mo_row_chevron))
+            )
             rowsContainer.addView(rowView)
             inflated += row to rowView
         }
