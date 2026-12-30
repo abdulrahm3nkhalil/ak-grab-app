@@ -1026,9 +1026,17 @@ echo "== two downloads at once: the second waits for the first instead of being 
 TWO_OK=1
 if open_panel_for "$FIXTURE_BASE/slow/ring_source.mp4" "ring_source" "two-a" && press_download; then
   note "first of the pair is downloading through the slow path"
-  # the second is queued while the first is still going, which is the moment the two workers exist
-  if open_panel_for "$SECOND_URL" "second_source" "two-b" && press_download; then
-    note "second item queued while the first was still downloading"
+  # The second share arrives with the app already running, and deliberately not through
+  # open_panel_for: that function force-stops the app first, which kills the download this case is
+  # about and leaves a RUNNING work record behind - exactly the shape that made every later worker
+  # refuse. A second link shared while the first download is going is the situation to test.
+  TWO_PID_BEFORE=$(adb shell pidof "$PKG" 2>/dev/null | tr -d '\r')
+  adb shell am start -a android.intent.action.SEND -t text/plain \
+    --es android.intent.extra.TEXT "$SECOND_URL" \
+    -n "$PKG/.receiver.ShareActivity" >/dev/null 2>&1
+  sleep 6
+  if press_download; then
+    note "second item queued while the first was still downloading (app pid $TWO_PID_BEFORE)"
   else
     fail "the second link never reached the panel, so the two-worker case did not run"
   fi
@@ -1047,7 +1055,12 @@ if open_panel_for "$FIXTURE_BASE/slow/ring_source.mp4" "ring_source" "two-a" && 
   fi
   if [ -z "$TWO_A" ]; then fail "the first of the pair never landed (two-workers.txt)"; TWO_OK=0; fi
   if [ -z "$TWO_B" ]; then fail "the second of the pair never landed while the first was running: the refusal is back (two-workers.txt)"; TWO_OK=0; fi
-  [ "$TWO_OK" = "1" ] && note "both items of the pair landed"
+  TWO_PID_AFTER=$(adb shell pidof "$PKG" 2>/dev/null | tr -d '\r')
+  if [ "$TWO_PID_AFTER" = "$TWO_PID_BEFORE" ] && [ -n "$TWO_PID_AFTER" ]; then
+    note "both items of the pair landed in the same process (pid $TWO_PID_AFTER)"
+  else
+    note "both items of the pair landed but the app process changed ($TWO_PID_BEFORE to $TWO_PID_AFTER), so this run does not prove they shared one worker slot"
+  fi
 else
   note "the two-worker case could not start its first download"
 fi
