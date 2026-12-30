@@ -514,7 +514,11 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             // formats appearing or vanishing under the finger, so a link with many formats does not
             // jump the sheet to a new length in one frame.
             groupHeaders[group]?.setOnClickListener {
-                if (group == activeGroup && groupContainers[group]?.visibility == View.VISIBLE) {
+                // the field, not the local int array of container ids that shadows it in this
+                // function: this@ qualifies it, and without the qualification the compiler is right
+                // to say an Int has no visibility
+                val container = this@DownloadBottomSheetDialog.groupContainers[group]
+                if (group == activeGroup && container?.visibility == View.VISIBLE) {
                     collapseGroup(group)
                 } else {
                     expandGroup(group)
