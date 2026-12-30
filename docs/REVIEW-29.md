@@ -1,0 +1,39 @@
+# The 29-finding review, recovered
+
+The Dec 26 2026 code review wrote 29 findings in five groups. This file recovers their titles from
+the review's own transcript so they stop living only in a chat log. The status column is filled in
+only where today's work proved something; everything else says what it is, not what I hope it is.
+
+| id | finding | status |
+| --- | --- | --- |
+| A1 | A publish that writes nothing still deletes the download | to verify |
+| A2 | On Android 7 to 9 a download never leaves the app's private folder | to verify |
+| A3 | A download he never asked for starts by itself at launch | to verify |
+| A4 | A paused queue resumes itself at launch | to verify |
+| A5 | The two new guards refuse in silence | to verify |
+| A6 | Two sounds for every finished download | fixed: the finished channel's own sound is null, the app plays its stamp |
+| B1 | Release builds are signed with the public debug key | open: CI only debug-signs; the release key is his to set |
+| B2 | The keystore the workflow writes is not gitignored | to verify |
+| B3 | Test hooks are live in release builds on exported components | fixed: the hooks live in app/src/debug only |
+| B4 | The engine and its Python/ffmpeg come from upstream with no integrity check | to verify |
+| C1 | The engine rollback can never fire, twice over | to verify |
+| C2 | The info-json guard was added to the fetch path but not the download path | to verify |
+| C3 | Resume runs in the activity's lifecycleScope | to verify |
+| C4 | Two definitions of "a download is running" | to verify |
+| C5 | The sweep and the resume disagree about part files | to verify |
+| C6 | An ongoing notification survives a kill | to verify |
+| C7 | A folder picked with the system picker is silently replaced | to verify |
+| C8 | SponsorBlock is off for items created outside two code paths | to verify |
+| D1 | FolderSettingsModule.changePath and the four *_PATH_CODE constants are unreachable | to verify |
+| D2 | WelcomeActivity.setNextEnabled is empty, and callers still call it | to verify |
+| D3 | DownloadCardViewModel is a 44-line stub with about twenty unused imports | to verify |
+| D4 | (title not recovered yet) | to recover |
+| D5 | (title not recovered yet) | to recover |
+| D6 | (title not recovered yet) | to recover |
+| D7 | The manifest asks for android.permission.ACTION_OPEN_DOCUMENT, which is an action | to verify |
+| E1 | NOTICE's measured change set does not match the tree | to verify |
+| E2 | NOTICE points at app/schemas/com.ak.grab.database but version 30 has no 30.json | to verify |
+| E3 | fastlane full_description.txt still opens with "YTDLnis lets you download..." | to verify |
+| E4 | The eleven translated READMEs are upstream's, still titled YTDLnis | fixed in 6ff69a6f (documents that still called this YTDLnis) |
+
+Source: chat agent-01MAS77B019X72ATT6MH6D6GX3, "AK Grab 4.0 code review", 26 Dec 2026.
