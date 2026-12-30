@@ -1292,13 +1292,13 @@ more_options_row() {
   # the row. Whatever is open is closed first, and the sheet is reopened if that closed it too.
   dump "ui-before-$tag"
   local tries=0
-  while [ "$tries" -lt 3 ] && ! grep -qi "MORE OPTIONS" "$OUT/ui-before-$tag.xml" 2>/dev/null; do
+  while [ "$tries" -lt 3 ] && ! grep -q 'text="MORE OPTIONS"' "$OUT/ui-before-$tag.xml" 2>/dev/null; do
     adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
     sleep 2
     dump "ui-before-$tag"
     tries=$((tries + 1))
   done
-  if ! grep -qi "MORE OPTIONS" "$OUT/ui-before-$tag.xml" 2>/dev/null; then
+  if ! grep -q 'text="MORE OPTIONS"' "$OUT/ui-before-$tag.xml" 2>/dev/null; then
     # the back presses took the panel with them, so the walk reopens the panel and steps back in
     if open_panel_for "$QUEUE_URL" "big_buck_bunny" "$tag-reopen"; then
       tap_text "More options" >/dev/null 2>&1 || true
@@ -1326,7 +1326,7 @@ more_options_row() {
   # whatever opened has to be closed again before the next row can be tapped: a full screen comes
   # back to the sheet, a dialog may not, so the sheet is reopened when its title is not in the dump
   dump "ui-after-$tag"
-  if ! grep -qi "MORE OPTIONS" "$OUT/ui-after-$tag.xml" 2>/dev/null; then
+  if ! grep -q 'text="MORE OPTIONS"' "$OUT/ui-after-$tag.xml" 2>/dev/null; then
     tap_text "More options" >/dev/null 2>&1 || true
     sleep 4
   fi
@@ -1714,7 +1714,7 @@ if open_panel_for "$RING_URL" "ring_source" "ring" && press_download; then
     local tries=0
     while [ "$tries" -lt 3 ]; do
       dump "ui-ring-check"
-      if grep -qi "AK GRAB\|AK Grab" "$OUT/ui-ring-check.xml" 2>/dev/null; then return 0; fi
+      if grep -q 'text="AK GRAB"' "$OUT/ui-ring-check.xml" 2>/dev/null; then return 0; fi
       adb shell cmd statusbar collapse >/dev/null 2>&1 || true
       sleep 1
       adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
