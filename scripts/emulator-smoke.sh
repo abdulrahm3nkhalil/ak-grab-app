@@ -836,7 +836,11 @@ fi
 if [ -n "$ENGINE_EVIDENCE" ]; then
   note "$ENGINE_EVIDENCE"
 else
-  fail "nothing shows the engine answered: no --version from the device, no AKGRAB_ENGINE_VERSION line, and no formats arrived from the ring's fetch (emulator-out/engine.txt, engine-version.txt, ring-formats-log.txt)"
+  # Without the engine every case behind this one fails for the same reason - no formats, no
+  # download, no length, no speed line - and the run reads as five app defects when it is one
+  # missing binary. The engine's own verdict said "python binary path: <none>" on run 52722414487,
+  # and that run reported five failures that were all the same thing.
+  harness_fail "the engine never answered on this device (emulator-out/engine.txt, engine-version.txt, ring-formats-log.txt), so no case behind this point can be judged"
 fi
 
 if grep -qE "FATAL EXCEPTION" "$OUT/logcat.txt" 2>/dev/null; then
@@ -1278,6 +1282,19 @@ more_options_row() {
   local label="$1" tag="$2"
   echo "== More options: $label"
   adb logcat -c >/dev/null 2>&1 || true
+  # The row before this one opened its own screen and that screen is still up: the File name sheet
+  # covered the list, so the next tap had nothing to hit and the run said the sheet "did not offer"
+  # the row. Whatever is open is closed first, and the sheet is reopened if that closed it too.
+  dump "ui-before-$tag"
+  if ! grep -qi "MORE OPTIONS" "$OUT/ui-before-$tag.xml" 2>/dev/null; then
+    adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+    sleep 2
+    dump "ui-before2-$tag"
+    if ! grep -qi "MORE OPTIONS" "$OUT/ui-before2-$tag.xml" 2>/dev/null; then
+      tap_text "More options" >/dev/null 2>&1 || true
+      sleep 4
+    fi
+  fi
   if ! tap_text "$label"; then
     note "the More options sheet did not offer $label this run"
     return 1
