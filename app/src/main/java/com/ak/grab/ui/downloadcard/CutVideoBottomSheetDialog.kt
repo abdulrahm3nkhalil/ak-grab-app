@@ -235,6 +235,11 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
                 progress.visibility = View.GONE
                 frame.visibility = View.GONE
                 videoView.visibility = View.GONE
+                // the wait has to end in one of two honest states, never in a hang: the length could
+                // not be read, so the sheet says that, and Cancel is still there to get out
+                if (itemDurationTimestamp <= 0L) {
+                    durationText.text = getString(R.string.ak_cut_no_length)
+                }
                 e.printStackTrace()
             }
         }
@@ -242,7 +247,9 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
         val pollProgressInterval = 200L
         lifecycleScope.launch {
             videoProgress(player, pollProgressInterval).collect { currentTime ->
-                durationText.text = "${currentTime.toStringTimeStamp()} / ${item.duration}"
+                if (itemDurationTimestamp > 0L) {
+                    durationText.text = "${currentTime.toStringTimeStamp()} / ${item.duration}"
+                }
                 if (endTextInput.text.isNotBlank()) {
                     if (currentTime >= endTimestamp || (!player.isPlaying && currentTime >= endTimestamp - pollProgressInterval)) {
                         player.prepare()
@@ -254,6 +261,15 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
         }
 
         player.addListener(object : Player.Listener {
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                // the player is the one that ends up knowing how long the media is, whatever the
+                // item carried: when it says ready and the range is still unknown, the range fills
+                if (playbackState == Player.STATE_READY && itemDurationTimestamp <= 0L) {
+                    val length = player.duration
+                    if (length > 0L) applyKnownDuration(length)
+                }
+            }
+
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 if (isPlaying){
                     pauseBtn.visibility = View.GONE
@@ -320,6 +336,12 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
         rangeSlider.valueFrom = 0F
         rangeSlider.valueTo = itemDurationTimestamp.coerceAtLeast(MIN_SLIDER_SPAN_MS).toFloat()
         resetCutTimestamps()
+        // No length yet is a state with something to say, not a screen of zeros: the sheet says it is
+        // getting the length, and the moment the player knows it the times fill in and Cut becomes
+        // usable. A link whose length is already known never shows the line at all.
+        if (itemDurationTimestamp <= 0L) {
+            durationText.text = getString(R.string.ak_cut_waiting)
+        }
         rangeSlider.setOnTouchListener { _, event -> // Handle touch events here
             when (event.action) {
                 MotionEvent.ACTION_MOVE -> {
@@ -441,6 +463,18 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
         }
 
         populateSuggestedChapters()
+    }
+
+    /**
+     * The length arrived: the slider spans it, the times start at the whole file, and Cut becomes
+     * usable by the same rule the rest of the sheet uses. Called once, from the player, only when the
+     * sheet opened without a length.
+     */
+    private fun applyKnownDuration(millis: Long) {
+        itemDurationTimestamp = millis
+        durationText.text = "0:00.000 / ${millis.toStringTimeStamp()}"
+        rangeSlider.valueTo = millis.toFloat().coerceAtLeast(MIN_SLIDER_SPAN_MS.toFloat())
+        resetCutTimestamps()
     }
 
     private fun setStartTimestamp(

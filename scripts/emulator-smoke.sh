@@ -39,6 +39,22 @@ harness_fail() {
   exit 3
 }
 
+# A step that fails unguarded is a failure with its line named, not something the run walks past. A
+# function called before it is defined used to be swallowed by a "|| break", and the run reported as
+# if it had walked every row of the More options sheet when it had walked none.
+trap 'rc=$?; echo "SMOKE HARNESS: line $LINENO failed: $BASH_COMMAND (exit $rc)"; FAILURES=$((FAILURES + 1))' ERR
+
+# A function that does not exist yet is a harness bug, and the run says so in its own word instead of
+# counting the missing coverage as a pass.
+require_fn() {
+  local fn
+  for fn in "$@"; do
+    if ! declare -F "$fn" >/dev/null 2>&1; then
+      harness_fail "the harness calls $fn before it is defined, so that section could not run"
+    fi
+  done
+}
+
 # A note is a fact worth keeping in the artifact, not a failure: what the run saw, in words.
 note() {
   echo "NOTE: $*"
@@ -1320,6 +1336,20 @@ if open_panel_for "$QUEUE_URL" "big_buck_bunny" "filename"; then
       sleep 4
       shot 19c-cut-and-crop-settled
       dump ui-cut-and-crop
+      # A link shared into the app has no length until its media is read, so the sheet opens saying it
+      # is getting the length and fills itself in when the player knows it. Both states are kept: the
+      # waiting one from 19b/19c, the filled one from 19d.
+      sleep 6
+      shot 19d-cut-filled
+      dump ui-cut-filled
+      if grep -q "Getting the length" "$OUT/ui-cut-and-crop.xml" 2>/dev/null \
+        && ! grep -q "Getting the length" "$OUT/ui-cut-filled.xml" 2>/dev/null; then
+        note "the cut sheet said it was getting the length, then filled its times in (19b, 19d-cut-filled)"
+      elif grep -q "Getting the length" "$OUT/ui-cut-filled.xml" 2>/dev/null; then
+        note "the cut sheet was still waiting for the length ten seconds in (19d-cut-filled)"
+      else
+        note "the cut sheet had its length already, so 19d-cut-filled is the filled state and no waiting frame exists"
+      fi
       adb shell pidof "$PKG" > "$OUT/cut-pid.txt" 2>/dev/null || true
       adb logcat -d > "$OUT/cut-logcat.txt" 2>/dev/null || true
       grep -E "FATAL EXCEPTION|AndroidRuntime|ak\\.grab" "$OUT/cut-logcat.txt" | tail -60 > "$OUT/cut-crash.txt" 2>/dev/null || true
@@ -1351,9 +1381,13 @@ if open_panel_for "$QUEUE_URL" "big_buck_bunny" "filename"; then
     fi
     # Every remaining row, one at a time, each with the same alive-check Cut and crop gets. Folder
     # goes last because it may hand the screen to the system picker.
+    require_fn more_options_row
     for row in "Subtitles:subtitles" "SponsorBlock:sponsorblock" "Tags:tags" \
                "Extra commands:extra-commands" "Folder:folder"; do
-      more_options_row "${row%%:*}" "${row##*:}" || break
+      if ! more_options_row "${row%%:*}" "${row##*:}"; then
+        fail "the ${row%%:*} row of More options did not run, so this run cannot claim it"
+        break
+      fi
     done
   else
     note "could not open More options, so the file name screen was not reached"

@@ -813,6 +813,10 @@
     <string name="ak_speed_eta">%1$s &#183; %2$s left</string>
     <string name="ak_no_link">No link on the clipboard</string>
     <string name="ak_storage">Storage</string>
+    <!-- The cut sheet on a link whose length has not arrived yet: it says it is getting it, and if
+         the length can never be read it says that instead of leaving two zeros on screen. -->
+    <string name="ak_cut_waiting">Getting the length of this link&#8230;</string>
+    <string name="ak_cut_no_length">The length of this link could not be read, so there is nothing to cut yet. Go back and download it, then cut it from the queue.</string>
     <string name="ak_storage_summary">%1$s used by AK Grab &#183; %2$s free on this phone</string>
     <string name="ak_storage_empty">Nothing here yet. Files you download show up in this list.</string>
     <string name="ak_storage_details">%1$s in %2$s</string>
