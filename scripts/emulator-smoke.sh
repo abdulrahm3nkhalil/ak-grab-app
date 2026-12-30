@@ -2531,6 +2531,77 @@ else
   fail "the More screen did not offer a Storage row, so the storage screen was never opened"
 fi
 
+# ---- the DOWNLOAD button at the worst case a person can meet -----------------------------------
+# He reopened this once: on a link with many formats the DOWNLOAD button is cut off. Passing on the
+# default profile proves nothing, because the people who hit it are the ones on a small screen or at
+# large text. So the button's own bounds are read out of the dump and compared with the screen, on a
+# multi-format link, with the smallest screen this emulator can be set to and at 200 percent text.
+echo "== the panel's DOWNLOAD button, on a small screen and at 200 percent"
+panel_button_bounds() {
+  python3 - "$1" <<'ZQ5'
+import re, sys
+try:
+    data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(1)
+for m in re.finditer(r'<node[^>]*>', data):
+    tag = m.group(0)
+    if 'text="DOWNLOAD"' not in tag:
+        continue
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+    if b:
+        print(*map(int, b.groups()))
+        sys.exit(0)
+sys.exit(1)
+ZQ5
+}
+check_button_on_screen() {
+  local tag="$1"
+  local screen w h
+  screen=$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | tail -1)
+  w=${screen%x*}; h=${screen#*x}
+  local bounds
+  bounds=$(panel_button_bounds "$OUT/ui-button-$tag.xml" 2>/dev/null || true)
+  if [ -z "$bounds" ]; then
+    fail "no DOWNLOAD button in the panel at $tag on a ${w}x${h} screen (emulator-out/ui-button-$tag.xml, 38-button-$tag.png)"
+    return
+  fi
+  set -- $bounds
+  local bottom=$4
+  if [ "$bottom" -gt "$h" ]; then
+    fail "the DOWNLOAD button ends at $bottom on a ${w}x${h} screen at $tag, so its bottom is off the screen (38-button-$tag.png)"
+  else
+    note "the DOWNLOAD button ends at $bottom on a ${w}x${h} screen at $tag, inside the screen (38-button-$tag.png)"
+  fi
+}
+for profile in "small:720x1280:320" "bigtext:default:2.0"; do
+  name=${profile%%:*}
+  rest=${profile#*:}
+  size=${rest%%:*}
+  scale=${rest##*:}
+  if [ "$size" = "default" ]; then
+    adb shell wm size reset >/dev/null 2>&1 || true
+    adb shell wm density reset >/dev/null 2>&1 || true
+  else
+    adb shell wm size "$size" >/dev/null 2>&1 || true
+    adb shell wm density 320 >/dev/null 2>&1 || true
+  fi
+  adb shell settings put system font_scale "$scale" >/dev/null 2>&1 || true
+  sleep 3
+  if open_panel_for "$HLS_URL" "bipbop" "button-$name"; then
+    sleep 3
+    shot "38-button-$name"
+    dump "ui-button-$name"
+    check_button_on_screen "$name"
+  else
+    note "the multi-format panel did not open at $name, so the DOWNLOAD button was not measured there"
+  fi
+  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+  sleep 2
+done
+adb shell wm size reset >/dev/null 2>&1 || true
+adb shell wm density reset >/dev/null 2>&1 || true
+
 adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
 adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
 
