@@ -78,6 +78,7 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
     private lateinit var rangeSlider : RangeSlider
     private lateinit var waitRing: com.ak.grab.ui.downloadcard.AkSpinRing
     private lateinit var waitText: TextView
+    private lateinit var waitGroup: android.view.View
     private lateinit var startTextInput : EditText
     private lateinit var endTextInput : EditText
     private lateinit var cancelBtn : Button
@@ -153,6 +154,7 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
         forwardBtn = view.findViewById(R.id.forward)
         muteBtn = view.findViewById(R.id.mute)
         rangeSlider = view.findViewById(R.id.rangeSlider)
+        waitGroup = view.findViewById(R.id.cut_wait)
         waitRing = view.findViewById(R.id.cut_wait_ring)
         waitText = view.findViewById(R.id.cut_wait_text)
 
@@ -338,8 +340,7 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
      */
     private fun showCutWaiting(textRes: Int) {
         waitText.setText(textRes)
-        waitText.visibility = View.VISIBLE
-        waitRing.visibility = View.VISIBLE
+        waitGroup.visibility = View.VISIBLE
         waitRing.setSpinning(true)
         durationText.visibility = View.INVISIBLE
     }
@@ -347,8 +348,7 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
     private fun hideCutWaiting() {
         if (!this::waitRing.isInitialized) return
         waitRing.setSpinning(false)
-        waitRing.visibility = View.GONE
-        waitText.visibility = View.GONE
+        waitGroup.visibility = View.GONE
         durationText.visibility = View.VISIBLE
     }
 
