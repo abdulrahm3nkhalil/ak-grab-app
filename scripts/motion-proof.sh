@@ -177,6 +177,60 @@ for s, e in runs:
     print("   %4d..%4d  %5d ms" % (s, e, (e - s + 1) * 1000 // 30))
 ZP
 
+# The chevron nudge, recorded on its own so the clip belongs to one animation rather than to a run
+# of everything: the More options sheet is opened again, a row is held for 400ms and let go, and the
+# recording covers the press and the release. A hold at one point is a swipe from a point to itself.
+if open_panel_for "$URL" "nudge"; then
+  MO=$(python3 - "$OUT/ui-panel-nudge.xml" <<'ZP'
+import re, sys
+data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+for m in re.finditer(r'<node[^>]*>', data):
+    tag = m.group(0)
+    if 'text="More options"' in tag:
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+        if b:
+            print((int(b.group(1)) + int(b.group(3))) // 2, (int(b.group(2)) + int(b.group(4))) // 2)
+            break
+ZP
+)
+  if [ -n "$MO" ]; then
+    adb shell input tap $MO >/dev/null 2>&1
+    sleep 5
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb shell cat /sdcard/ui.xml > "$OUT/ui-more-nudge.xml" 2>/dev/null
+    ROW=$(python3 - "$OUT/ui-more-nudge.xml" <<'ZP'
+import re, sys
+data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+for m in re.finditer(r'<node[^>]*>', data):
+    tag = m.group(0)
+    if 'text="Subtitles"' in tag:
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+        if b:
+            print((int(b.group(1)) + int(b.group(3))) // 2, (int(b.group(2)) + int(b.group(4))) // 2)
+            break
+ZP
+)
+    if [ -n "$ROW" ]; then
+      adb shell screenrecord --size 1080x1920 --bit-rate 16M --time-limit 8 /sdcard/nudge.mp4 >/dev/null 2>&1 &
+      NPID=$!
+      sleep 2
+      adb shell input swipe $ROW $ROW 400 >/dev/null 2>&1 || true
+      sleep 3
+      adb shell pkill -INT screenrecord >/dev/null 2>&1 || true
+      wait $NPID 2>/dev/null || true
+      sleep 2
+      adb pull /sdcard/nudge.mp4 "$OUT/nudge.mp4" >/dev/null 2>&1 \
+        || note "could not pull the chevron recording"
+      note "the chevron nudge was recorded on the Subtitles row at $ROW (nudge.mp4)"
+      adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+    else
+      note "the More options dump had no Subtitles row, so the chevron nudge was not recorded"
+    fi
+  else
+    note "the panel dump had no More options entry, so the chevron nudge was not recorded"
+  fi
+fi
+
 echo "== motion done, output in $OUT"
 if [ "$FAILURES" -ne 0 ]; then
   echo "MOTION: $FAILURES failure(s)"
