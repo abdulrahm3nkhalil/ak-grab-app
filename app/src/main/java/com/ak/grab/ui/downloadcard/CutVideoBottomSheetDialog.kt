@@ -245,7 +245,7 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
                 // the wait has to end in one of two honest states, never in a hang: the length could
                 // not be read, so the sheet says that, and Cancel is still there to get out
                 if (itemDurationTimestamp <= 0L) {
-                    showCutWaiting(R.string.ak_cut_no_length)
+                    showCutWaiting(R.string.ak_cut_no_length, spinning = false)
                 }
                 e.printStackTrace()
             }
@@ -338,10 +338,14 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
      * shows while formats are on their way, and one quiet line under it. Nothing here can be mistaken
      * for an error - no black block, no clipped sentence in the corner of the frame.
      */
-    private fun showCutWaiting(textRes: Int) {
+    private fun showCutWaiting(textRes: Int, spinning: Boolean = true) {
         waitText.setText(textRes)
         waitGroup.visibility = View.VISIBLE
-        waitRing.setSpinning(true)
+        // a ring that keeps turning next to "the length could not be read" is the screen contradicting
+        // itself: the line says the wait is over and the ring says it is not. The failure state keeps
+        // the line and drops the ring.
+        waitRing.visibility = if (spinning) View.VISIBLE else View.GONE
+        waitRing.setSpinning(spinning)
         durationText.visibility = View.INVISIBLE
         // the stock indeterminate bar is centred in the same place as the ring, and it is declared
         // after the waiting group, so leaving it visible draws two spinners on top of each other
