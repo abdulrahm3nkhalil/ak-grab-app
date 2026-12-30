@@ -1707,12 +1707,32 @@ echo "== the notification's ring closing at the end of a download"
 # replaces it, and somebody who only ever sees the last frame still reads it as done.
 if open_panel_for "$RING_URL" "ring_source" "ring" && press_download; then
   adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
+  # The shade can come up on the quick settings tiles instead of the notifications - the first pass
+  # photographed sixteen frames of Internet and Bluetooth and not one of the card. A frame is only
+  # taken once a dump has the app's own row in it.
+  ensure_card_visible() {
+    local tries=0
+    while [ "$tries" -lt 3 ]; do
+      dump "ui-ring-check"
+      if grep -qi "AK GRAB\|AK Grab" "$OUT/ui-ring-check.xml" 2>/dev/null; then return 0; fi
+      adb shell cmd statusbar collapse >/dev/null 2>&1 || true
+      sleep 1
+      adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
+      sleep 2
+      tries=$((tries + 1))
+    done
+    return 1
+  }
   RING_SHOTS=0
-  for i in $(seq 1 16); do
-    sleep 1
-    shot "16-ring-$(printf %02d "$i")"
-    RING_SHOTS=$i
-  done
+  if ensure_card_visible; then
+    for i in $(seq 1 16); do
+      sleep 1
+      shot "16-ring-$(printf %02d "$i")"
+      RING_SHOTS=$i
+    done
+  else
+    note "the shade never showed the app's own row, so the ring's steps were not photographed"
+  fi
   shot "16-ring-done"
   adb shell cmd statusbar collapse >/dev/null 2>&1 || true
   note "the ring's steps were photographed in $RING_SHOTS frames (16-ring-01.png onwards) plus 16-ring-done"
