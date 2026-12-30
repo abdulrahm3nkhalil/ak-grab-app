@@ -21,6 +21,7 @@ import com.ak.grab.database.models.SearchSettingsItem
 import com.ak.grab.ui.more.settings.DefaultPreferenceActions
 import com.ak.grab.ui.more.settings.SettingsActivity
 import com.ak.grab.ui.more.settings.SettingsRegistry
+import com.ak.grab.util.AkMotion
 import com.google.android.material.button.MaterialButton
 
 class SettingsSearchAdapter(
@@ -28,10 +29,50 @@ class SettingsSearchAdapter(
     private val activity: SettingsActivity
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
+    /** The list this adapter draws into, for the entrance. Null while it is not attached. */
+    private var list: RecyclerView? = null
+
     @SuppressLint("NotifyDataSetChanged")
     fun updateList(newList: List<SearchSettingsItem>) {
         items = newList
         notifyDataSetChanged()
+        staggerIn()
+    }
+
+    override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
+        super.onAttachedToRecyclerView(recyclerView)
+        list = recyclerView
+    }
+
+    override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
+        super.onDetachedFromRecyclerView(recyclerView)
+        list = null
+    }
+
+    /**
+     * Results arrive together, so they come in together but not all at once: each visible row rises
+     * into place a step after the one above it. The steps share the gap between [AkMotion.ROW_IN] and
+     * [AkMotion.SCREEN], so a long list still finishes inside one SCREEN instead of turning into a
+     * queue of rows waiting their turn.
+     */
+    private fun staggerIn() {
+        val recycler = list ?: return
+        recycler.post {
+            val count = recycler.childCount
+            if (count == 0) return@post
+            val window = (AkMotion.SCREEN - AkMotion.ROW_IN).toFloat()
+            val gap = if (count > 1) window / (count - 1) else 0f
+            for (i in 0 until count) {
+                val child = recycler.getChildAt(i) ?: continue
+                child.alpha = 0f
+                child.translationY = 4f * child.resources.displayMetrics.density
+                child.animate().alpha(1f).translationY(0f)
+                    .setStartDelay((i * gap).toLong())
+                    .setDuration(AkMotion.ROW_IN)
+                    .setInterpolator(AkMotion.HARD)
+                    .start()
+            }
+        }
     }
 
     companion object {
