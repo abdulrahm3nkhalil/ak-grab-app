@@ -1382,6 +1382,24 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         // sheet grows to its maximum and the bar sits on the button's lower half. Padding the
         // root by the bar's height lifts the button clear without moving anything else.
         val root = view ?: return
+        // A ceiling on the scrolling list, in pixels of this screen. Without it the list measures
+        // itself at its full content height, the sheet's root grows with it, and the DOWNLOAD
+        // button's bottom-to-parent constraint lands past the sheet's own bottom edge: the button is
+        // then not below the fold but out of the view tree, invisible to a dump and unreachable by a
+        // thumb. Run 52864673512 proved that on a real YouTube link with eight formats at 1080x1920 -
+        // there was no DOWNLOAD node at all. 0dp plus constraintHeight_default="wrap" in the layout
+        // means "content height, up to this ceiling"; the ceiling is the part the layout cannot know.
+        runCatching {
+            val scroll = root.findViewById<androidx.core.widget.NestedScrollView>(R.id.sheet_scroll)
+            val lp = scroll?.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
+            if (lp != null) {
+                val screenH = resources.displayMetrics.heightPixels
+                val ceiling = (screenH * 0.55f).toInt()
+                lp.matchConstraintMaxHeight = ceiling
+                scroll.layoutParams = lp
+                android.util.Log.i("AKSheet", "list ceiling=${ceiling}px of ${screenH}px")
+            }
+        }
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             if (v.paddingBottom != bars.bottom) {
