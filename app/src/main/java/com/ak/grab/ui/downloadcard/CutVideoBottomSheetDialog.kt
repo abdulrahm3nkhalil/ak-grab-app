@@ -774,7 +774,7 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
 
             chip.setOnLongClickListener {
                 val deleteDialog = MaterialAlertDialogBuilder(requireContext())
-                deleteDialog.setTitle(getString(R.string.you_are_going_to_delete) + " \"" + chip.text + "\"!")
+                deleteDialog.setTitle(getString(R.string.you_are_going_to_delete) + " \"" + chip.text + "\"?")
                 deleteDialog.setNegativeButton(getString(R.string.cancel)) { dialogInterface: DialogInterface, _: Int -> dialogInterface.cancel() }
                 deleteDialog.setPositiveButton(getString(R.string.ok)) { _: DialogInterface?, _: Int ->
                     player.seekTo(0)

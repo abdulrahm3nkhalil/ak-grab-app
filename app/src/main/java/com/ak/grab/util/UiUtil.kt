@@ -2272,7 +2272,7 @@ object UiUtil {
 
     fun showGenericDeleteDialog(context: Context, itemTitle: String, accepted: () -> Unit){
         val deleteDialog = MaterialAlertDialogBuilder(context)
-        deleteDialog.setTitle(context.getString(R.string.you_are_going_to_delete) + " \"" + itemTitle + "\"!")
+        deleteDialog.setTitle(context.getString(R.string.you_are_going_to_delete) + " \"" + itemTitle + "\"?")
         deleteDialog.setNegativeButton(context.getString(R.string.cancel)) { dialogInterface: DialogInterface, _: Int -> dialogInterface.cancel() }
         deleteDialog.setPositiveButton(context.getString(R.string.ok)) { _: DialogInterface?, _: Int ->
             accepted()
@@ -2304,7 +2304,7 @@ object UiUtil {
     fun showRemoveHistoryItemDialog(item: HistoryItem, context: Activity, delete: (item: HistoryItem, deleteFile: Boolean) -> Unit){
         val deleteFile = booleanArrayOf(false)
         val deleteDialog = MaterialAlertDialogBuilder(context)
-        deleteDialog.setTitle(context.getString(R.string.you_are_going_to_delete) + " \"" + item.title + "\"!")
+        deleteDialog.setTitle(context.getString(R.string.you_are_going_to_delete) + " \"" + item.title + "\"?")
         val path = item.downloadPath
         if (path.any { File(it).exists() && it.isNotEmpty() }) {
             deleteDialog.setMultiChoiceItems(

@@ -817,7 +817,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
 //                }
 //                textView.setOnLongClickListener {
 //                    val deleteDialog = MaterialAlertDialogBuilder(requireContext())
-//                    deleteDialog.setTitle(getString(R.string.you_are_going_to_delete) + " \"" + s + "\"!")
+//                    deleteDialog.setTitle(getString(R.string.you_are_going_to_delete) + " \"" + s + "\"?")
 //                    deleteDialog.setNegativeButton(getString(R.string.cancel)) { dialogInterface: DialogInterface, _: Int -> dialogInterface.cancel() }
 //                    deleteDialog.setPositiveButton(getString(R.string.ok)) { _: DialogInterface?, _: Int ->
 //                        searchHistoryLinearLayout!!.removeView(v)
@@ -1560,7 +1560,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
 
     override fun onSearchSuggestionLongClick(text: String, position: Int) {
         val deleteDialog = MaterialAlertDialogBuilder(requireContext())
-        deleteDialog.setTitle(getString(R.string.you_are_going_to_delete) + " \"" + text + "\"!")
+        deleteDialog.setTitle(getString(R.string.you_are_going_to_delete) + " \"" + text + "\"?")
         deleteDialog.setNegativeButton(getString(R.string.cancel)) { dialogInterface: DialogInterface, _: Int -> dialogInterface.cancel() }
         deleteDialog.setPositiveButton(getString(R.string.ok)) { _: DialogInterface?, _: Int ->
             resultViewModel.removeSearchQueryFromHistory(text)

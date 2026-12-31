@@ -21,7 +21,7 @@
     <string name="search_hint">Search or insert URL</string>
     <string name="failed_download">Could not download file</string>
     <string name="download_notification_channel_name">File downloads</string>
-    <string name="download_notification_channel_description">Notification showing the progress of downloading audio and video files</string>
+    <string name="download_notification_channel_description">Shows download progress for audio and video files.</string>
     <string name="you_are_in_latest_version">Using the latest version</string>
     <string name="ytld_update_success">New yt-dlp version installed</string>
     <string name="ytdl_already_updating">Installing new yt-dlp version</string>
@@ -52,13 +52,13 @@
     <string name="downloading">Downloading</string>
     <string name="limit_rate">Limit rate</string>
     <string name="limit_rate_summary">Maximum download rate (in bytes per second), e.g. 50K or 4.2M</string>
-    <string name="aria2_summary">Use aria2c as downloader instead of the default</string>
+    <string name="aria2_summary">Download with aria2c instead of the built-in downloader.</string>
     <string name="processing">Processing</string>
-    <string name="embed_subs_summary">Add subtitles in the video</string>
+    <string name="embed_subs_summary">Add subtitles to the video.</string>
     <string name="embed_thumb">Thumbnail covers</string>
     <string name="embed_thumb_summary">Use the thumbnail as cover art</string>
     <string name="add_chapters">Chapters in videos</string>
-    <string name="add_chapters_summary">Mark YouTube / SponsorBlock segments as chapters for the video</string>
+    <string name="add_chapters_summary">Mark sponsor and intro segments as chapters.</string>
     <string name="save_thumb">Save thumbnail</string>
     <string name="save_thumb_summary">Save the thumbnail in the download folder</string>
     <string name="audio_format">Audio format</string>
@@ -68,15 +68,15 @@
     <string name="cancel_task">Cancel task</string>
     <string name="run_command">Run command</string>
     <string name="command_download_notification_channel_name">Command downloads</string>
-    <string name="command_download_notification_channel_description">Notification showing the progress of downloading using a yt-dlp command</string>
+    <string name="command_download_notification_channel_description">Shows download progress for commands.</string>
     <string name="items_left">item(s) left</string>
     <string name="history_is_empty">History is empty</string>
-    <string name="you_are_going_to_delete">Deleting</string>
+    <string name="you_are_going_to_delete">Delete</string>
     <string name="url">URL</string>
     <string name="link_copied_to_clipboard">Link copied to clipboard</string>
     <string name="api_key">Use API key</string>
     <string name="api_key_summary">Video recommendations from YouTube API</string>
-    <string name="update_app_summary">Announce new versions of the app when it is opened. The data is extracted from the official GitHub Repository</string>
+    <string name="update_app_summary">Check for new versions when the app opens.</string>
     <string name="downloads">Downloads</string>
     <string name="search_results">Search Results</string>
     <string name="remove_deleted">Remove deleted</string>
@@ -94,7 +94,7 @@
     <string name="embed_subtitles">Embed subtitles</string>
     <string name="add_chapter">Add chapters</string>
     <string name="show_download_card">Show download card</string>
-    <string name="download_card_summary">Modify settings for that item before downloading. Disabling this option starts the download immediately</string>
+    <string name="download_card_summary">Adjust settings before downloading. Off starts the download straight away.</string>
     <string name="Open_File">Open file</string>
     <string name="you_are_going_to_delete_multiple_items">Deleting multiple items</string>
     <string name="delete_file_too">Delete the file from the device</string>
@@ -136,7 +136,7 @@
     <string name="enable_mtime">Enable mtime</string>
     <string name="enable_mtime_summary">Set the HTTP Last-Modified header as last modified time</string>
     <string name="update_formats">Update formats</string>
-    <string name="error_updating_formats">Error updating formats!</string>
+    <string name="error_updating_formats">Could not update the formats</string>
     <string name="log_downloads">Log downloads</string>
     <string name="log_downloads_summary">Create a log file for each download</string>
     <string name="download_queue">Download queue</string>
@@ -200,7 +200,7 @@
     <string name="required">Required</string>
     <string name="crop_validation_exceeds_w">X+W exceeds %d</string>
     <string name="crop_validation_exceeds_h">Y+H exceeds %d</string>
-    <string name="add_template_first">You need to have at least one command template created!</string>
+    <string name="add_template_first">Create a command template first</string>
     <string name="suggested">Suggested</string>
     <string name="select_all">Select all</string>
     <string name="share">Share</string>
@@ -271,7 +271,7 @@
     <string name="restore_complete">App restore complete. The following items have been restored:</string>
     <string name="select_backup_categories">Select backup categories</string>
     <string name="search_history">Search history</string>
-    <string name="backup_created_successfully">Backup file saved successfully</string>
+    <string name="backup_created_successfully">Backup saved</string>
     <string name="appearance">Appearance</string>
     <string name="backup_restore">Backup and restore</string>
     <string name="socks5_proxy_summary">Use the specified HTTP/HTTPS/SOCKS proxy</string>
@@ -410,7 +410,7 @@
     <string name="second">Second</string>
     <string name="milliseconds">Milliseconds</string>
     <string name="format_importance">Format importance order</string>
-    <string name="format_importance_note">Adjust format element importance. This order will only be used when the app fetches the formats in the download card and auto-selects the format!</string>
+    <string name="format_importance_note">Order of importance for format elements. Used when the app picks a format for you.</string>
     <string name="no_audio">Video with no audio</string>
     <string name="download_archive_folder">Download archive folder</string>
     <string name="location">Location</string>
@@ -425,7 +425,7 @@
     <string name="reset">Reset</string>
     <string name="restore_info">Press \'Restore\' to merge the saved data with your current data.\nPress \'Reset\' to erase and only use the saved data in the file.</string>
     <string name="use_alarm_manager">Use AlarmManager instead of WorkManager for scheduling</string>
-    <string name="use_alarm_manager_summary">Enable this if WorkManager is restricted by your device vendor or scheduled jobs are not too precise</string>
+    <string name="use_alarm_manager_summary">Use the system alarm for scheduled downloads. Turn this on if they fire late.</string>
     <string name="use_item_url_not_playlist">Use item URL instead of playlist URL</string>
     <string name="use_item_url_not_playlist_summary">Playlist metadata wont be embedded with this enabled</string>
     <string name="recode_video">Recode video</string>
@@ -530,7 +530,7 @@
     <string name="bundled">Bundled</string>
     <string name="use_app_language_for_metadata_summary">If enabled, metadata fields will follow your app language and even affect format selection by preferring dubbed versions instead of original</string>
     <string name="installed">Installed</string>
-    <string name="auto_update_ytdlp_summary">It\'s recommended to keep this enabled as yt-dlp needs to be updated pretty often to stay working! The data is extracted from yt-dlp\'s GitHub Repository.</string>
+    <string name="auto_update_ytdlp_summary">Keep this on. yt-dlp needs updating often to keep working.</string>
     <string name="save_subdirectory">Save to subdirectory</string>
     <string name="save_subdirectory_summary">Save files in folders based on metadata tags</string>
     <string name="trim_filenames">Trim filenames</string>
@@ -574,7 +574,7 @@
     <string name="observe_updating">Updating…</string>
     <string name="check_available_storage">Check for available storage</string>
     <string name="download_delay">Download delay</string>
-    <string name="download_delay_summary">Wait the configured seconds between each download. This feature disables concurrent downloads</string>
+    <string name="download_delay_summary">Wait between downloads. This turns off concurrent downloads.</string>
     <string name="min_delay">Min delay (seconds)</string>
     <string name="max_delay">Max delay (seconds)</string>
     <string name="no_delay">No delay set</string>
@@ -584,11 +584,11 @@
     <string name="bgutils_pot_generation_script">Generation script</string>
     <string name="bgutils_pot_generation_server">HTTP Server</string>
     <string name="bgutils_pot_generation_script_summary">Every yt-dlp call incurs the overhead of spawning a new js runtime process to run the script. This method is not recommended for high concurrency usage.</string>
-    <string name="bgutils_pot_server_summary">This is a JavaScript HTTP server, on port 4416. If down, it automatically starts the server when download queue starts executing, or observe sources is scheduled. To shut it down, you have to do it manually from notifications!</string>
-    <string name="please_install_package">Please install package %s</string>
-    <string name="please_install_package_or_package">Please install %1$s package or %2$s package</string>
+    <string name="bgutils_pot_server_summary">A local JavaScript server on port 4416. It starts with the download queue and stops only from its notification.</string>
+    <string name="please_install_package">Install the %s package first</string>
+    <string name="please_install_package_or_package">Install the %1$s or %2$s package first</string>
     <string name="installation_method">APK Installation method</string>
-    <string name="system_install_failed">System install failed. Please choose another installation method in the settings!</string>
+    <string name="system_install_failed">Install failed. Choose another install method in Settings.</string>
     <string name="choose_installer_app">Choose an installer app</string>
     <string name="notset">Not set</string>
     <string name="external">External</string>
@@ -600,7 +600,7 @@
     <string name="check_clipboard_home">Check clipboard in the home screen</string>
     <string name="clear_info_json">Clear infojsons</string>
     <string name="internal_plugin_ffmpeg_preset">Internal Plugin FFmpeg Preset</string>
-    <string name="internal_plugin_ffmpeg_preset_summary">Preset FFmpeg uses for internal plugins like burn subs etc. Adjusting this preference affects the final file size!</string>
+    <string name="internal_plugin_ffmpeg_preset_summary">The preset FFmpeg uses for internal work like burning in subtitles. It changes the final file size.</string>
     <plurals name="every_hours"><item quantity="one">Every hour</item><item quantity="other">Every %d hours</item></plurals>
     <plurals name="every_days"><item quantity="one">Every day</item><item quantity="other">Every %d days</item></plurals>
     <plurals name="every_weeks"><item quantity="one">Every week</item><item quantity="other">Every %d weeks</item></plurals>
@@ -769,7 +769,7 @@
     <string name="ak_mobile_data_anyway">Download anyway</string>
     <string name="ak_mobile_data_wait">Wait for Wi-Fi</string>
     <string name="ak_more_options">More options</string>
-    <string name="ak_more_options_summary">Subtitles &#183; SponsorBlock &#183; cut &#183; filename &#183; folder</string>
+    <string name="ak_more_options_summary">Subtitles &#183; SponsorBlock &#183; Cut &#183; Filename &#183; Folder</string>
 
     <!-- The notification card: the words that sit beside the ring -->
     <string name="notification_preparing_title">Getting ready</string>
@@ -816,7 +816,7 @@
     <!-- The cut sheet on a link whose length has not arrived yet: it says it is getting it, and if
          the length can never be read it says that instead of leaving two zeros on screen. -->
     <string name="ak_cut_waiting">Getting the length of this link&#8230;</string>
-    <string name="ak_cut_no_length">The length of this link could not be read, so there is nothing to cut yet. Go back and download it, then cut it from the queue.</string>
+    <string name="ak_cut_no_length">This link\'s length could not be read. Download it first, then cut it from the queue.</string>
     <string name="ak_storage_summary">%1$s used by AK Grab &#183; %2$s free on this phone</string>
     <string name="ak_storage_empty">Nothing here yet. Files you download show up in this list.</string>
     <string name="ak_storage_details">%1$s in %2$s</string>
