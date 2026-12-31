@@ -879,6 +879,11 @@ ffmpeg -hide_banner -loglevel error -y \
   -var_stream_map "v:0,agroup:aud a:0,agroup:aud,default:yes" \
   -hls_segment_filename "$FIXTURE_DIR/hls/%v/seg%03d.ts" "$FIXTURE_DIR/hls/%v/index.m3u8" \
   > "$OUT/fixture-hls.txt" 2>&1 || harness_fail "the HLS fixture could not be made (emulator-out/fixture-hls.txt)"
+# The resume case needs a master nobody else downloaded: run 53033703669 pressed this same URL after
+# the HLS case had already finished it, the app answered "Duplicate" (logcat statuses= table=15:Duplicate,
+# cancel reason=empty-queue), nothing was queued, and the next launch's stale=0 was read as a resume
+# defect. A copy of the master resolves its variant playlists relative to itself, so it plays the same.
+cp "$FIXTURE_DIR/hls/bipbop_16x9_variant.m3u8" "$FIXTURE_DIR/hls/resume_16x9_variant.m3u8"
 ffmpeg -hide_banner -loglevel error -y \
   -f lavfi -i "testsrc2=size=640x360:rate=15" -f lavfi -i "sine=frequency=330:sample_rate=44100" \
   -t 10 -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a aac -movflags +faststart \
@@ -2421,23 +2426,23 @@ echo "== resume after the app is killed: an Active row comes back as a download,
 # close and can take twenty seconds, and the 30MB file was already finished and its row deleted by
 # the time the kill was issued - so the case could never resume anything. The long HLS takes a
 # minute, which is longer than the press takes to return.
-# The local fixture, not Apple's CDN: run 53033703669 logged "stale=0 queued=0 requeued=0 started=false",
-# which is what a kill with nothing queued looks like, and the only difference from the green run
-# before it is that the CDN was not answering. A case that cannot queue a download cannot say
-# anything about resume, so it uses the master this run serves itself and checks the queue first.
-RESUME_URL="$FIXTURE_BASE/hls/bipbop_16x9_variant.m3u8"
-if open_panel_for "$RESUME_URL" "bipbop" "resume" && press_download; then
+# The local fixture, not Apple's CDN (a dead CDN queues nothing, and a kill with nothing queued reads
+# as stale=0, which looks exactly like a resume defect), and a master no other case touches (the HLS
+# case had already finished bipbop_16x9_variant, so this press came back Duplicate and queued nothing).
+# The log is cleared first so resume-before-kill.txt holds only this case's lines.
+RESUME_URL="$FIXTURE_BASE/hls/resume_16x9_variant.m3u8"
+adb logcat -c >/dev/null 2>&1 || true
+if open_panel_for "$RESUME_URL" "resume_16x9" "resume" && press_download; then
   sleep 4
   # what the queue actually held at the kill: without this the next launch's `stale=0` cannot be
   # told apart from "the press never queued anything"
   adb logcat -d -s AKGRAB_WORK AKRESUME AKQUEUE > "$OUT/resume-before-kill.txt" 2>&1 || true
-  # The precondition, named: a row has to exist before the kill, or the next launch's stale=0 says
-  # nothing about the app's recovery.
-  if grep -qE "statuses=.*(Active|Queued)" "$OUT/resume-before-kill.txt" 2>/dev/null \
-     || grep -qiE "(Active|Queued)" "$OUT/resume-before-kill.txt" 2>/dev/null; then
+  # The precondition, named: a row has to be Active or Queued before the kill, or the next launch's
+  # stale=0 says nothing about the app's recovery.
+  if grep -qE "table=[0-9]+:(Active|Queued)" "$OUT/resume-before-kill.txt" 2>/dev/null; then
     echo "   a row was in the queue when the app was killed"
   else
-    note "nothing was queued before the kill, so this run cannot say whether resume works (emulator-out/resume-before-kill.txt)"
+    note "nothing was Active or Queued before the kill, so this run cannot say whether resume works (emulator-out/resume-before-kill.txt)"
   fi
   adb shell "run-as $PKG ls databases" > "$OUT/resume-db-before.txt" 2>&1 || true
   adb logcat -c >/dev/null 2>&1 || true
@@ -2450,7 +2455,7 @@ if open_panel_for "$RESUME_URL" "bipbop" "resume" && press_download; then
   RESUMED_BY_ITSELF=0
   for i in $(seq 1 30); do
     sleep 5
-    if adb shell "ls '/sdcard/Movies/AK Grab'" 2>/dev/null | grep -qi "bipbop"; then
+    if adb shell "ls '/sdcard/Movies/AK Grab'" 2>/dev/null | grep -qi "resume_16x9"; then
       RESUMED_BY_ITSELF=1
       break
     fi
@@ -2462,7 +2467,7 @@ if open_panel_for "$RESUME_URL" "bipbop" "resume" && press_download; then
     RESUMED=0
     for i in $(seq 1 30); do
       sleep 5
-      if adb shell "ls '/sdcard/Movies/AK Grab'" 2>/dev/null | grep -qi "bipbop"; then
+      if adb shell "ls '/sdcard/Movies/AK Grab'" 2>/dev/null | grep -qi "resume_16x9"; then
         RESUMED=1
         break
       fi
