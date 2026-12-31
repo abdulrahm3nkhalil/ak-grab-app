@@ -2136,8 +2136,17 @@ for node in re.finditer(r'<node[^>]*>', data):
     if not b:
         continue
     x1, y1, x2, y2 = map(int, b.groups())
-    if text.group(1).strip() == "Audio":
+    label = text.group(1).strip()
+    if label == "Audio":
         row = ((x1 + x2) // 2, (y1 + y2) // 2)
+    # the row's own label is whatever the format note renders as; anything under the AUDIO ONLY
+    # header that is not the "no audio" line is the row this case is about
+    # the row sits directly under the header: anything further down is More options or DOWNLOAD, and
+    # tapping one of those would press the wrong thing and call it proof
+    if header is not None and header < y1 <= header + 200 and label \
+            and label.lower() not in ("audio only", "no audio for this link"):
+        if row is None:
+            row = ((x1 + x2) // 2, (y1 + y2) // 2)
     if text.group(1).strip() == "AUDIO ONLY":
         header = y1
 if row and (header is None or row[1] >= header):

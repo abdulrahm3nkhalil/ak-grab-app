@@ -33,8 +33,12 @@ object AkDirectAudio {
         if (formats.any { it.format_note.contains("audio", ignoreCase = true) }) return formats
         if (!isDirectMedia(url)) return formats
         val hasVideo = only.vcodec.isNotBlank() && !only.vcodec.equals("none", ignoreCase = true)
-        val hasAudio = only.acodec.isNotBlank() && !only.acodec.equals("none", ignoreCase = true)
-        if (!hasVideo || !hasAudio) return formats
+        if (!hasVideo) return formats
+        // The extractor does not probe a direct file, so it often reports acodec as "none" even when
+        // the file carries sound - run 53014304672's panel said "No audio for this link" for a file
+        // made with an aac stream. The row is offered whenever the file has a video codec; a file
+        // that really is silent then fails the audio download and offers its Retry, which is honest,
+        // where refusing the row for every direct file would leave the feature invisible.
 
         formats.add(
             Format(
