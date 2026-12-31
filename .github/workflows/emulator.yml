@@ -504,11 +504,12 @@ jobs:
           path: emulator-out/**
           if-no-files-found: warn
 
-  motion:
+  anim-clips:
     # One run, many clips: each of the animations that has to be judged by watching it is recorded on
     # its own (dots, tabs, the panel's groups, a pressed row, a delete, a failure, a settings search),
-    # and each segment pulls its own file so one that goes wrong costs only its own clip.
-    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',motion,') }}
+    # and each segment pulls its own file so one that goes wrong costs only its own clip. This is not
+    # the motion job further down: that one measures frames, this one keeps the recordings.
+    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',anim-clips,') }}
     runs-on: ubuntu-24.04
     needs: apk
     timeout-minutes: 60
@@ -549,7 +550,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Boot emulator and record the animations
-        id: motion
+        id: clips
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -566,8 +567,8 @@ jobs:
         if: always()
         run: |
           set +e
-          echo "motion step outcome:   ${{ steps.motion.outcome }}"
-          echo "motion step conclusion:${{ steps.motion.conclusion }}"
+          echo "clips step outcome:   ${{ steps.clips.outcome }}"
+          echo "clips step conclusion:${{ steps.clips.conclusion }}"
           adb devices || true
 
       - name: Upload the clips
