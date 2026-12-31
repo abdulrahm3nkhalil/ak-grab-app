@@ -185,39 +185,45 @@ sleep 2
 shot 02-panel
 
 echo "== 3. a download running, with the source's own title on it"
+# The biggest format on the panel, chosen by name: on this runner a 4K YouTube file still lands in a
+# few seconds, so the picture has to be taken on the first dump that shows the QUEUE section rather
+# than after a fixed wait. Run 52901170213 waited two seconds a poll and photographed the finished
+# card twice.
+for q in "2160p" "1440p" "1080p"; do
+  if tap_node "02-settle" "text=\"$q\""; then echo "   chose $q for the running picture"; break; fi
+done
+sleep 1
 if press_download; then
   answer_metered
 else
   echo "SHOTS FAIL: the DOWNLOAD button could not be pressed"; exit 1
 fi
 GOT=0
-for i in $(seq 1 30); do
-  sleep 2
+for i in $(seq 1 40); do
   dump "03-running-$i"
   if grep -qE 'text="Allow"' "$OUT/03-running-$i.xml" 2>/dev/null; then
     tap_node "03-running-$i" "Allow" && echo "   allowed the progress notification on poll $i"
-    sleep 3
+    sleep 2
     continue
   fi
-  # the queue row's line is "2160p (3840x2160) . 12% . 3.4MiB/s . 0:12", so the percentage is in the
-  # middle of the text and a pattern anchored at the start of it never matched: run 52892905766 waited
-  # thirty polls, the download finished, and the picture caught the finished card instead
-  if grep -qE 'text="[^"]*[0-9]{1,3}%' "$OUT/03-running-$i.xml" 2>/dev/null; then GOT=1; break; fi
+  if grep -qE 'text="QUEUE"' "$OUT/03-running-$i.xml" 2>/dev/null; then
+    GOT=1
+    echo "   the QUEUE section is up on poll $i; taking the picture now"
+    shot 03-downloading
+    break
+  fi
+  sleep 1
 done
-adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1
-sleep 3
-shot 03-downloading
-if [ "$GOT" = "1" ]; then
-  echo "   a percentage was on screen when the picture was taken"
-else
-  echo "   no percentage appeared before the picture; 03-downloading.png is what was on the screen"
+if [ "$GOT" != "1" ]; then
+  shot 03-downloading
+  echo "   no QUEUE section appeared before the picture; 03-downloading.png is what was on the screen"
 fi
 
 echo "== 4. the library, after the download has finished"
 for i in $(seq 1 40); do
   sleep 5
   dump "04-wait-$i"
-  if ! grep -qE 'text="[0-9]{1,3}%' "$OUT/04-wait-$i.xml" 2>/dev/null; then break; fi
+  if ! grep -qE 'text="QUEUE"' "$OUT/04-wait-$i.xml" 2>/dev/null; then break; fi
 done
 sleep 5
 dump "04-nav"
