@@ -90,6 +90,10 @@ answer_metered() {
     dump "metered-$i"
     if tap_node "metered-$i" "Download anyway"; then echo "   answered the metered-data question"; sleep 2; return 0; fi
     if tap_node "metered-$i" "DOWNLOAD ANYWAY"; then echo "   answered the metered-data question"; sleep 2; return 0; fi
+    # Android's own question, asked once per install: "Show progress while a download runs?" Until it
+    # is answered the download does not start, and run 52874945208 photographed it twice - the two
+    # pictures were byte-identical pictures of that dialog.
+    if tap_node "metered-$i" "Allow"; then echo "   allowed the progress notification"; sleep 3; return 0; fi
     sleep 2
   done
   return 0
@@ -183,6 +187,11 @@ GOT=0
 for i in $(seq 1 30); do
   sleep 2
   dump "03-running-$i"
+  if grep -qE 'text="Allow"' "$OUT/03-running-$i.xml" 2>/dev/null; then
+    tap_node "03-running-$i" "Allow" && echo "   allowed the progress notification on poll $i"
+    sleep 3
+    continue
+  fi
   if grep -qE 'text="[0-9]{1,3}%' "$OUT/03-running-$i.xml" 2>/dev/null; then GOT=1; break; fi
 done
 adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1
