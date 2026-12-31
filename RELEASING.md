@@ -147,7 +147,10 @@ The release lives on `abdulrahm3nkhalil/ak-grab`, not on the app repository:
    name are two different answers to "which one do I install".
 3. Notes: what changed, in the user's words, and the install-over note if the signature changed (it
    must not).
-4. The owner publishes. The draft stays a draft until he says so.
+4. Publish on Sunday, on schedule, without waiting for the owner's reply. The weekly updates do not
+   stop and do not wait: he said so on 31 December, that the weekly work on the updates never pauses.
+   He is shown the notes and the build; the release still goes out. The one exception is a release he
+   has explicitly asked to see first, and only that one waits for his word.
 
 Then check the update path from inside the app: the app reads `ak-grab`'s releases for its version
 check, so a published release is what makes "there is a new version" appear on a phone.
