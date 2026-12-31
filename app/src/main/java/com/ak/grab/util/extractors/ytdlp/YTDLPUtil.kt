@@ -326,6 +326,11 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
                 }
             }
 
+            // A direct media link comes back as one file carrying both streams, and the panel then
+            // has no way to keep only the sound. The row for it is added here, where every result is
+            // assembled, so the panel, the stored item and the worker all see the same list.
+            com.ak.grab.util.AkDirectAudio.withAudioRow(formats, url)
+
             val res = ResultItem(
                 0,
                 url = url,
