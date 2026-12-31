@@ -8,14 +8,23 @@
 
     <!-- The sections scroll; the button does not. A link with six formats makes the list taller
          than the sheet, and the one action the panel exists for must not be the thing that falls
-         off the bottom of it. -->
+         off the bottom of it.
+
+         It did fall off, and the fix is the height below. wrap_content measured the list at its full
+         height, the root grew with it, and the button's constraint to the parent's bottom then put it
+         below the sheet's own bottom edge - not below the fold, not off the sheet: out of the view
+         tree altogether, so it was not even in a dump. 0dp with constraintHeight_default="wrap" is
+         the height that means "as tall as the content, but never taller than the space between the
+         top of the sheet and the top of the button", which is the shape this needed all along. -->
+
     <androidx.core.widget.NestedScrollView
         android:id="@+id/sheet_scroll"
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
+        android:layout_height="0dp"
         android:scrollbars="none"
         android:fillViewport="false"
         app:layout_constrainedHeight="true"
+        app:layout_constraintHeight_default="wrap"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"

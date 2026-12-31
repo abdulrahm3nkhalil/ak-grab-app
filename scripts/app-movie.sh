@@ -1,0 +1,147 @@
+#!/usr/bin/env bash
+# One clean download, recorded end to end, for a page that shows the product working.
+#
+# Stills cannot show a download running, so this records the screen with the platform's own recorder:
+# the link goes into the app's field, the panel opens, a quality is chosen, DOWNLOAD is pressed, the
+# queue row counts up, and the finished card is opened in the shade. Each step prints a timestamp so
+# the recording can be cut to the ten seconds that matter instead of shipping forty.
+#
+# No fixture, no local server: a real public video, and its own title on the row.
+set -u
+PKG=com.ak.grab
+APK="${1:?usage: app-movie.sh <x86_64 apk>}"
+OUT="${OUT:-/tmp/movie}"
+mkdir -p "$OUT"
+adb() { command timeout 90 adb "$@"; }
+dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > "$OUT/$1.xml" 2>/dev/null || true; }
+mark() { echo "MARK $1 $(date +%s.%N)" | tee -a "$OUT/marks.txt"; }
+
+tap_node() {
+  local file="$OUT/$1.xml" pat="$2" coords
+  coords=$(python3 - "$file" "$pat" <<'PYX'
+import re, sys
+try:
+    data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(0)
+pat = sys.argv[2]
+for m in re.finditer(r'<node[^>]*>', data):
+    tag = m.group(0)
+    fields = ' '.join(re.findall(r'(?:resource-id|text|content-desc)="([^"]*)"', tag))
+    if pat in fields:
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+        if b:
+            x1, y1, x2, y2 = map(int, b.groups())
+            if x2 > x1 and y2 > y1:
+                print((x1 + x2) // 2, (y1 + y2) // 2)
+                break
+PYX
+)
+  [ -n "$coords" ] || return 1
+  adb shell input tap $coords
+  return 0
+}
+
+press_download() {
+  local prev="" cur="" i
+  for i in $(seq 1 10); do
+    sleep 2
+    dump "press-$i"
+    cur=$(python3 - "$OUT/press-$i.xml" <<'PYX'
+import re, sys
+try:
+    data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(0)
+for m in re.finditer(r'<node[^>]*>', data):
+    tag = m.group(0)
+    if 'text="DOWNLOAD"' not in tag:
+        continue
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+    if b:
+        print(' '.join(b.groups()))
+    break
+PYX
+)
+    if [ -n "$cur" ] && [ "$cur" = "$prev" ]; then
+      set -- $cur
+      adb shell input tap $(( ($1 + $3) / 2 )) $(( $2 + ($4 - $2) / 3 ))
+      return 0
+    fi
+    prev="$cur"
+  done
+  return 1
+}
+
+echo "== install"
+adb uninstall "$PKG" >/dev/null 2>&1 || true
+adb install -r "$APK" 2>&1 | tail -2 | tee "$OUT/install.txt"
+adb shell wm size 1080x1920 >/dev/null 2>&1 || true
+adb shell wm density 420 >/dev/null 2>&1 || true
+sleep 3
+adb shell wm size | tr -d '\r' | tee "$OUT/size.txt"
+
+echo "== launch and get past the first-run screens"
+adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1
+sleep 6
+for i in $(seq 1 10); do
+  dump "onboarding-$i"
+  if grep -q 'home_link_input\|home_card' "$OUT/onboarding-$i.xml" 2>/dev/null; then break; fi
+  tap_node "onboarding-$i" "Skip" || tap_node "onboarding-$i" "NEXT" || tap_node "onboarding-$i" "CONTINUE" || tap_node "onboarding-$i" "GET STARTED" || adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1
+  sleep 3
+done
+adb shell am force-stop "$PKG" >/dev/null 2>&1
+sleep 2
+adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1
+sleep 5
+
+LINK="https://vimeo.com/76979871"
+echo "== recording"
+adb shell rm -f /sdcard/movie.mp4 >/dev/null 2>&1 || true
+adb shell screenrecord --size 1080x1920 --bit-rate 8000000 --time-limit 60 /sdcard/movie.mp4 >/dev/null 2>&1 &
+REC=$!
+sleep 3
+mark start
+dump "home"
+tap_node "home" "home_link_input" || echo "   the home field was not found"
+sleep 2
+adb shell input text "$LINK" >/dev/null 2>&1
+sleep 2
+mark typed
+dump "typed"
+tap_node "typed" "home_download_button" || adb shell input keyevent KEYCODE_ENTER >/dev/null 2>&1
+for i in $(seq 1 14); do
+  sleep 2
+  dump "panel-$i"
+  grep -qE 'text="[0-9]{3,4}p"' "$OUT/panel-$i.xml" 2>/dev/null && break
+done
+mark panel
+sleep 2
+# a quality is chosen the way a person chooses one: the 720p row, then DOWNLOAD
+if tap_node "panel-$i" 'text="720p"'; then mark quality; fi
+sleep 1
+if press_download; then mark pressed; else echo "MOVIE FAIL: DOWNLOAD could not be pressed"; fi
+sleep 3
+dump "metered"
+tap_node "metered" "Download anyway" && mark metered
+GOT=0
+for i in $(seq 1 30); do
+  sleep 2
+  dump "running-$i"
+  if grep -qE 'text="[0-9]{1,3}%' "$OUT/running-$i.xml" 2>/dev/null; then GOT=1; mark running; fi
+  if [ "$GOT" = "1" ] && [ "$i" -gt 6 ]; then break; fi
+done
+adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
+sleep 4
+mark shade
+dump "shade"
+adb shell cmd statusbar collapse >/dev/null 2>&1 || true
+sleep 2
+mark end
+adb shell pkill -INT screenrecord >/dev/null 2>&1 || true
+wait $REC 2>/dev/null || true
+sleep 3
+adb pull /sdcard/movie.mp4 "$OUT/movie.mp4" 2>&1 | tail -2
+ls -l "$OUT/movie.mp4" 2>/dev/null || echo "MOVIE FAIL: no recording was pulled"
+ffprobe -v error -show_entries format=duration,size -show_entries stream=width,height,r_frame_rate -of default=nw=1 "$OUT/movie.mp4" 2>/dev/null | tee "$OUT/movie-probe.txt" || true
+grep -E "^MARK" "$OUT/marks.txt" 2>/dev/null || true
