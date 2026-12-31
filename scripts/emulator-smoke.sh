@@ -2421,12 +2421,24 @@ echo "== resume after the app is killed: an Active row comes back as a download,
 # close and can take twenty seconds, and the 30MB file was already finished and its row deleted by
 # the time the kill was issued - so the case could never resume anything. The long HLS takes a
 # minute, which is longer than the press takes to return.
-RESUME_URL="https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8"
+# The local fixture, not Apple's CDN: run 53033703669 logged "stale=0 queued=0 requeued=0 started=false",
+# which is what a kill with nothing queued looks like, and the only difference from the green run
+# before it is that the CDN was not answering. A case that cannot queue a download cannot say
+# anything about resume, so it uses the master this run serves itself and checks the queue first.
+RESUME_URL="$FIXTURE_BASE/hls/bipbop_16x9_variant.m3u8"
 if open_panel_for "$RESUME_URL" "bipbop" "resume" && press_download; then
   sleep 4
   # what the queue actually held at the kill: without this the next launch's `stale=0` cannot be
   # told apart from "the press never queued anything"
   adb logcat -d -s AKGRAB_WORK AKRESUME AKQUEUE > "$OUT/resume-before-kill.txt" 2>&1 || true
+  # The precondition, named: a row has to exist before the kill, or the next launch's stale=0 says
+  # nothing about the app's recovery.
+  if grep -qE "statuses=.*(Active|Queued)" "$OUT/resume-before-kill.txt" 2>/dev/null \
+     || grep -qiE "(Active|Queued)" "$OUT/resume-before-kill.txt" 2>/dev/null; then
+    echo "   a row was in the queue when the app was killed"
+  else
+    note "nothing was queued before the kill, so this run cannot say whether resume works (emulator-out/resume-before-kill.txt)"
+  fi
   adb shell "run-as $PKG ls databases" > "$OUT/resume-db-before.txt" 2>&1 || true
   adb logcat -c >/dev/null 2>&1 || true
   adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
