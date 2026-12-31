@@ -132,10 +132,13 @@ Nothing is published until all of these are green on the exact commit being rele
 
 A red gate is a stop. A skipped gate is not a pass, and neither is a cancelled one: `cancelled` on
 these jobs almost always means the job's own `timeout-minutes` ran out, so the cases after that point
-never ran. `release-review` in particular reaches its verdict line and then can sit until the timeout
-cancels it, because something it started is still holding the step open; if its log ends with
-"release error review: no fatal exception in any step" and then the cancellation, the verdict is what
-it says and the cancellation is the harness, not the app.
+never ran. `release-review` in particular reaches its verdict line and then can sit until something cancels it,
+because something it started is still holding the step open; if its log contains
+"release error review: no fatal exception in any step" before the cancellation, the verdict is what it
+says and the cancellation is the harness, not the app. That step now has its own 20-minute cap
+(`timeout-minutes` on the step, inside a 30-minute job), so it ends and the report and upload steps
+still run instead of the job sitting on the ceiling: on 31 December it burned four 60-minute ceilings
+in a day for verdicts it had already printed within six minutes.
 
 ## 6. Publish
 

@@ -654,7 +654,9 @@ jobs:
     # release build is the one R8 touches and R8 is what breaks reflective calls the debug build hid.
     runs-on: ubuntu-24.04
     needs: apk
-    timeout-minutes: 60
+    # The step that runs the review has its own 20-minute cap, so this ceiling is the backstop for
+    # everything else in the job, not the thing that decides when the review ends.
+    timeout-minutes: 30
 
     steps:
       - uses: actions/checkout@v4
@@ -697,6 +699,11 @@ jobs:
 
       - name: Boot emulator and run the error review
         id: review
+        # The review prints its verdict within about six minutes and then can sit on something it
+        # started, so the step is capped here instead of at the job's ceiling: the step ends, the
+        # report and the upload below still run, and the verdict is in the log either way. Four
+        # 60-minute ceilings in one day is the reason this exists.
+        timeout-minutes: 20
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
