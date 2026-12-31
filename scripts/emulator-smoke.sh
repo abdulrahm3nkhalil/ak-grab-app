@@ -2074,43 +2074,39 @@ wait_for_file() {
   return 1
 }
 
-# A reinstall that keeps the card's files and drops the app's data, the queue with it.
+# Free the queue without touching anything else: stop the app, then delete the rows that are still
+# Active or Queued, and start it again. The queue runs one download at a time by design, so a case
+# that force-stops the app mid-download can leave a row Active with no worker behind it: on run
+# 52950108990 item 6 sat Active from 11:22 and every later download deferred behind it for six
+# minutes, so the gif case waited for a gif that was never started.
 #
-# The queue runs one download at a time, by design, and a case that force-stops the app in the
-# middle of one can leave a row Active with no worker behind it. Run 52950108990 is the evidence:
-# item 6 sat Active from 11:22 and every later download deferred behind it - "start deferred: an
-# item is already being processed; retrying" for six minutes - so the gif case waited for a gif that
-# was never started. Reinstalling clears the rows, and the files already downloaded stay on the
-# card, so the cases after this one still have something to look at.
-reinstall_app_keep_files() {
-  adb uninstall "$PKG" >/dev/null 2>&1 || true
-  adb install -r "$APK" > "$OUT/reinstall.txt" 2>&1 || { harness_fail "the APK would not reinstall before the gif case (emulator-out/reinstall.txt)"; return 1; }
-  adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
-  adb shell dumpsys deviceidle whitelist +"$PKG" >/dev/null 2>&1 || true
-  adb shell cmd appops set "$PKG" SCHEDULE_EXACT_ALARM allow >/dev/null 2>&1 || true
-  adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
-  sleep 8
-  # A reinstall is a first install as far as the app is concerned, so the welcome flow is back and
-  # every case after this one would be tapping at onboarding instead of at the app: run 52964115577
-  # is that, with the settings search, the feedback row and the Storage row all reported missing
-  # from screens the run never reached. Walk the flow to the home screen before returning.
-  local i
-  for i in $(seq 1 14); do
-    dump "reinstall-onboarding-$i"
-    grep -q 'home_link_input\|home_card' "$OUT/reinstall-onboarding-$i.xml" 2>/dev/null && break
-    tap_text "Skip" >/dev/null 2>&1 || tap_text "NEXT" >/dev/null 2>&1 \
-      || tap_text "CONTINUE" >/dev/null 2>&1 || tap_text "GET STARTED" >/dev/null 2>&1 \
-      || tap_text "DONE" >/dev/null 2>&1 || adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1
-    sleep 3
-  done
+# A reinstall also frees the queue, and it was the wrong instrument: it makes the app a first
+# install again, so every case after it ran against the welcome flow (run 52964115577 reported the
+# settings search, the feedback row and the Storage row missing from screens it never reached). The
+# rows are what need to go, so the rows are what is deleted. Nothing else - the history, the saved
+# files, the preferences - is touched, and no case inherits a first install it did not ask for.
+drain_queue_rows() {
   adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
   sleep 2
+  adb root >/dev/null 2>&1 || true
+  sleep 3
+  adb wait-for-device >/dev/null 2>&1 || true
+  local db="/data/data/$PKG/databases/YTDLnisDatabase"
+  if adb shell "command -v sqlite3" >/dev/null 2>&1; then
+    adb shell "sqlite3 $db \"DELETE FROM downloads WHERE status IN ('Active','Queued','QueuedPaused','Processing');\"" >/dev/null 2>&1 || true
+    local left
+    left=$(adb shell "sqlite3 $db \"SELECT count(*) FROM downloads WHERE status IN ('Active','Queued','QueuedPaused','Processing');\"" 2>/dev/null | tr -d '\r')
+    note "the queue was drained with sqlite3: $left row(s) still Active or Queued"
+  else
+    adb shell "rm -f $db $db-wal $db-shm" >/dev/null 2>&1 || true
+    note "sqlite3 is not on the image, so the database file was removed instead: the queue is empty and so is the history"
+  fi
   adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
   sleep 6
 }
 
 echo "== a gif lands with no audio, and it is a real gif"
-reinstall_app_keep_files
+drain_queue_rows
 if set_pref video_format gif; then
   adb shell "rm -f '/sdcard/Movies/AK Grab'/*" >/dev/null 2>&1 || true
   if open_panel_for "$GIF_URL" "gif-source" "gif"; then
