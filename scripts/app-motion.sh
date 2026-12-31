@@ -200,7 +200,7 @@ echo "== the panel, before recording"
 dump "home"
 tap_node "home" "home_link_input" || echo "   the home field was not found"
 sleep 2
-adb shell input text "https://vimeo.com/76979871" >/dev/null 2>&1
+adb shell input text "https://www.youtube.com/watch?v=dQw4w9WgXcQ" >/dev/null 2>&1
 sleep 2
 tap_node "home" "home_download_button" || adb shell input keyevent KEYCODE_ENTER >/dev/null 2>&1
 wait_for panel 'text="[0-9]{3,4}p"' 14 || echo "   the panel did not fill with formats"
@@ -259,7 +259,7 @@ sleep 4
 dump "home2"
 tap_node "home2" "home_link_input" || echo "   the home field was not found"
 sleep 2
-adb shell input text "https://vimeo.com/76979871" >/dev/null 2>&1
+adb shell input text "https://www.youtube.com/watch?v=dQw4w9WgXcQ" >/dev/null 2>&1
 sleep 2
 tap_node "home2" "home_download_button" || adb shell input keyevent KEYCODE_ENTER >/dev/null 2>&1
 wait_for panel2 'text="[0-9]{3,4}p"' 14 || echo "   the panel did not fill with formats"

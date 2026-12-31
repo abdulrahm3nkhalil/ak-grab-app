@@ -6,7 +6,9 @@
 # queue row counts up, and the finished card is opened in the shade. Each step prints a timestamp so
 # the recording can be cut to the ten seconds that matter instead of shipping forty.
 #
-# No fixture, no local server: a real public video, and its own title on the row.
+# No fixture, no local server: a real public video, and its own title on the row. It is a YouTube
+# link, not the Vimeo one the first version used: run 52930801104 opened the panel on that Vimeo link
+# and the panel said "No results", so the recording was of a failure and there was no DOWNLOAD to press.
 set -u
 PKG=com.ak.grab
 APK="${1:?usage: app-movie.sh <x86_64 apk>}"
@@ -115,7 +117,7 @@ sleep 2
 adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1
 sleep 5
 
-LINK="https://vimeo.com/76979871"
+LINK="https://www.youtube.com/watch?v=dQw4w9WgXcQ"
 echo "== the panel, opened and a quality chosen, before anything is recorded"
 # The recorder has a hard sixty-second window, and run 52892905766 spent it on onboarding and typing:
 # the clip ended just as the panel arrived. Everything before the press happens first now, and the
