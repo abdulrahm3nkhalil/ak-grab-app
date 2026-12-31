@@ -99,6 +99,16 @@ answer_metered() {
   return 0
 }
 
+# The first-run screens ask for three permissions through system dialogs that a uiautomator dump
+# cannot see, so a tap on CONTINUE opens a dialog and the app's screen underneath never moves: run
+# 52924682126 sat on "A FEW THINGS FIRST" for the whole recording. All three are granted up front
+# instead, which turns every row on that screen to "Allowed" and lets CONTINUE advance.
+prepare_permissions() {
+  adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
+  adb shell dumpsys deviceidle whitelist +"$PKG" >/dev/null 2>&1 || true
+  adb shell cmd appops set "$PKG" SCHEDULE_EXACT_ALARM allow >/dev/null 2>&1 || true
+}
+
 echo "== install"
 adb uninstall "$PKG" >/dev/null 2>&1 || true
 adb install -r "$APK" 2>&1 | tail -2 | tee "$OUT/install.txt"
@@ -109,7 +119,7 @@ adb shell dumpsys package "$PKG" | grep -m1 versionName | tr -d '\r' | tee "$OUT
 # Android asks once per install whether the app may show download progress, and its dialog is not in
 # a uiautomator dump, so tapping "Allow" by text never worked: run 52883684028 photographed the dialog
 # twice more. Granting the permission up front means the question is never asked.
-adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
+prepare_permissions
 adb shell wm size 1080x1920 >/dev/null 2>&1 || true
 adb shell wm density 420 >/dev/null 2>&1 || true
 sleep 3
@@ -118,11 +128,17 @@ adb shell wm size | tr -d '\r' | tee "$OUT/size.txt"
 echo "== launch and get past the first-run screens"
 adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1
 sleep 6
-for i in $(seq 1 10); do
+for i in $(seq 1 14); do
   dump "onboarding-$i"
-  if grep -q 'home_link_input\|search_bar\|home_card' "$OUT/onboarding-$i.xml" 2>/dev/null; then break; fi
-  tap_node "onboarding-$i" "Skip" || tap_node "onboarding-$i" "NEXT" || tap_node "onboarding-$i" "Next" || tap_node "onboarding-$i" "CONTINUE" || tap_node "onboarding-$i" "GET STARTED" || tap_node "onboarding-$i" "DONE" || adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1
+  if grep -q 'home_link_input\|home_card' "$OUT/onboarding-$i.xml" 2>/dev/null; then break; fi
+  tap_node "onboarding-$i" "welcome_continue" || tap_node "onboarding-$i" "Skip" || tap_node "onboarding-$i" "NEXT" || tap_node "onboarding-$i" "Next" || tap_node "onboarding-$i" "CONTINUE" || tap_node "onboarding-$i" "GET STARTED" || tap_node "onboarding-$i" "DONE" || adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1
   sleep 3
+  # A tap that changes nothing means a system dialog took the touch; the back key closes it.
+  dump "onboarding-$i-after"
+  if cmp -s <(grep -oE 'text="[^"]*"' "$OUT/onboarding-$i.xml" 2>/dev/null) <(grep -oE 'text="[^"]*"' "$OUT/onboarding-$i-after.xml" 2>/dev/null); then
+    adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1
+    sleep 2
+  fi
 done
 sleep 2
 for _ in 1 2 3; do
