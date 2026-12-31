@@ -198,6 +198,11 @@ if press_download; then
 else
   echo "SHOTS FAIL: the DOWNLOAD button could not be pressed"; exit 1
 fi
+# A burst of pictures with no dumps between them: a 4K YouTube file lands in a few seconds on this
+# runner and a dump costs one to two of them, so the frame that has the queue row on it is chosen from
+# the burst afterwards rather than waited for.
+( for i in $(seq 1 12); do adb exec-out screencap -p > "$OUT/03-burst-$i.png" 2>/dev/null; sleep 0.4; done ) &
+BURST=$!
 GOT=0
 for i in $(seq 1 40); do
   dump "03-running-$i"
@@ -218,6 +223,9 @@ if [ "$GOT" != "1" ]; then
   shot 03-downloading
   echo "   no QUEUE section appeared before the picture; 03-downloading.png is what was on the screen"
 fi
+wait $BURST 2>/dev/null || true
+echo "   burst: $(ls "$OUT"/03-burst-*.png 2>/dev/null | wc -l) frames kept for picking the running one"
+
 
 echo "== 4. the library, after the download has finished"
 for i in $(seq 1 40); do
