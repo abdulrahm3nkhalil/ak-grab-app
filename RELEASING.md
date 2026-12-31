@@ -117,7 +117,12 @@ Nothing is published until all of these are green on the exact commit being rele
    job asserts it.
 5. **The signature check from section 4**, on the signed file.
 
-A red gate is a stop. A skipped gate is not a pass.
+A red gate is a stop. A skipped gate is not a pass, and neither is a cancelled one: `cancelled` on
+these jobs almost always means the job's own `timeout-minutes` ran out, so the cases after that point
+never ran. `release-review` in particular reaches its verdict line and then can sit until the timeout
+cancels it, because something it started is still holding the step open; if its log ends with
+"release error review: no fatal exception in any step" and then the cancellation, the verdict is what
+it says and the cancellation is the harness, not the app.
 
 ## 6. Publish
 
