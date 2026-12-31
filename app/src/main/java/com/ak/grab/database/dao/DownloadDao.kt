@@ -26,6 +26,13 @@ interface DownloadDao {
     @Query("SELECT * FROM downloads WHERE status='Active'")
     fun getActiveDownloads() : Flow<List<DownloadItem>>
 
+    /** The home queue: what is running, and what failed and is still waiting for a decision.
+     *  A failed row used to leave the home screen the moment its status changed, because this queue
+     *  read Active alone, so the retry the row offers could not be reached from anywhere but the
+     *  Library's errored list. The queue reads the failures too and the row draws a Retry. */
+    @Query("SELECT * FROM downloads WHERE status IN ('Active','Error') ORDER BY id ASC")
+    fun getHomeQueueDownloads() : Flow<List<DownloadItem>>
+
     /** Ids of every row that is not running now: a card left over from a kill belongs to one of them. */
     @Query("SELECT id FROM downloads WHERE status != 'Active'")
     fun getDownloadIdsNotActive() : List<Long>

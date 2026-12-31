@@ -209,7 +209,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         val queueRows = view.findViewById<LinearLayout>(R.id.home_queue_rows)
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                downloadViewModel.activeDownloads.collect { items ->
+                downloadViewModel.homeQueueDownloads.collect { items ->
                     renderQueue(queueRows, items)
                     queueBlock?.visibility = if (items.isEmpty()) View.GONE else View.VISIBLE
                     queueVisible = items.isNotEmpty()
@@ -964,7 +964,8 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         val meta: TextView,
         val barTrack: LinearLayout,
         val barFill: View,
-        val barRest: View
+        val barRest: View,
+        val retry: TextView
     )
 
     private val queueRowViews = LinkedHashMap<Long, QueueRowView>()
@@ -1074,12 +1075,30 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         val barRest = View(requireContext())
         barTrack.addView(barFill, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 0f))
         barTrack.addView(barRest, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+        // Retry, on the row itself. A download that fails keeps its row now, so the way to run it
+        // again has to be on that row: the same chip the tile is drawn with, and the same word the
+        // rest of the app uses for it.
+        val retry = TextView(requireContext()).apply {
+            text = requireContext().getString(R.string.ak_retry)
+            setTextColor(requireContext().getColor(R.color.ak_yellow))
+            textSize = 11.5f
+            typeface = androidx.core.content.res.ResourcesCompat.getFont(requireContext(), R.font.ak_pixel)
+            gravity = android.view.Gravity.CENTER
+            setPadding((12 * d).toInt(), (7 * d).toInt(), (12 * d).toInt(), (7 * d).toInt())
+            setBackgroundResource(R.drawable.bg_ak_thumb)
+            visibility = View.GONE
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { leftMargin = (12 * d).toInt() }
+        }
         column.addView(title)
         column.addView(meta)
         column.addView(barTrack)
         row.addView(tile)
         row.addView(column)
-        return QueueRowView(row, tile, title, meta, barTrack, barFill, barRest)
+        row.addView(retry)
+        return QueueRowView(row, tile, title, meta, barTrack, barFill, barRest, retry)
     }
 
     private fun bindQueueRow(
@@ -1095,6 +1114,17 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         )
         row.title.text = queueTitle(item)
         row.meta.text = queueMetaLine(item, index, queueSize, somethingRunning)
+        val failed = item.status == DownloadRepository.Status.Error.toString()
+        row.retry.visibility = if (failed) View.VISIBLE else View.GONE
+        if (failed) {
+            row.retry.setOnClickListener { downloadViewModel.resumeDownload(item.id) }
+            // A frozen bar on a failed row says a number that is no longer true: the failure is the
+            // state, and the retry is the next move.
+            row.barTrack.visibility = View.GONE
+        } else {
+            row.retry.setOnClickListener(null)
+            row.barTrack.visibility = View.VISIBLE
+        }
         // The bar is the same number the meta line prints. It still steps rather than glides -
         // nothing interpolates it - but quantising it to tens made the bar and the percentage
         // disagree for most of a download, which is a row that does not add up on screen.
@@ -1129,7 +1159,11 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                 if (bytes > 1) "${FileUtil.convertFileSize(bytes * percent / 100L)} of $size" else ""
             ).filter { it.isNotBlank() }.joinToString(" · ")
             somethingRunning -> "Waiting · ${index + 1} of $queueSize in queue"
-            else -> listOf(item.status, quality, size).filter { it.isNotBlank() }.joinToString(" · ")
+            else -> listOf(
+                if (item.status == DownloadRepository.Status.Error.toString()) "Failed" else item.status,
+                quality,
+                size
+            ).filter { it.isNotBlank() }.joinToString(" · ")
         }
     }
 
