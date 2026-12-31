@@ -178,7 +178,10 @@ for i in $(seq 1 8); do
   if [ -n "$CUR" ] && [ "$CUR" = "$PREV" ]; then break; fi
   PREV="$CUR"
 done
-sleep 1
+# The list ends mid-row: the More options line is half under the button until the list is nudged up,
+# and a half-cut row in a product picture reads as a broken screen rather than as a list that scrolls.
+adb shell input swipe 540 1450 540 1150 300 >/dev/null 2>&1 || true
+sleep 2
 shot 02-panel
 
 echo "== 3. a download running, with the source's own title on it"

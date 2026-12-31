@@ -74,6 +74,10 @@ for i in $(seq 1 14); do
   grep -q 'design_bottom_sheet' "$OUT/panel-$i.xml" 2>/dev/null && break
 done
 sleep 3
+# the More options line sits at the bottom of the list and is half under the button until the list is
+# nudged up, so the picture is taken after the nudge
+adb shell input swipe 540 1450 540 1150 300 >/dev/null 2>&1 || true
+sleep 2
 shot 01-panel-more-options-line
 dump "01-panel"
 
