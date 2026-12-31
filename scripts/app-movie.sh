@@ -100,12 +100,10 @@ adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1
 sleep 5
 
 LINK="https://vimeo.com/76979871"
-echo "== recording"
-adb shell rm -f /sdcard/movie.mp4 >/dev/null 2>&1 || true
-adb shell screenrecord --size 1080x1920 --bit-rate 8000000 --time-limit 60 /sdcard/movie.mp4 >/dev/null 2>&1 &
-REC=$!
-sleep 3
-mark start
+echo "== the panel, opened and a quality chosen, before anything is recorded"
+# The recorder has a hard sixty-second window, and run 52892905766 spent it on onboarding and typing:
+# the clip ended just as the panel arrived. Everything before the press happens first now, and the
+# recorder only covers the part worth watching.
 dump "home"
 tap_node "home" "home_link_input" || echo "   the home field was not found"
 sleep 2
@@ -121,9 +119,16 @@ for i in $(seq 1 14); do
 done
 mark panel
 sleep 2
-# a quality is chosen the way a person chooses one: the 720p row, then DOWNLOAD
+# 720p rather than the best available: a 2160p file took three and a half minutes to land, which is
+# longer than the clip can hold and longer than anyone wants to watch
 if tap_node "panel-$i" 'text="720p"'; then mark quality; fi
-sleep 1
+sleep 2
+echo "== recording"
+adb shell rm -f /sdcard/movie.mp4 >/dev/null 2>&1 || true
+adb shell screenrecord --size 1080x1920 --bit-rate 8000000 --time-limit 120 /sdcard/movie.mp4 >/dev/null 2>&1 &
+REC=$!
+sleep 2
+mark start
 if press_download; then mark pressed; else echo "MOVIE FAIL: DOWNLOAD could not be pressed"; fi
 sleep 3
 dump "metered"
@@ -143,8 +148,13 @@ for i in $(seq 1 30); do
     sleep 3
     continue
   fi
-  if grep -qE 'text="[0-9]{1,3}%' "$OUT/running-$i.xml" 2>/dev/null; then GOT=1; mark running; fi
-  if [ "$GOT" = "1" ] && [ "$i" -gt 6 ]; then break; fi
+  if grep -qE 'text="[^"]*[0-9]{1,3}%' "$OUT/running-$i.xml" 2>/dev/null; then
+    if [ "$GOT" = "0" ]; then GOT=1; mark running; fi
+  elif [ "$GOT" = "1" ]; then
+    mark finished
+    break
+  fi
+  if [ "$i" -gt 40 ]; then break; fi
 done
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
 sleep 4

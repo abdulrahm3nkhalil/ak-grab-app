@@ -199,7 +199,10 @@ for i in $(seq 1 30); do
     sleep 3
     continue
   fi
-  if grep -qE 'text="[0-9]{1,3}%' "$OUT/03-running-$i.xml" 2>/dev/null; then GOT=1; break; fi
+  # the queue row's line is "2160p (3840x2160) . 12% . 3.4MiB/s . 0:12", so the percentage is in the
+  # middle of the text and a pattern anchored at the start of it never matched: run 52892905766 waited
+  # thirty polls, the download finished, and the picture caught the finished card instead
+  if grep -qE 'text="[^"]*[0-9]{1,3}%' "$OUT/03-running-$i.xml" 2>/dev/null; then GOT=1; break; fi
 done
 adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1
 sleep 3
