@@ -833,6 +833,29 @@ elif [ -s "$OUT/engine-version.txt" ]; then
 elif grep -qE "formats arrived: [1-9]" "$OUT/ring-formats-log.txt" 2>/dev/null; then
   ENGINE_EVIDENCE="the engine returned formats for a real link: $(grep -oE 'formats arrived: [0-9]+' "$OUT/ring-formats-log.txt" | tail -1)"
 fi
+# Run 53041956741 on 3a62d7cb found none of the three and failed here, while the release build of
+# that same commit logged its version on attempt 2 fifteen minutes in: a late engine is normal, and
+# calling it missing after the first fetch wastes a whole run. One more real fetch, then the same
+# three kinds of evidence decide. Nothing is loosened: the assertion still needs an answer.
+if [ -z "$ENGINE_EVIDENCE" ]; then
+  note "the engine has not answered yet: opening one more panel and waiting up to three minutes"
+  open_panel_for "$FIXTURE_BASE/hls/bipbop_16x9_variant.m3u8" "bipbop" "engine-retry" || true
+  for i in $(seq 1 36); do
+    sleep 5
+    adb logcat -d -s AKGrabEngine AKFace > "$OUT/engine-retry-log.txt" 2>/dev/null || true
+    if grep -qE "AKGRAB_ENGINE_VERSION=|formats arrived: [1-9]" "$OUT/engine-retry-log.txt" 2>/dev/null; then
+      note "the engine answered on the retry (poll $i)"
+      break
+    fi
+  done
+  adb logcat -d > "$OUT/logcat.txt" 2>/dev/null || true
+  if grep -E "AKGRAB_ENGINE_VERSION=" "$OUT/logcat.txt" 2>/dev/null | tail -1 > "$OUT/engine-version.txt"; then :; fi
+  if [ -s "$OUT/engine-version.txt" ]; then
+    ENGINE_EVIDENCE="the app logged its engine version after the retry: $(tail -1 "$OUT/engine-version.txt")"
+  elif grep -qE "formats arrived: [1-9]" "$OUT/engine-retry-log.txt" 2>/dev/null; then
+    ENGINE_EVIDENCE="the engine returned formats on the retry: $(grep -oE 'formats arrived: [0-9]+' "$OUT/engine-retry-log.txt" | tail -1)"
+  fi
+fi
 if [ -n "$ENGINE_EVIDENCE" ]; then
   note "$ENGINE_EVIDENCE"
 elif grep -q "libpython" "$OUT/logcat-download.txt" 2>/dev/null; then
