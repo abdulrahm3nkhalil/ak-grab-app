@@ -2115,13 +2115,74 @@ if open_panel_for "$LONG_URL" "$LONG_NAME" "audio-only"; then
   dump ui-audio-panel
   if grep -qiE 'text="[^"]*audio[^"]*"' "$OUT/ui-audio-panel.xml"; then
     echo "   the panel offers an audio row for a direct mp4"
-    # the group has to be the active one before its row can be chosen, the same way the video row is
-    # chosen in the other cases
-    tap_text "AUDIO" >/dev/null 2>&1 || true
-    sleep 3
+    # The row is the one whose text is exactly "Audio", under the AUDIO ONLY header. A plain
+    # tap_text "audio" is not enough and run 53005189127 is the proof: it matched the AUTO row's own
+    # description, "Video with audio, best available", which is above the audio row and already
+    # selected, so the press downloaded the whole mp4 and the file came back with a video stream.
     dump ui-audio-group
-    tap_text "audio" >/dev/null 2>&1 || true
-    sleep 2
+    ROW=$(python3 - "$OUT/ui-audio-group.xml" <<'AROW'
+import re, sys
+try:
+    data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(0)
+row = header = None
+for node in re.finditer(r'<node[^>]*>', data):
+    tag = node.group(0)
+    text = re.search(r'text="([^"]*)"', tag)
+    if not text:
+        continue
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+    if not b:
+        continue
+    x1, y1, x2, y2 = map(int, b.groups())
+    if text.group(1).strip() == "Audio":
+        row = ((x1 + x2) // 2, (y1 + y2) // 2)
+    if text.group(1).strip() == "AUDIO ONLY":
+        header = y1
+if row and (header is None or row[1] >= header):
+    print(row[0], row[1])
+AROW
+)
+    if [ -n "$ROW" ]; then
+      set -- $ROW
+      adb shell input tap "$1" "$2" >/dev/null 2>&1 || true
+      sleep 3
+      dump ui-audio-selected
+      # the selection has to have moved below the AUDIO ONLY header, or the press would download
+      # whatever was selected before and the case would prove nothing
+      SEL=$(python3 - "$OUT/ui-audio-selected.xml" <<'ASEL'
+import re, sys
+try:
+    data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(0)
+header = selected = None
+for node in re.finditer(r'<node[^>]*>', data):
+    tag = node.group(0)
+    text = re.search(r'text="([^"]*)"', tag)
+    if not text:
+        continue
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+    if not b:
+        continue
+    y1 = int(b.group(2))
+    label = text.group(1).strip()
+    if label == "AUDIO ONLY":
+        header = y1
+    if label.lower() == "selected":
+        selected = y1
+print("yes" if header is not None and selected is not None and selected > header else "no")
+ASEL
+)
+      if [ "$SEL" = "yes" ]; then
+        echo "   the audio row is the selected one"
+      else
+        note "the selection did not move to the audio row (ui-audio-selected.xml)"
+      fi
+    else
+      note "the audio row could not be located in the dump (ui-audio-group.xml)"
+    fi
     if press_download; then
       A=""
       for _ in $(seq 1 60); do
