@@ -119,10 +119,9 @@ for i in $(seq 1 14); do
 done
 mark panel
 sleep 2
-# 720p rather than the best available: a 2160p file took three and a half minutes to land, which is
-# longer than the clip can hold and longer than anyone wants to watch
-if tap_node "panel-$i" 'text="720p"'; then mark quality; fi
-sleep 2
+# No quality is tapped: on run 52905510579 that tap changed the sheet under the press and the press
+# then found no DOWNLOAD button at all. The clip shows the panel, the press and the queue row; which
+# quality was chosen is not something a ten-second clip can show anyway.
 echo "== recording"
 adb shell rm -f /sdcard/movie.mp4 >/dev/null 2>&1 || true
 adb shell screenrecord --size 1080x1920 --bit-rate 8000000 --time-limit 120 /sdcard/movie.mp4 >/dev/null 2>&1 &
@@ -156,12 +155,9 @@ for i in $(seq 1 30); do
   fi
   if [ "$i" -gt 40 ]; then break; fi
 done
-adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
+# The clip ends a few seconds after the queue row appears, not at the finished card: a 4K file takes
+# minutes to land and the ten seconds that show the app working are the press and the row counting.
 sleep 4
-mark shade
-dump "shade"
-adb shell cmd statusbar collapse >/dev/null 2>&1 || true
-sleep 2
 mark end
 adb shell pkill -INT screenrecord >/dev/null 2>&1 || true
 wait $REC 2>/dev/null || true
