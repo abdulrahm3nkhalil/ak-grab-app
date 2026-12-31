@@ -2105,8 +2105,56 @@ drain_queue_rows() {
   sleep 6
 }
 
-echo "== a gif lands with no audio, and it is a real gif"
 drain_queue_rows
+
+echo "== audio only, from a direct media link"
+# A direct mp4 arrives as one format carrying both streams, so before this case the panel offered the
+# file and nothing else and there was no way to keep the sound. The row that says "audio" is what the
+# case is for, and the proof is the file that lands: one stream, audio, no picture.
+if open_panel_for "$LONG_URL" "$LONG_NAME" "audio-only"; then
+  dump ui-audio-panel
+  if grep -qiE 'text="[^"]*audio[^"]*"' "$OUT/ui-audio-panel.xml"; then
+    echo "   the panel offers an audio row for a direct mp4"
+    # the group has to be the active one before its row can be chosen, the same way the video row is
+    # chosen in the other cases
+    tap_text "AUDIO" >/dev/null 2>&1 || true
+    sleep 3
+    dump ui-audio-group
+    tap_text "audio" >/dev/null 2>&1 || true
+    sleep 2
+    if press_download; then
+      A=""
+      for _ in $(seq 1 60); do
+        A=$(adb shell "ls -t '/sdcard/Movies/AK Grab' '/sdcard/Music/AK Grab' 2>/dev/null" | tr -d '\r' | grep -i "$LONG_NAME" | head -1)
+        [ -n "$A" ] && break
+        sleep 4
+      done
+      if [ -n "$A" ]; then
+        APATH=$(adb shell "ls '/sdcard/Movies/AK Grab/$A' '/sdcard/Music/AK Grab/$A' 2>/dev/null" | tr -d '\r' | head -1)
+        [ -z "$APATH" ] && APATH="/sdcard/Movies/AK Grab/$A"
+        echo "   the audio-only file is at $APATH"
+        adb pull "$APATH" /tmp/ak-audio-only >/dev/null 2>&1 || true
+        ASTREAMS=$(probe_streams /tmp/ak-audio-only)
+        echo "   $A has streams: $ASTREAMS"
+        case "$ASTREAMS" in
+          *video*) fail "the audio-only download still carries a video stream ($A: '$ASTREAMS')" ;;
+          *audio*) echo "   the audio-only download has no video stream" ;;
+          *) fail "the audio-only download has no audio stream either ($A: '$ASTREAMS')" ;;
+        esac
+      else
+        adb shell "ls -l '/sdcard/Movies/AK Grab' '/sdcard/Music/AK Grab'" > "$OUT/audio-only-dir.txt" 2>&1 || true
+        adb logcat -d -s AKGRAB_WORK DownloadWorker > "$OUT/audio-only-engine.txt" 2>&1 || true
+        fail "no audio-only file landed for the direct mp4 (emulator-out/audio-only-dir.txt, audio-only-engine.txt)"
+      fi
+    fi
+  else
+    fail "no audio row on the panel for a direct mp4 (emulator-out/ui-audio-panel.xml)"
+  fi
+else
+  note "the panel did not open for the direct mp4, so the audio row was not photographed"
+fi
+
+echo "== a gif lands with no audio, and it is a real gif"
 if set_pref video_format gif; then
   adb shell "rm -f '/sdcard/Movies/AK Grab'/*" >/dev/null 2>&1 || true
   if open_panel_for "$GIF_URL" "gif-source" "gif"; then
