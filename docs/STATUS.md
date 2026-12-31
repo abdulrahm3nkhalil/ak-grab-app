@@ -3,6 +3,34 @@
 One page, kept current, so the Saturday verdict is a reading rather than a reconstruction. Every line
 says what makes it true. If a line has no evidence behind it, it says so instead of standing.
 
+## The 4.1.0 release, as it stands on 31 December
+
+- **The asset is the two-ARM universal**, not a split and not the four-ABI universal. Built from
+  8af48a47 (run 52927355875, `apk-only`, `release_abis=arm64-v8a,armeabi-v7a`, green): 112,432,764
+  bytes signed, sha256 `ec8aa6c4d3a00672abc55cf614f0c0b1a910e48af644c2fdcda811f5762de603`, versionCode
+  401000000, `native-code arm64-v8a armeabi-v7a`, certificate `11:CD:5C:1F:...:F0:DA` read out of the
+  signed APK. The arm64 split (66,605,874 bytes, versionCode 401000004) is a fallback only: a release
+  published from a split cannot be replaced by the universal without an uninstall.
+- **The ABI filter is a build rule now**, not a manual trim. Before 8af48a47 the universal carried
+  every ABI the native libraries had, 214 MB with x86 in it; the release variant drops the lib
+  directories the build was not asked for and the universal comes out at 112 MB, which is what 4.0.3
+  shipped.
+- **The gates on 73837838 are the open question.** 73837838 is 8af48a47 plus one commit that touches
+  only `scripts/`, no app code. Run 52935199879 (tag `gates-73837838`) runs `smoke`, `release-smoke`
+  and `release-review`; until its own log lines say pass, the asset is not ready to publish.
+- **The pictures**: 01-home-empty, 02-panel and 04-library are right. 03-downloading is still missing;
+  a burst of screenshots cannot catch a download on this emulator because the 4K file lands between
+  frames, so the frame has to come out of a recording.
+- **The clip** has failed twice and both causes are now fixed, neither proven: run 52924682126 spent
+  the whole recording on the first-run permission screen (fixed in 73837838 by granting notifications,
+  battery and alarms before launch), and run 52930801104 reached the panel on a Vimeo link that yt-dlp
+  could not extract, so the panel said "No results" (fixed in b59784f6 by using the YouTube link the
+  picture job uses).
+- **The animations**: two have moving pictures (the welcome mark typing itself in, and a 58-second
+  walkthrough); eleven are still owed clips. `scripts/app-motion.sh` and the `anim-clips` job record
+  several of them in one run - the onboarding dots, the tab flip, the panel's groups, a held queue
+  row, a delete, a failure, a settings search - and have never been run.
+
 ## Proven today, from a run's own artifacts
 
 - Cut and crop opens on a shared link and the app stays alive. Run 52713081290 logged "Cut and crop
