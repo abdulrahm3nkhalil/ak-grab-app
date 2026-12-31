@@ -43,6 +43,10 @@ PYX
 echo "== install"
 adb uninstall "$PKG" >/dev/null 2>&1 || true
 adb install -r "$APK" 2>&1 | tail -2 | tee "$OUT/install.txt"
+# Android asks once per install whether the app may show download progress, and its dialog is not in
+# a uiautomator dump, so tapping "Allow" by text never worked: run 52883684028 photographed the dialog
+# twice more. Granting the permission up front means the question is never asked.
+adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
 adb shell wm size 1080x1920 >/dev/null 2>&1 || true
 adb shell wm density 420 >/dev/null 2>&1 || true
 sleep 3
@@ -88,19 +92,43 @@ adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1
 sleep 2
 
 echo "== 3. a delete dialog"
+# The library only offers a row to delete once something has been downloaded, and run 52883684028
+# photographed the empty More screen twice because of it. So one small file is downloaded first: the
+# panel from step 1 is still open, its DOWNLOAD is pressed, and the row appears in the library.
 adb shell am force-stop "$PKG" >/dev/null 2>&1
 sleep 2
+adb shell am start -a android.intent.action.SEND -t text/plain \
+  --es android.intent.extra.TEXT "https://vimeo.com/76979871" \
+  -n "$PKG/.receiver.ShareActivity" >/dev/null 2>&1
+for i in $(seq 1 14); do
+  sleep 3
+  dump "dl-panel-$i"
+  grep -q 'design_bottom_sheet' "$OUT/dl-panel-$i.xml" 2>/dev/null && break
+done
+sleep 3
+PRESSED=0
+for i in $(seq 1 8); do
+  dump "dl-press-$i"
+  if tap_node "dl-press-$i" "text=\"DOWNLOAD\"" || tap_node "dl-press-$i" "DOWNLOAD"; then PRESSED=1; break; fi
+  sleep 2
+done
+echo "   pressed DOWNLOAD: $PRESSED"
+for i in $(seq 1 40); do
+  sleep 5
+  dump "dl-wait-$i"
+  if ! grep -qE 'text="[0-9]{1,3}%' "$OUT/dl-wait-$i.xml" 2>/dev/null; then break; fi
+done
+sleep 4
 adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1
-sleep 5
+sleep 4
 dump "library-nav"
 tap_node "library-nav" "Library" || true
 sleep 4
 dump "library"
-# the row's overflow menu, then Delete: whatever the library holds, the dialog's title is the text
 tap_node "library" "More options" || tap_node "library" "⋮" || true
 sleep 3
 dump "row-menu"
-tap_node "row-menu" "Delete" || true
+tap_node "row-menu" "Delete" || tap_node "row-menu" "DELETE" || true
 sleep 3
 dump "delete-dialog"
 shot 03-delete-dialog

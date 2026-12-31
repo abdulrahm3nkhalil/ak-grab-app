@@ -106,6 +106,10 @@ adb shell dumpsys package "$PKG" | grep -m1 versionName | tr -d '\r' | tee "$OUT
 # The emulator this job boots is 320x640, which is not a phone anyone owns and leaves the panel with no
 # room: on that screen the DOWNLOAD button sat off the bottom in a 320x640 dump and could not be found
 # at all. The pictures are taken at a real phone's size instead - 1080x1920 at 420dpi.
+# Android asks once per install whether the app may show download progress, and its dialog is not in
+# a uiautomator dump, so tapping "Allow" by text never worked: run 52883684028 photographed the dialog
+# twice more. Granting the permission up front means the question is never asked.
+adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
 adb shell wm size 1080x1920 >/dev/null 2>&1 || true
 adb shell wm density 420 >/dev/null 2>&1 || true
 sleep 3

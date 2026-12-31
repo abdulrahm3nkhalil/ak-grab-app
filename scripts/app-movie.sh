@@ -76,6 +76,10 @@ PYX
 echo "== install"
 adb uninstall "$PKG" >/dev/null 2>&1 || true
 adb install -r "$APK" 2>&1 | tail -2 | tee "$OUT/install.txt"
+# Android asks once per install whether the app may show download progress, and its dialog is not in
+# a uiautomator dump, so tapping "Allow" by text never worked: run 52883684028 photographed the dialog
+# twice more. Granting the permission up front means the question is never asked.
+adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
 adb shell wm size 1080x1920 >/dev/null 2>&1 || true
 adb shell wm density 420 >/dev/null 2>&1 || true
 sleep 3
