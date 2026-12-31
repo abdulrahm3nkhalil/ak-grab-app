@@ -124,10 +124,21 @@ if press_download; then mark pressed; else echo "MOVIE FAIL: DOWNLOAD could not 
 sleep 3
 dump "metered"
 tap_node "metered" "Download anyway" && mark metered
+# Android asks once per install whether the app may show download progress. Until it is answered the
+# download does not start, and the recording is of a dialog.
+if grep -qE 'text="Allow"' "$OUT/metered.xml" 2>/dev/null; then
+  tap_node "metered" "Allow" && mark allowed
+  sleep 3
+fi
 GOT=0
 for i in $(seq 1 30); do
   sleep 2
   dump "running-$i"
+  if grep -qE 'text="Allow"' "$OUT/running-$i.xml" 2>/dev/null; then
+    tap_node "running-$i" "Allow" && mark allowed
+    sleep 3
+    continue
+  fi
   if grep -qE 'text="[0-9]{1,3}%' "$OUT/running-$i.xml" 2>/dev/null; then GOT=1; mark running; fi
   if [ "$GOT" = "1" ] && [ "$i" -gt 6 ]; then break; fi
 done
