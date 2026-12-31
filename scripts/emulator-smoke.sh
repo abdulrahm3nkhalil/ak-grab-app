@@ -2090,6 +2090,19 @@ reinstall_app_keep_files() {
   adb shell cmd appops set "$PKG" SCHEDULE_EXACT_ALARM allow >/dev/null 2>&1 || true
   adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
   sleep 8
+  # A reinstall is a first install as far as the app is concerned, so the welcome flow is back and
+  # every case after this one would be tapping at onboarding instead of at the app: run 52964115577
+  # is that, with the settings search, the feedback row and the Storage row all reported missing
+  # from screens the run never reached. Walk the flow to the home screen before returning.
+  local i
+  for i in $(seq 1 14); do
+    dump "reinstall-onboarding-$i"
+    grep -q 'home_link_input\|home_card' "$OUT/reinstall-onboarding-$i.xml" 2>/dev/null && break
+    tap_text "Skip" >/dev/null 2>&1 || tap_text "NEXT" >/dev/null 2>&1 \
+      || tap_text "CONTINUE" >/dev/null 2>&1 || tap_text "GET STARTED" >/dev/null 2>&1 \
+      || tap_text "DONE" >/dev/null 2>&1 || adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1
+    sleep 3
+  done
   adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
   sleep 2
   adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
