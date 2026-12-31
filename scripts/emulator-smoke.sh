@@ -2113,8 +2113,11 @@ echo "== audio only, from a direct media link"
 # case is for, and the proof is the file that lands: one stream, audio, no picture.
 if open_panel_for "$LONG_URL" "$LONG_NAME" "audio-only"; then
   dump ui-audio-panel
-  if grep -qiE 'text="[^"]*audio[^"]*"' "$OUT/ui-audio-panel.xml"; then
-    echo "   the panel offers an audio row for a direct mp4"
+  # "No audio for this link" contains the word audio and passed this check for two runs while the
+  # panel was offering nothing at all: the row is what has to be there, and the row is what is
+  # looked for below.
+  if ! grep -qiE 'text="No audio for this link"' "$OUT/ui-audio-panel.xml"; then
+    echo "   the panel does not say there is no audio for a direct mp4"
     # The row is the one whose text is exactly "Audio", under the AUDIO ONLY header. A plain
     # tap_text "audio" is not enough and run 53005189127 is the proof: it matched the AUTO row's own
     # description, "Video with audio, best available", which is above the audio row and already
@@ -2190,7 +2193,7 @@ ASEL
         note "the selection did not move to the audio row (ui-audio-selected.xml)"
       fi
     else
-      note "the audio row could not be located in the dump (ui-audio-group.xml)"
+      fail "the audio row could not be located under the AUDIO ONLY header (emulator-out/ui-audio-group.xml)"
     fi
     if press_download; then
       A=""
@@ -2218,7 +2221,7 @@ ASEL
       fi
     fi
   else
-    fail "no audio row on the panel for a direct mp4 (emulator-out/ui-audio-panel.xml)"
+    fail "the panel says there is no audio for a direct mp4, so there is no row to choose (emulator-out/ui-audio-panel.xml)"
   fi
 else
   note "the panel did not open for the direct mp4, so the audio row was not photographed"

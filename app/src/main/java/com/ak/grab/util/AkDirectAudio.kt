@@ -22,6 +22,8 @@ import com.ak.grab.database.models.Format
  */
 object AkDirectAudio {
 
+    private val AUDIO_EXTENSIONS = setOf("m4a", "mp3", "ogg", "oga", "opus", "wav", "flac")
+
     private val MEDIA_EXTENSIONS = setOf(
         "mp4", "m4v", "webm", "mkv", "mov", "avi", "flv", "ts",
         "m4a", "mp3", "ogg", "oga", "opus", "wav", "flac"
@@ -31,14 +33,16 @@ object AkDirectAudio {
         if (formats.size != 1) return formats
         val only = formats.first()
         if (formats.any { it.format_note.contains("audio", ignoreCase = true) }) return formats
-        if (!isDirectMedia(url)) return formats
-        val hasVideo = only.vcodec.isNotBlank() && !only.vcodec.equals("none", ignoreCase = true)
-        if (!hasVideo) return formats
-        // The extractor does not probe a direct file, so it often reports acodec as "none" even when
-        // the file carries sound - run 53014304672's panel said "No audio for this link" for a file
-        // made with an aac stream. The row is offered whenever the file has a video codec; a file
-        // that really is silent then fails the audio download and offers its Retry, which is honest,
-        // where refusing the row for every direct file would leave the feature invisible.
+        val extension = extensionOf(url)
+        if (extension !in MEDIA_EXTENSIONS) return formats
+        if (extension in AUDIO_EXTENSIONS) return formats
+        if (only.vcodec.equals("none", ignoreCase = true)) return formats
+        // The extractor does not probe a direct file: it reports the codecs as unknown, or as "none",
+        // for a file that plainly has both streams. Run 53014304672 and 53024669625 both said "No
+        // audio for this link" for a fixture made with a real aac track, and the first version of
+        // this check trusted those codecs and so never offered the row. The extension is the only
+        // honest signal available, so the row is offered for a direct media file that is not already
+        // audio, and a file that really is silent fails its audio download and offers the Retry.
 
         formats.add(
             Format(
@@ -60,9 +64,8 @@ object AkDirectAudio {
         return formats
     }
 
-    private fun isDirectMedia(url: String): Boolean {
+    private fun extensionOf(url: String): String {
         val path = url.substringBefore('?').substringBefore('#')
-        val extension = path.substringAfterLast('.', "").lowercase()
-        return extension in MEDIA_EXTENSIONS
+        return path.substringAfterLast('.', "").lowercase()
     }
 }
