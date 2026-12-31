@@ -2223,10 +2223,18 @@ ASEL
     else
       fail "the audio row could not be located under the AUDIO ONLY header (emulator-out/ui-audio-group.xml)"
     fi
+    # A file from an earlier case carries this same name, and `ls -t | head -1` would hand the probe
+    # the video case's own download and then blame the audio row for a video stream. Only a file
+    # written after this press counts.
+    T0DEV=$(adb shell date +%s 2>/dev/null | tr -d '\r')
+    T0DEV=${T0DEV:-0}
     if press_download; then
       A=""
       for _ in $(seq 1 60); do
-        A=$(adb shell "ls -t '/sdcard/Movies/AK Grab' '/sdcard/Music/AK Grab' 2>/dev/null" | tr -d '\r' | grep -i "$LONG_NAME" | head -1)
+        for cand in $(adb shell "ls '/sdcard/Movies/AK Grab' '/sdcard/Music/AK Grab' 2>/dev/null" | tr -d '\r' | grep -i "$LONG_NAME"); do
+          M=$(adb shell "stat -c %Y '/sdcard/Movies/AK Grab/$cand' 2>/dev/null || stat -c %Y '/sdcard/Music/AK Grab/$cand' 2>/dev/null" | tr -d '\r' | head -1)
+          if [ -n "$M" ] && [ "$M" -ge "$T0DEV" ] 2>/dev/null; then A="$cand"; break; fi
+        done
         [ -n "$A" ] && break
         sleep 4
       done
