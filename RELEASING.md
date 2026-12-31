@@ -63,6 +63,19 @@ gh workflow run emulator.yml --ref <branch> \
 needs boots only those emulators; nineteen at once starve the runners and the ones that lose the race
 fail with whatever their first assertion happened to be.
 
+**The asset is the universal APK, and it must be the two-ARM one.** The build makes three files: the
+arm64 split, the armeabi-v7a split, and the universal. Publish the universal. It is 112 MB with the
+two ARM sets and it is the file 4.0.3 shipped, so an update installs over it. The splits carry a
+higher versionCode than the universal (401000004 against 401000000 for 4.1.0, because Gradle adds an
+ABI number to each split), and Android will not install a lower versionCode over a higher one: a
+release published from a split cannot be replaced by the universal without an uninstall. One APK per
+release, and it is the universal.
+
+Until 8af48a47 the `release_abis` input only decided which split APKs were built; the universal took
+every ABI the native libraries carried and came out at 214 MB with x86 and x86_64 inside. The release
+variant now drops the lib directories that are not in the requested set, so the universal comes out at
+112 MB. Debug keeps all four, because the emulator runs x86_64.
+
 ## 4. Sign it with the app's key
 
 The build signs with `keystore.properties` if that file exists in the repository root:
