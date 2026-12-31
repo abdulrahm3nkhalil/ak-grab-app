@@ -2074,7 +2074,30 @@ wait_for_file() {
   return 1
 }
 
+# A reinstall that keeps the card's files and drops the app's data, the queue with it.
+#
+# The queue runs one download at a time, by design, and a case that force-stops the app in the
+# middle of one can leave a row Active with no worker behind it. Run 52950108990 is the evidence:
+# item 6 sat Active from 11:22 and every later download deferred behind it - "start deferred: an
+# item is already being processed; retrying" for six minutes - so the gif case waited for a gif that
+# was never started. Reinstalling clears the rows, and the files already downloaded stay on the
+# card, so the cases after this one still have something to look at.
+reinstall_app_keep_files() {
+  adb uninstall "$PKG" >/dev/null 2>&1 || true
+  adb install -r "$APK" > "$OUT/reinstall.txt" 2>&1 || { harness_fail "the APK would not reinstall before the gif case (emulator-out/reinstall.txt)"; return 1; }
+  adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
+  adb shell dumpsys deviceidle whitelist +"$PKG" >/dev/null 2>&1 || true
+  adb shell cmd appops set "$PKG" SCHEDULE_EXACT_ALARM allow >/dev/null 2>&1 || true
+  adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
+  sleep 8
+  adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+  sleep 2
+  adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
+  sleep 6
+}
+
 echo "== a gif lands with no audio, and it is a real gif"
+reinstall_app_keep_files
 if set_pref video_format gif; then
   adb shell "rm -f '/sdcard/Movies/AK Grab'/*" >/dev/null 2>&1 || true
   if open_panel_for "$GIF_URL" "gif-source" "gif"; then
@@ -2563,6 +2586,17 @@ adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
 sleep 2
 adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
 sleep 6
+# The app comes back on whatever it was showing, and on run 52950108990 that was the download
+# panel's MORE OPTIONS sheet: the case tapped "More", hit the sheet, and reported a missing Storage
+# row it never saw. Back out to the app's own home first, then take the tab.
+for _ in 1 2 3; do
+  dump "ui-storage-back"
+  grep -q 'home_link_input\|home_card' "$OUT/ui-storage-back.xml" 2>/dev/null && break
+  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+  sleep 2
+done
+tap_text "Home" >/dev/null 2>&1 || true
+sleep 2
 tap_text "More" >/dev/null 2>&1 || true
 sleep 3
 if tap_text "Storage" >/dev/null 2>&1; then
