@@ -1571,6 +1571,20 @@ ZQ4
         break
       fi
     done
+    # The SponsorBlock dialog's list. This fixture is a local mp4 with no video id, so there is no
+    # preview to read and the entries are the plain category names: that is the fallback path, and it
+    # is the one this run can assert. The counts themselves need a real video id, which is a third
+    # party answering, and a gate does not depend on somebody else's data.
+    if grep -q 'text="Sponsors"' "$OUT/ui-sponsorblock.xml" 2>/dev/null; then
+      echo "   the SponsorBlock dialog lists its categories"
+      if grep -q "cuts," "$OUT/ui-sponsorblock.xml" 2>/dev/null; then
+        fail "the SponsorBlock dialog showed cut counts for a link with no video id (emulator-out/ui-sponsorblock.xml)"
+      else
+        echo "   and it shows the plain names, because this link has no video id to preview"
+      fi
+    else
+      fail "the SponsorBlock dialog did not list its categories (emulator-out/ui-sponsorblock.xml)"
+    fi
   else
     note "could not open More options, so the file name screen was not reached"
   fi

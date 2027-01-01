@@ -5,6 +5,19 @@ says what makes it true. If a line has no evidence behind it, it says so instead
 
 ## After 4.1.0: what is in the tree and what is proven
 
+- **The SponsorBlock dialog says what each category would cut.** It reads the public service the
+  skipping already uses and puts the count and length into each line; when the service does not answer
+  the plain names stay, because a preview that could not be read must not look like nothing will be
+  cut. The endpoint needs the first four hex characters of the id's SHA-256 and answers every video
+  sharing that prefix, so picking this video's segments out is the client's job - verified against the
+  live service before the code was written. Unit tests cover the prefix, the filter, the totals and the
+  video-id reading; Android CI is green on e351e877 (unit tests and all three release builds).
+- **What no case asserts about it, and why:** the counts themselves. The smoke's fixture is a local mp4
+  with no video id, so the preview is never asked for and the dialog takes the fallback path - which
+  the smoke does assert, both that the categories are listed and that no counts appear. A case that
+  asserted real counts would need a real YouTube link, and a gate that depends on a third party is not
+  a gate.
+
 - **Lyrics fall back to a second source.** lrclib first, then lrc.red, both endpoints checked against
   the live service before the code was written (`/search.json?q=` and `/s/<ISRC>.ttml`). Matching is
   stricter than lrclib's on purpose: artist, title and duration all have to agree, because the live
