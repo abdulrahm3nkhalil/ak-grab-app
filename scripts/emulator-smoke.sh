@@ -2191,28 +2191,31 @@ AROW
       dump ui-audio-selected
       # the selection has to have moved below the AUDIO ONLY header, or the press would download
       # whatever was selected before and the case would prove nothing
+      # The row shows its selection as the view's own selected state, not as a "selected" word: only
+      # the AUTO row carries that word. The check used to look for the word below the header, which
+      # no row could ever satisfy, and it printed "the selection did not move" over a run whose
+      # download was a real audio-only file (53059009854).
       SEL=$(python3 - "$OUT/ui-audio-selected.xml" <<'ASEL'
 import re, sys
 try:
     data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
 except OSError:
     sys.exit(0)
-header = selected = None
+header = None
+chosen = False
 for node in re.finditer(r'<node[^>]*>', data):
     tag = node.group(0)
     text = re.search(r'text="([^"]*)"', tag)
-    if not text:
-        continue
     b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
     if not b:
         continue
     y1 = int(b.group(2))
-    label = text.group(1).strip()
-    if label == "AUDIO ONLY":
+    if text and text.group(1).strip() == "AUDIO ONLY":
         header = y1
-    if label.lower() == "selected":
-        selected = y1
-print("yes" if header is not None and selected is not None and selected > header else "no")
+    sel = re.search(r'selected="true"', tag)
+    if sel and header is not None and y1 >= header:
+        chosen = True
+print("yes" if chosen else "no")
 ASEL
 )
       if [ "$SEL" = "yes" ]; then

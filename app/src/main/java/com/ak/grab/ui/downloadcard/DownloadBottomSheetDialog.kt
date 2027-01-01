@@ -78,6 +78,12 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
     private lateinit var fragmentAdapter: DownloadGroupsHost
     private var activeGroup = DownloadGroupsHost.VIDEO
     private var autoFormat: com.ak.grab.database.models.Format? = null
+    // What the person tapped on the face. The face's selected row used to be read back from the
+    // group's download item, and that item is created in a coroutine after the group is attached: a
+    // tap on the audio row set nothing in time, so the panel still showed AUTO as the chosen row
+    // even though the download used the audio group (run 53059009854). The tap is remembered here,
+    // and the item is told about it as soon as the item exists.
+    private var chosenFormat: com.ak.grab.database.models.Format? = null
     private var videoAvailable = true
     private var commandAvailable = true
     private val groupHeaders = arrayOfNulls<TextView>(3)
@@ -1007,7 +1013,14 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         val videoItem = runCatching { videoFragment?.downloadItem }.getOrNull()
         val audioItem = runCatching { audioFragment?.downloadItem }.getOrNull()
         if (autoFormat == null) autoFormat = videoItem?.format
-        val selectedId = if (activeGroup == DownloadGroupsHost.AUDIO) {
+        // the chosen format reaches the group's item the moment that item exists
+        chosenFormat?.let { chosen ->
+            val target = if (activeGroup == DownloadGroupsHost.AUDIO) audioItem else videoItem
+            runCatching {
+                if (target != null && target.format?.format_id != chosen.format_id) target.format = chosen
+            }
+        }
+        val selectedId = chosenFormat?.format_id ?: if (activeGroup == DownloadGroupsHost.AUDIO) {
             audioItem?.format?.format_id
         } else {
             videoItem?.format?.format_id
@@ -1040,6 +1053,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             // the sheet did not open with used to write its format into nothing. The row then looked
             // unselectable - run 53050751546 tapped the audio row and the next dump still had AUTO
             // selected, so the download came back with the picture in it.
+            chosenFormat = chosen
             when {
                 chosen == null -> {
                     activateGroup(DownloadGroupsHost.VIDEO)
@@ -1066,6 +1080,9 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                 }
             }
             buildFace()
+            // the audio group's item is made in a coroutine, so one more render a moment later is
+            // what makes the chosen row and the item agree
+            view?.postDelayed({ runCatching { buildFace() } }, 400)
         }
         runCatching { updateFaceSummary() }
     }
