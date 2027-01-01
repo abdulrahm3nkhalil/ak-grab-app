@@ -12,6 +12,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import com.ak.grab.R
 import com.ak.grab.database.models.DownloadItem
+import com.ak.grab.util.AkMotion
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -109,6 +110,9 @@ class FileNameBottomSheetDialog(
             rowView.findViewById<TextView>(R.id.mo_row_title).setText(row.title)
             rowView.findViewById<TextView>(R.id.mo_row_summary).text = row.summary()
             rowView.setOnClickListener { row.onClick() }
+            rowView.setOnTouchListener(
+                AkMotion.nudgeOnPress(rowView, rowView.findViewById(R.id.mo_row_chevron))
+            )
             rowsContainer.addView(rowView)
             inflated += row to rowView
         }

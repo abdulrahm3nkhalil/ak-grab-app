@@ -34,6 +34,9 @@ class GenericDownloadAdapter(onItemClickListener: OnItemClickListener, activity:
     var inverted: Boolean
     private val sharedPreferences: SharedPreferences
 
+    /** Downloads whose failure has already been shown in the accent; one blink per failure. */
+    private val blinked = mutableSetOf<Long>()
+
     init {
         checkedItems = mutableSetOf()
         this.onItemClickListener = onItemClickListener
@@ -104,6 +107,21 @@ class GenericDownloadAdapter(onItemClickListener: OnItemClickListener, activity:
                 type.text = activity.getString(R.string.command)
             }
         }
+
+        // Retry belongs to a row that failed or was cancelled, and to no other row: the same card
+        // draws history and the queue, where a retry would be a button with nothing to do.
+        val retry = card.findViewById<MaterialButton>(R.id.ak_retry)
+        retry?.isVisible = item.status == "Error" || item.status == "Cancelled"
+        // The news arrives once. A row re-bound while the list scrolls is the same failure, so the
+        // ids that have already said it are kept and never say it again.
+        if (item.status == "Error" && blinked.add(item.id)) {
+            com.ak.grab.util.AkMotion.blinkStrokeOnce(
+                card,
+                androidx.core.content.ContextCompat.getColor(activity, R.color.ak_yellow),
+                card.strokeColor
+            )
+        }
+        retry?.setOnClickListener { onItemClickListener.onRetryClick(item.id) }
 
         val incognitoLabel = card.findViewById<MaterialButton>(R.id.incognitoLabel)
         incognitoLabel.isVisible = item.incognito
@@ -242,6 +260,9 @@ class GenericDownloadAdapter(onItemClickListener: OnItemClickListener, activity:
 
     interface OnItemClickListener {
         fun onActionButtonClick(itemID: Long)
+
+        /** The row's own retry. A screen that does not offer one inherits a no-op. */
+        fun onRetryClick(itemID: Long) {}
         fun onCardClick(itemID: Long)
         fun onCardSelect(isChecked: Boolean, position: Int)
     }

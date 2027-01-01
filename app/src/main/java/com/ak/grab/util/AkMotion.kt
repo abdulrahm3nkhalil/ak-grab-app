@@ -1,5 +1,7 @@
 package com.ak.grab.util
 
+import android.view.MotionEvent
+import android.view.View
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.Interpolator
 import android.view.animation.LinearInterpolator
@@ -86,4 +88,66 @@ object AkMotion {
 
     /** A shake: one pass out and back, then still. */
     val SHAKE_CURVE: Interpolator = DecelerateInterpolator(1.2f)
+
+    /**
+     * The chevron of a row that opens something else: it moves [NUDGE_DP] to the right while the row
+     * is held and comes back when it is let go. The row itself does not move, and nothing is drawn
+     * behind it - the movement says "this goes somewhere", which is what the tap is about to do.
+     *
+     * Returning false leaves the click to the row's own listener, so this can sit on a view that
+     * already has a click without taking it away.
+     */
+    fun nudgeOnPress(row: View, chevron: View): View.OnTouchListener {
+        val distance = NUDGE_DP * row.resources.displayMetrics.density
+        return View.OnTouchListener { _, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> chevron.animate().translationX(distance)
+                    .setDuration(PRESS).setInterpolator(STEP).start()
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> chevron.animate().translationX(0f)
+                    .setDuration(PRESS).setInterpolator(STEP).start()
+            }
+            false
+        }
+    }
+
+    /**
+     * A row that failed says so once, in the accent, and then stays still: the card's stroke goes to
+     * [accent] and back to [resting] over [SHAKE]. Nothing moves - a row that jumps in a list somebody
+     * is reading is noise - because the colour is the part that carries the news.
+     */
+    fun blinkStrokeOnce(card: com.google.android.material.card.MaterialCardView, accent: Int, resting: Int) {
+        val evaluator = android.animation.ArgbEvaluator()
+        android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = SHAKE
+            interpolator = STEP
+            addUpdateListener { animator ->
+                val t = animator.animatedFraction
+                // out to the accent by the middle of the blink, back to the resting colour by the end
+                val strength = if (t < 0.5f) t * 2f else (1f - t) * 2f
+                card.strokeColor = evaluator.evaluate(strength, resting, accent) as Int
+            }
+            start()
+        }
+    }
+
+    /**
+     * A row that can be pressed lifts by [LIFT_DP] under the finger and settles back when it is let
+     * go - the spec's "1dp of travel" press. The row moves, not its label, and nothing changes
+     * colour. Returning false leaves the click and the long press to the view's own listeners.
+     */
+    fun liftOnPress(row: View): View.OnTouchListener {
+        val distance = LIFT_DP * row.resources.displayMetrics.density
+        return View.OnTouchListener { _, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> row.animate().translationY(-distance)
+                    .setDuration(PRESS).setInterpolator(STEP).start()
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> row.animate().translationY(0f)
+                    .setDuration(PRESS).setInterpolator(STEP).start()
+            }
+            false
+        }
+    }
+
+    const val LIFT_DP = 1f
+    const val NUDGE_DP = 2f
 }

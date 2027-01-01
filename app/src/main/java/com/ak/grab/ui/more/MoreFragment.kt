@@ -61,6 +61,14 @@ class MoreFragment : Fragment() {
         terminateApp = view.findViewById(R.id.terminate)
         settings = view.findViewById(R.id.settings)
 
+        view.findViewById<android.view.View>(R.id.feedback)?.setOnClickListener {
+            com.ak.grab.util.AkFeedback.send(requireContext())
+        }
+
+        view.findViewById<android.view.View>(R.id.storage)?.setOnClickListener {
+            findNavController().navigate(R.id.storageFragment)
+        }
+
         // the credit line, wired to the same constant the home screen uses
         view.findViewById<android.view.View>(R.id.more_credit)?.setOnClickListener {
             com.ak.grab.util.AkCredit.open(requireActivity())

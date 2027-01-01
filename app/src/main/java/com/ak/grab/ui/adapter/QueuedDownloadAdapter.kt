@@ -184,7 +184,10 @@ class QueuedDownloadAdapter(onItemClickListener: OnItemClickListener, activity: 
             card.isChecked = false
             card.strokeWidth = 0
         }
-        card.findViewById<View>(R.id.card_content).setOnClickListener {
+        val content = card.findViewById<View>(R.id.card_content)
+        // the row lifts under the finger and settles back; the click and the long press stay its own
+        content.setOnTouchListener(com.ak.grab.util.AkMotion.liftOnPress(content))
+        content.setOnClickListener {
             if (checkedItems.size > 0 || inverted) {
                 checkCard(card, item.id, position)
             } else {

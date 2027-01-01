@@ -1,102 +1,181 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The notification card, drawn for the width the platform actually gives it.
 
-     Measured on API 34 (docs/BUILD-NOTES.md): the shade hands a decorated custom view 311.2dp of a
-     379.4dp row, so the render's 380dp card cannot be built as drawn. This is the card redesigned for
-     311.2dp, and scripts/card-mockup.py draws it at 1:1 for comparison:
+     Measured on API 34 (docs/BUILD-NOTES.md): the decorated template hands the card a slot narrower
+     than the row it sits in. The card used to ask for the row's own width and was clamped, so its
+     fill was drawn wide and then cut: square right corners, no end padding, the title's ellipsis on
+     the cut edge. It takes the slot now, and the template centres it, so the fill's corners and its
+     padding both survive and the gutters are equal.
 
-       ring 40dp, 12dp in from the card's edge (the render's 48dp gives 8dp to the text column)
-       the label and the percentage share one line - the percentage used to own a column at the card's
-       right edge, and that column cost the file name its width
+       ring 40dp, 12dp in from the card's edge
+       the label and the percentage share one line
        the title is one line, cut at its end; the path is one line, cut at its start, because a path
        says where it is going at its end
        the height follows the text with 74dp as the floor, so 200% text grows the card instead of
        clipping it; at that size the path is hidden and belongs to the expanded card
 
-     The card's own fill and corner radius are not ours to set: the shade draws the row, and this
-     layout is what goes inside it. -->
+     The action row at the bottom is ours, not the system's. The system's row for a decorated custom
+     view draws its two buttons packed to the left with no divider, which is what "Open file  Share"
+     with a gap to the right was; this row splits them evenly and draws the divider itself, so it
+     looks the same on every phone. It is empty and gone unless the card is a finished download. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/notif_card_root"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:minHeight="74dp"
-    android:orientation="horizontal"
+    android:orientation="vertical"
     android:background="@drawable/bg_ak_notif_card"
-    android:gravity="center_vertical"
     android:paddingStart="12dp"
     android:paddingEnd="12dp"
     android:paddingTop="8dp"
-    android:paddingBottom="8dp"
-    android:baselineAligned="false">
-
-    <ImageView
-        android:id="@+id/notif_ring"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:scaleType="fitCenter"
-        android:contentDescription="@null" />
+    android:paddingBottom="8dp">
 
     <LinearLayout
-        android:layout_width="0dp"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:layout_marginStart="10dp"
-        android:orientation="vertical">
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:baselineAligned="false">
 
+        <ImageView
+            android:id="@+id/notif_ring"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:scaleType="fitCenter"
+            android:contentDescription="@null" />
+
+        <!-- The content column is given the card's real width instead of the row's. The shade hands
+             this view a slot narrower than the row it is measured in (311.2dp of 379.4dp, see the
+             header), so with a weighted width the column extended past the drawn card and both text
+             lines were cut at the card's edge with their ellipsis outside it. 311.2 - 12 - 12 - 40 - 10
+             = 237.2dp. The column asks for 233dp instead: those 4dp are the gap between the title's
+             ellipsis and the card's edge, so a cut title reads as cut rather than as clipped. -->
         <LinearLayout
-            android:layout_width="match_parent"
+            android:layout_width="233dp"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:baselineAligned="true">
+            android:layout_marginStart="10dp"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:baselineAligned="true">
+
+                <TextView
+                    android:id="@+id/notif_label"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:includeFontPadding="false"
+                    android:fontFamily="@font/ak_pixel"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:text="@string/notification_app_label"
+                    android:textColor="@color/ak_dim"
+                    android:textSize="9sp" />
+
+                <TextView
+                    android:id="@+id/notif_right"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:includeFontPadding="false"
+                    android:fontFamily="@font/ak_pixel"
+                    android:gravity="center_vertical"
+                    android:maxLines="1"
+                    android:textColor="@color/ak_yellow"
+                    android:textSize="13sp" />
+            </LinearLayout>
 
             <TextView
-                android:id="@+id/notif_label"
-                android:layout_width="0dp"
+                android:id="@+id/notif_title"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
+                android:layout_marginTop="2.5dp"
                 android:includeFontPadding="false"
-                android:fontFamily="@font/ak_pixel"
-                android:maxLines="1"
+                android:fontFamily="sans-serif"
                 android:ellipsize="end"
-                android:text="@string/notification_app_label"
-                android:textColor="@color/ak_dim"
-                android:textSize="9sp" />
+                android:maxLines="1"
+                android:textColor="@color/ak_ink"
+                android:textSize="13sp" />
 
             <TextView
-                android:id="@+id/notif_right"
-                android:layout_width="wrap_content"
+                android:id="@+id/notif_detail"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
+                android:layout_marginTop="3dp"
                 android:includeFontPadding="false"
-                android:fontFamily="@font/ak_pixel"
-                android:gravity="center_vertical"
+                android:fontFamily="sans-serif"
+                android:ellipsize="start"
                 android:maxLines="1"
-                android:textColor="@color/ak_yellow"
-                android:textSize="13sp" />
+                android:textColor="@color/ak_dim"
+                android:textSize="11sp" />
+
+            <!-- The same line for large text: the destination alone, cut at its end. At 200 percent
+                 the prefixed line cut at its start and read "...ed to Movies/AK Grab", which looks
+                 broken rather than cut, so at that size the card drops the two words that carry no
+                 information and never shows a leading ellipsis. -->
+            <TextView
+                android:id="@+id/notif_detail_plain"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:includeFontPadding="false"
+                android:fontFamily="sans-serif"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/ak_dim"
+                android:textSize="11sp"
+                android:visibility="gone" />
         </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/notif_actions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:orientation="horizontal"
+        android:visibility="gone">
 
         <TextView
-            android:id="@+id/notif_title"
-            android:layout_width="match_parent"
+            android:id="@+id/notif_action_open"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2.5dp"
-            android:includeFontPadding="false"
-            android:fontFamily="sans-serif"
-            android:ellipsize="end"
-            android:maxLines="1"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:paddingVertical="10dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:text="@string/Open_File"
             android:textColor="@color/ak_ink"
             android:textSize="13sp" />
 
+        <!-- Measured off his own 4.0.3 frame rather than guessed: 1dp wide, 17dp tall, 25 percent
+             white, vertically centred. It is a short line in the middle of the row, not a full
+             height rule, and at full height it would read heavier than his phone does today. -->
+        <!-- An ImageView, not a View: a plain android.view.View is not remotable, so the whole
+             card's RemoteViews failed to inflate and SystemUI dropped the finished notification -
+             the shade fell back to the empty group summary. Same 1dp by 17dp, same 25 percent white. -->
+        <ImageView
+            android:layout_width="1dp"
+            android:layout_height="17dp"
+            android:layout_gravity="center_vertical"
+            android:background="#40FFFFFF"
+            android:contentDescription="@null" />
+
         <TextView
-            android:id="@+id/notif_detail"
-            android:layout_width="match_parent"
+            android:id="@+id/notif_action_share"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="3dp"
-            android:includeFontPadding="false"
-            android:fontFamily="sans-serif"
-            android:ellipsize="start"
-            android:maxLines="1"
-            android:textColor="@color/ak_dim"
-            android:textSize="11sp" />
+            android:layout_weight="1"
+            android:gravity="center"
+            android:paddingVertical="10dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:text="@string/share"
+            android:textColor="@color/ak_ink"
+            android:textSize="13sp" />
     </LinearLayout>
 </LinearLayout>

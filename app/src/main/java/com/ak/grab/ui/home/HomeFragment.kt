@@ -209,10 +209,28 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         val queueRows = view.findViewById<LinearLayout>(R.id.home_queue_rows)
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                downloadViewModel.activeDownloads.collect { items ->
+                downloadViewModel.homeQueueDownloads.collect { items ->
                     renderQueue(queueRows, items)
-                    queueBlock?.visibility = if (items.isEmpty()) View.GONE else View.VISIBLE
-                    queueVisible = items.isNotEmpty()
+                    renderPendingRow(queueRows, items)
+                    val standing = AkPendingRow.pending.value != null
+                    queueBlock?.visibility =
+                        if (items.isEmpty() && !standing) View.GONE else View.VISIBLE
+                    queueVisible = items.isNotEmpty() || standing
+                    updateHomeEmpty()
+                }
+            }
+        }
+
+        // The provisional row: the press publishes it before the database row exists, so it is drawn
+        // from its own state rather than from the queue's list (#14 of the fifteen).
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                AkPendingRow.pending.collect {
+                    renderPendingRow(queueRows, queueShown)
+                    val standing = AkPendingRow.pending.value != null
+                    queueBlock?.visibility =
+                        if (queueShown.isEmpty() && !standing) View.GONE else View.VISIBLE
+                    queueVisible = queueShown.isNotEmpty() || standing
                     updateHomeEmpty()
                 }
             }
@@ -244,9 +262,33 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                             .setDuration(AkMotion.STAMP)
                             .setInterpolator(AkMotion.HARD)
                             .start()
+                        // the row says where the file went before it leaves, with the same line the
+                        // footer carries, so the last thing seen on that row is the answer to "where
+                        // is it", not a row that simply disappears
+                        val kind = when (item.type) {
+                            com.ak.grab.database.enums.DownloadType.audio -> "audio"
+                            com.ak.grab.database.enums.DownloadType.video -> "video"
+                            else -> "other"
+                        }
+                        runCatching {
+                            row.meta.text = getString(
+                                R.string.home_saved_line,
+                                com.ak.grab.util.FileUtil.destinationBreadcrumb(requireContext(), kind)
+                            )
+                        }
                         val finishedId = event.downloadItemID
                         viewLifecycleOwner.lifecycleScope.launch {
                             delay(1200)
+                            // it leaves by sliding out over its own width, ROW_OUT, then the list
+                            // closes the gap: the same movement the spec gives a row leaving
+                            val width = row.root.width.toFloat()
+                            if (width > 0f) {
+                                row.root.animate().translationX(-width)
+                                    .setDuration(AkMotion.ROW_OUT)
+                                    .setInterpolator(AkMotion.HARD)
+                                    .start()
+                                delay(AkMotion.ROW_OUT)
+                            }
                             queueFinished.remove(finishedId)
                             queueLastKnown.remove(finishedId)
                             renderQueue(queueContainer, queueShown)
@@ -546,8 +588,26 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                     showClipboardFab = this.isNotEmpty()
                     clipboardFab?.isVisible = showClipboardFab
                     clipboardFab?.setOnClickListener {
-                        if (this.size == 1){
-                            searchView?.setText(this.first())
+                        // The list above was read in onResume and can be minutes old: he copies
+                        // something, comes back to the app, and the button still holds the previous
+                        // clip. It is read again at the press, so the button can only act on what is
+                        // on the clipboard at that moment.
+                        val links = checkClipboard().orEmpty()
+                        if (links.isEmpty()) {
+                            // No link is not a search. Saying so is the whole fix: with nothing to
+                            // use, the screen kept showing whatever results it already had, which
+                            // reads as the app going and fetching videos of its own.
+                            com.google.android.material.snackbar.Snackbar
+                                .make(
+                                    requireView(),
+                                    R.string.ak_no_link,
+                                    com.google.android.material.snackbar.Snackbar.LENGTH_SHORT
+                                )
+                                .show()
+                            return@setOnClickListener
+                        }
+                        if (links.size == 1){
+                            searchView?.setText(links.first())
                             showClipboardFab = false
                             clipboardFab?.isVisible = false
                             initSearch(searchView!!)
@@ -557,7 +617,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                                 withContext(Dispatchers.IO){
                                     delay(500)
                                 }
-                                this@apply.forEach {
+                                links.forEach {
                                     onSearchSuggestionAdd(it)
                                 }
                             }
@@ -775,7 +835,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
 //                }
 //                textView.setOnLongClickListener {
 //                    val deleteDialog = MaterialAlertDialogBuilder(requireContext())
-//                    deleteDialog.setTitle(getString(R.string.you_are_going_to_delete) + " \"" + s + "\"!")
+//                    deleteDialog.setTitle(getString(R.string.you_are_going_to_delete) + " \"" + s + "\"?")
 //                    deleteDialog.setNegativeButton(getString(R.string.cancel)) { dialogInterface: DialogInterface, _: Int -> dialogInterface.cancel() }
 //                    deleteDialog.setPositiveButton(getString(R.string.ok)) { _: DialogInterface?, _: Int ->
 //                        searchHistoryLinearLayout!!.removeView(v)
@@ -884,7 +944,23 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                     resultViewModel.parseQueries(queryList){}
                 }
             }else{
-                resultViewModel.parseQueries(queryList){}
+                // A single link goes straight to the panel, the way the share path does: the sheet
+                // opens with the link in it and fills its quality rows as the engine answers, instead
+                // of sitting on this screen waiting for the whole metadata fetch. A playlist or a
+                // channel keeps the list path, because there the list of entries is the thing to show.
+                val singleUrl = queryList.size == 1 && Patterns.WEB_URL.matcher(queryList.first()).matches()
+                val playlistLink = singleUrl && com.ak.grab.util.AkLink.looksLikePlaylist(queryList.first())
+                if (singleUrl && !playlistLink && sharedPreferences!!.getBoolean("download_card", true)) {
+                    android.util.Log.i("AKPASTE", "paste path: the panel opens directly, no metadata wait")
+                    withContext(Dispatchers.Main){
+                        showSingleDownloadSheet(
+                            resultItem = downloadViewModel.createEmptyResultItem(queryList.first()),
+                            type = DownloadType.valueOf(sharedPreferences!!.getString("preferred_download_type", "video")!!)
+                        )
+                    }
+                } else {
+                    resultViewModel.parseQueries(queryList){}
+                }
             }
         }
     }
@@ -922,13 +998,15 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         val meta: TextView,
         val barTrack: LinearLayout,
         val barFill: View,
-        val barRest: View
+        val barRest: View,
+        val retry: TextView
     )
 
     private val queueRowViews = LinkedHashMap<Long, QueueRowView>()
     private val queuePercent = HashMap<Long, Int>()
     private var queueShown: List<com.ak.grab.database.models.DownloadItem> = emptyList()
     private var queueContainer: LinearLayout? = null
+    private var pendingRowView: View? = null
     private val queueLastKnown = LinkedHashMap<Long, com.ak.grab.database.models.DownloadItem>()
     private val queueFinished = LinkedHashSet<Long>()
 
@@ -968,6 +1046,124 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             (row.root.layoutParams as LinearLayout.LayoutParams).bottomMargin =
                 ((if (index == shown.lastIndex) 10 else 16) * resources.displayMetrics.density).toInt()
         }
+    }
+
+    /**
+     * The row for a download that has been asked for and is not in the queue yet. It is drawn at zero
+     * percent from what the press knew, and it stands only while the truth it stands in for is on its
+     * way: a real row with the same link takes it down, a refusal takes it down, and the window takes
+     * it down. The three ways out are all here so the row can never outlive what it claims.
+     */
+    private fun renderPendingRow(
+        container: LinearLayout?,
+        items: List<com.ak.grab.database.models.DownloadItem>
+    ) {
+        container ?: return
+        val published = AkPendingRow.pending.value
+        if (published != null && items.any { it.url == published.url }) {
+            AkPendingRow.clear(published.url, "replaced")
+        }
+        pendingRowView?.let { old ->
+            container.removeView(old)
+            pendingRowView = null
+        }
+        val standing = AkPendingRow.pending.value ?: return
+        if (AkPendingRow.isExpired(standing)) {
+            AkPendingRow.clear(standing.url, "expired")
+            return
+        }
+        val row = buildPendingRow(standing)
+        container.addView(row)
+        pendingRowView = row
+        android.util.Log.i("AKGRAB_PENDING", "drawn url=${standing.url} title=${standing.title}")
+        // the window is a backstop, not a promise: when it runs out the row is taken down
+        viewLifecycleOwner.lifecycleScope.launch {
+            delay((AkPendingRow.LIFETIME_MS - (System.currentTimeMillis() - standing.startedAt))
+                .coerceAtLeast(0L))
+            if (AkPendingRow.pending.value?.url == standing.url) {
+                AkPendingRow.clear(standing.url, "expired")
+            }
+        }
+    }
+
+    /**
+     * The same row the queue draws - numbered tile, title, meta line, bar - at zero percent and with
+     * the meta line saying it is starting, so nothing about it claims progress it has not made.
+     */
+    private fun buildPendingRow(pending: AkPendingRow.Pending): View {
+        val d = resources.displayMetrics.density
+        val row = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = (10 * d).toInt() }
+            setBackgroundResource(R.drawable.bg_ak_card)
+            setPadding((12 * d).toInt(), (10 * d).toInt(), (12 * d).toInt(), (10 * d).toInt())
+        }
+        val tile = TextView(requireContext()).apply {
+            gravity = android.view.Gravity.CENTER
+            setTextColor(requireContext().getColor(R.color.ak_yellow))
+            textSize = 16f
+            typeface = androidx.core.content.res.ResourcesCompat.getFont(requireContext(), R.font.ak_pixel)
+            setBackgroundResource(R.drawable.bg_ak_thumb)
+            text = (queueShown.size + 1).toString()
+            layoutParams = LinearLayout.LayoutParams((56 * d).toInt(), (56 * d).toInt())
+                .apply { rightMargin = (12 * d).toInt() }
+        }
+        val column = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        val title = TextView(requireContext()).apply {
+            setTextColor(requireContext().getColor(R.color.ak_ink))
+            textSize = 13.5f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            text = pending.title
+        }
+        val meta = TextView(requireContext()).apply {
+            setTextColor(requireContext().getColor(R.color.ak_dim))
+            textSize = 11.5f
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            text = requireContext().getString(R.string.ak_pending_starting)
+        }
+        val radius = 2 * d
+        val barTrack = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.HORIZONTAL
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = radius
+                setColor(requireContext().getColor(R.color.ak_line))
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                (4 * d).toInt()
+            ).apply { topMargin = (8 * d).toInt() }
+        }
+        val barFill = View(requireContext()).apply {
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = radius
+                setColor(requireContext().getColor(R.color.ak_green))
+            }
+        }
+        barTrack.addView(barFill, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 0f))
+        barTrack.addView(View(requireContext()), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+        column.addView(title)
+        column.addView(meta)
+        column.addView(barTrack)
+        row.addView(tile)
+        row.addView(column)
+        // it arrives the way a row arrives: it rises into place over ROW_IN, so a press reads as
+        // something appearing rather than something blinking on
+        row.alpha = 0f
+        row.translationY = 4 * d
+        row.animate().alpha(1f).translationY(0f)
+            .setDuration(AkMotion.ROW_IN)
+            .setInterpolator(AkMotion.STEP)
+            .start()
+        return row
     }
 
     private fun buildQueueRow(item: com.ak.grab.database.models.DownloadItem): QueueRowView {
@@ -1032,12 +1228,30 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         val barRest = View(requireContext())
         barTrack.addView(barFill, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 0f))
         barTrack.addView(barRest, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+        // Retry, on the row itself. A download that fails keeps its row now, so the way to run it
+        // again has to be on that row: the same chip the tile is drawn with, and the same word the
+        // rest of the app uses for it.
+        val retry = TextView(requireContext()).apply {
+            text = requireContext().getString(R.string.ak_retry)
+            setTextColor(requireContext().getColor(R.color.ak_yellow))
+            textSize = 11.5f
+            typeface = androidx.core.content.res.ResourcesCompat.getFont(requireContext(), R.font.ak_pixel)
+            gravity = android.view.Gravity.CENTER
+            setPadding((12 * d).toInt(), (7 * d).toInt(), (12 * d).toInt(), (7 * d).toInt())
+            setBackgroundResource(R.drawable.bg_ak_thumb)
+            visibility = View.GONE
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { leftMargin = (12 * d).toInt() }
+        }
         column.addView(title)
         column.addView(meta)
         column.addView(barTrack)
         row.addView(tile)
         row.addView(column)
-        return QueueRowView(row, tile, title, meta, barTrack, barFill, barRest)
+        row.addView(retry)
+        return QueueRowView(row, tile, title, meta, barTrack, barFill, barRest, retry)
     }
 
     private fun bindQueueRow(
@@ -1053,6 +1267,17 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         )
         row.title.text = queueTitle(item)
         row.meta.text = queueMetaLine(item, index, queueSize, somethingRunning)
+        val failed = item.status == DownloadRepository.Status.Error.toString()
+        row.retry.visibility = if (failed) View.VISIBLE else View.GONE
+        if (failed) {
+            row.retry.setOnClickListener { downloadViewModel.resumeDownload(item.id) }
+            // A frozen bar on a failed row says a number that is no longer true: the failure is the
+            // state, and the retry is the next move.
+            row.barTrack.visibility = View.GONE
+        } else {
+            row.retry.setOnClickListener(null)
+            row.barTrack.visibility = View.VISIBLE
+        }
         // The bar is the same number the meta line prints. It still steps rather than glides -
         // nothing interpolates it - but quantising it to tens made the bar and the percentage
         // disagree for most of a download, which is a row that does not add up on screen.
@@ -1087,7 +1312,11 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                 if (bytes > 1) "${FileUtil.convertFileSize(bytes * percent / 100L)} of $size" else ""
             ).filter { it.isNotBlank() }.joinToString(" · ")
             somethingRunning -> "Waiting · ${index + 1} of $queueSize in queue"
-            else -> listOf(item.status, quality, size).filter { it.isNotBlank() }.joinToString(" · ")
+            else -> listOf(
+                if (item.status == DownloadRepository.Status.Error.toString()) "Failed" else item.status,
+                quality,
+                size
+            ).filter { it.isNotBlank() }.joinToString(" · ")
         }
     }
 
@@ -1518,7 +1747,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
 
     override fun onSearchSuggestionLongClick(text: String, position: Int) {
         val deleteDialog = MaterialAlertDialogBuilder(requireContext())
-        deleteDialog.setTitle(getString(R.string.you_are_going_to_delete) + " \"" + text + "\"!")
+        deleteDialog.setTitle(getString(R.string.you_are_going_to_delete) + " \"" + text + "\"?")
         deleteDialog.setNegativeButton(getString(R.string.cancel)) { dialogInterface: DialogInterface, _: Int -> dialogInterface.cancel() }
         deleteDialog.setPositiveButton(getString(R.string.ok)) { _: DialogInterface?, _: Int ->
             resultViewModel.removeSearchQueryFromHistory(text)

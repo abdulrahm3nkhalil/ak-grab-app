@@ -652,9 +652,14 @@ object FileUtil {
             val file = File(path)
             if (!file.exists() || !file.isFile || file.length() == 0L) return@forEach
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-                // before Android 10 MediaStore needs WRITE_EXTERNAL_STORAGE; without it the file
-                // stays in the app folder instead of vanishing
-                result.add(path)
+                // before Android 10 MediaStore needs WRITE_EXTERNAL_STORAGE. With the permission the
+                // file is written into the folder the person chose and scanned, so it appears in the
+                // gallery like every other download; without it the file stays in the app folder
+                // rather than vanishing, which is the old behaviour kept as the fallback.
+                val direct = if (hasLegacyWritePermission(context)) {
+                    publishDirect(file, relativeDir, context)
+                } else null
+                result.add(direct ?: path)
                 return@forEach
             }
 
@@ -725,30 +730,53 @@ object FileUtil {
                 // rejected and used to stay in the app's staging area for ever. The folder the
                 // person chose wins: the file is written into it directly and scanned, so it shows
                 // up in the gallery's Movies folder the way every other download does.
-                val direct = runCatching {
-                    val dir = File(formatPath(relativeDir))
-                    if (!dir.exists()) dir.mkdirs()
-                    var target = File(dir, file.name)
-                    var counter = 1
-                    while (target.exists()) {
-                        target = File(dir, "${file.nameWithoutExtension} ($counter).${file.extension}")
-                        counter++
-                    }
-                    file.copyTo(target, overwrite = false)
-                    file.delete()
-                    android.media.MediaScannerConnection.scanFile(
-                        context, arrayOf(target.absolutePath), null, null
-                    )
-                    Log.i("FileUtil", "published $path directly to ${target.absolutePath}")
-                    target.absolutePath
-                }.onFailure {
-                    Log.w("FileUtil", "direct publish of $path failed too: ${it.message}")
-                }.getOrNull()
-                result.add(direct ?: path)
+                result.add(publishDirect(file, relativeDir, context) ?: path)
             }
         }
         return result
     }
+
+    /** Before Android 10 a MediaStore write needs the storage permission; it may not be granted. */
+    private fun hasLegacyWritePermission(context: Context): Boolean = runCatching {
+        context.checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+    }.getOrDefault(false)
+
+    /**
+     * Writes [file] into the folder the person chose without going through MediaStore, then scans it
+     * so the gallery lists it. Returns the new path, or null when the copy did not happen - and then
+     * nothing was deleted and the caller keeps the staged path.
+     *
+     * The byte count is checked before the staged copy is removed, for the same reason the MediaStore
+     * path checks it: a copy that wrote nothing must not be able to take the only copy with it.
+     */
+    private fun publishDirect(file: File, relativeDir: String, context: Context): String? = runCatching {
+        val dir = File(formatPath(relativeDir))
+        if (!dir.exists()) dir.mkdirs()
+        var target = File(dir, file.name)
+        var counter = 1
+        while (target.exists()) {
+            target = File(dir, "${file.nameWithoutExtension} ($counter).${file.extension}")
+            counter++
+        }
+        file.copyTo(target, overwrite = false)
+        if (target.length() != file.length()) {
+            Log.w(
+                "FileUtil",
+                "direct publish of ${file.absolutePath} wrote ${target.length()} of ${file.length()} bytes; dropping the copy"
+            )
+            target.delete()
+            return@runCatching null
+        }
+        file.delete()
+        android.media.MediaScannerConnection.scanFile(
+            context, arrayOf(target.absolutePath), null, null
+        )
+        Log.i("FileUtil", "published ${file.absolutePath} directly to ${target.absolutePath}")
+        target.absolutePath
+    }.onFailure {
+        Log.w("FileUtil", "direct publish of ${file.absolutePath} failed too: ${it.message}")
+    }.getOrNull()
 
     fun getDownloadArchivePath(context: Context) : String {
         var folder = PreferenceManager.getDefaultSharedPreferences(context).getString("download_archive_path", "")!!

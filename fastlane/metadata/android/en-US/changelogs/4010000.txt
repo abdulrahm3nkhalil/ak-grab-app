@@ -1,0 +1,3 @@
+- Tags you can set before a download: album, album artist, track, disc, composer, show, season, episode, year, genre, language, network and keywords, written into the file itself
+- A download only says finished when the file is really on the phone, and tells you when it is not
+- File names: no more "NA - " in front of a download, and no "(1)" added to a video saved from a page

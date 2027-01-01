@@ -12,11 +12,18 @@ def properties = new Properties()
 // AK Grab: the old app shipped 3.0.71 with versionCode 271, so this must sit above it
 // for the in-app update check to offer it and for Android to install it over the old app.
 def versionMajor = 4
-def versionMinor = 0
-def versionPatch = 2
+def versionMinor = 1
+def versionPatch = 0
 def versionBuild = 0 // bump for dogfood builds, public betas, etc.
 //WHEN RELEASING BETA KEEP THE SAME VERSION AS LATEST STABLE, SO USERS CAN DOWNGRADE
 def isBeta = false
+
+// Which ABIs a build carries. The debug build keeps all four because the emulator jobs install it;
+// the shipped release carries only the two a phone runs. Pass -PakAbis=arm64-v8a,armeabi-v7a to
+// build the shipping set. This sits at module scope because the release-variant filter further down
+// reads it too.
+def akAbis = (project.findProperty("akAbis") ?: "x86,x86_64,armeabi-v7a,arm64-v8a")
+        .split(",").collect { it.trim() }.findAll { !it.isEmpty() }
 
 def versionExt = ""
 if (versionBuild > 0) {
@@ -143,11 +150,7 @@ android {
         jvmTarget = '17'
     }
 
-    // Which ABIs a build carries. The debug build keeps all four because the emulator jobs install
-    // it; the shipped release carries only the two a phone runs, and those two are 109 MB of the
-    // universal APK's 287 MB. Pass -PakAbis=arm64-v8a,armeabi-v7a to build the shipping set.
-    def akAbis = (project.findProperty("akAbis") ?: "x86,x86_64,armeabi-v7a,arm64-v8a")
-            .split(",").collect { it.trim() }.findAll { !it.isEmpty() }
+    // Which ABIs a build carries: see the akAbis definition at the top of this file.
     splits {
         abi {
             enable true
@@ -180,6 +183,18 @@ android {
     }
 }
 
+
+// The universal APK packs every ABI the native libraries carry, whatever the splits include: a
+// release built with -PakAbis=arm64-v8a,armeabi-v7a still produced a 214 MB universal that carried
+// x86 and x86_64 as well. So the release variant drops the lib directories the build was not asked
+// for. The debug build is untouched and keeps all four, because the emulator runs x86_64.
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        ["x86", "x86_64", "armeabi", "mips", "mips64", "riscv64"]
+                .findAll { abi -> !akAbis.contains(abi) }
+                .each { abi -> variant.packaging.jniLibs.excludes.add("lib/${abi}/**") }
+    }
+}
 
 dependencies {
     implementation fileTree(dir: 'libs', include: ['*.jar'])
@@ -221,6 +236,9 @@ dependencies {
     androidTestImplementation "junit:junit:4.13.2"
     androidTestImplementation "androidx.test.ext:junit:1.3.0"
     androidTestImplementation "androidx.test.espresso:espresso-core:3.7.0"
+    // UiAutomator sees every window on the screen, not one Espresso root: the tags test needs it
+    // because two stacked bottom sheets cannot be told apart by root.
+    androidTestImplementation "androidx.test.uiautomator:uiautomator:2.3.0"
 
     implementation 'io.reactivex.rxjava2:rxandroid:2.1.1'
     implementation 'com.devbrackets.android:exomedia:5.2.0'

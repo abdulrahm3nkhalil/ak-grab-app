@@ -151,6 +151,15 @@ class ErroredDownloadsFragment : Fragment(), GenericDownloadAdapter.OnItemClickL
         }
     }
 
+    override fun onRetryClick(itemID: Long) {
+        // one tap, from the row that failed, back into the queue
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) {
+                downloadViewModel.reQueueDownloadItems(listOf(itemID))
+            }
+        }
+    }
+
     override fun onActionButtonClick(itemID: Long) {
         lifecycleScope.launch {
             val item = withContext(Dispatchers.IO){
@@ -228,7 +237,7 @@ class ErroredDownloadsFragment : Fragment(), GenericDownloadAdapter.OnItemClickL
     private fun removeItem(item: DownloadItem, bottomSheet: BottomSheetDialog?){
         bottomSheet?.hide()
         val deleteDialog = MaterialAlertDialogBuilder(requireContext())
-        deleteDialog.setTitle(getString(R.string.you_are_going_to_delete) + " \"" + item.title + "\"!")
+        deleteDialog.setTitle(getString(R.string.you_are_going_to_delete) + " \"" + item.title + "\"?")
         deleteDialog.setNegativeButton(getString(R.string.cancel)) { dialogInterface: DialogInterface, _: Int -> dialogInterface.cancel() }
         deleteDialog.setPositiveButton(getString(R.string.ok)) { _: DialogInterface?, _: Int ->
             downloadViewModel.deleteDownload(item.id)

@@ -28,16 +28,26 @@ class AkSpinRing @JvmOverloads constructor(
     private var step = 0
     private var running = false
 
+    /** 0 when nothing has been tapped, up to 1 after a few: a faster turn and a brighter head. */
+    private var boost = 0f
+
     /** Eight steps per turn, one every 90ms: a full turn in 720ms, each step held flat. */
     private val steps = 8
     private val stepMillis = 90L
+
+    /** The step interval right now: 90ms plain, down to about 30ms when the ring has been tapped. */
+    private val stepMillisNow: Long
+        get() = (stepMillis * (1f - 0.66f * boost)).toLong().coerceAtLeast(30L)
 
     private val tick = object : Runnable {
         override fun run() {
             if (!running) return
             step = (step + 1) % steps
+            // the tap's effect fades over the next few steps, so the ring comes back to its own
+            // pace on its own and a single tap is a moment rather than a mode
+            boost = (boost - 0.08f).coerceAtLeast(0f)
             invalidate()
-            postDelayed(this, stepMillis)
+            postDelayed(this, stepMillisNow)
         }
     }
 
@@ -68,7 +78,9 @@ class AkSpinRing @JvmOverloads constructor(
         for (i in 0 until steps) {
             val trail = (i - step + steps) % steps
             val fade = 1f - trail.toFloat() / steps
-            paint.alpha = (255 * (0.18f + 0.82f * fade * fade)).toInt().coerceIn(0, 255)
+            // a tapped ring is brighter at the head as well as quicker
+            val glow = 1f + 0.5f * boost
+            paint.alpha = (255 * (0.18f + 0.82f * fade * fade * glow)).toInt().coerceIn(0, 255)
             val angle = Math.toRadians((i * (360f / steps)).toDouble())
             val x = cx + (radius * Math.cos(angle)).toFloat()
             val y = cy + (radius * Math.sin(angle)).toFloat()

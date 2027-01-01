@@ -533,6 +533,12 @@ class DownloadVideoFragment(private var resultItem: ResultItem? = null, private 
                             },
                             waitForVideo = { wait, value ->
                                 downloadItem.videoPreferences.waitForVideoMinutes = if (wait) value else 0
+                            },
+                            metadataClicked = { changed ->
+                                if (parentFragmentManager.findFragmentByTag("metadataSheet") == null) {
+                                    val bottomSheet = MetadataBottomSheetDialog(downloadItem, changed)
+                                    bottomSheet.show(parentFragmentManager, "metadataSheet")
+                                }
                             }
                         )
                     }

@@ -125,6 +125,16 @@ class ActiveDownloadsFragment : Fragment(), ActiveDownloadAdapter.OnItemClickLis
                             }
                             progressBar?.setProgressCompat(stepped, false)
                             outputText?.text = event.output
+                            // speed and time left, out of the same line the engine just wrote: the
+                            // raw line is a log, these two numbers are the answer to "how long"
+                            val speedView = (outputText?.parent as? android.view.ViewGroup)
+                                ?.findViewById<TextView>(com.ak.grab.R.id.ak_speed)
+                            val summary = com.ak.grab.util.AkRate.summary(
+                                event.output,
+                                getString(com.ak.grab.R.string.ak_speed_eta)
+                            )
+                            speedView?.text = summary.orEmpty()
+                            speedView?.isVisible = !summary.isNullOrBlank()
                         }catch (ignored: Exception) {}
                     }
                 }

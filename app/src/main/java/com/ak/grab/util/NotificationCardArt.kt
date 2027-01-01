@@ -11,8 +11,9 @@ import androidx.core.content.ContextCompat
 import com.ak.grab.R
 
 /**
- * The notification card's ring: the AK mark on a dark plate, inside a ring that carries the real
- * percentage.
+ * The notification card's ring: a ring that carries the real percentage, with no lettering inside
+ * it. The card already sits beside the app's small icon, and a mark in the ring drew the same icon
+ * twice.
  *
  * The card is a RemoteViews, so nothing on it can animate itself: there is no view of ours running
  * a thread to tick. The ring is therefore drawn from the number the worker reported, one bitmap per
@@ -33,12 +34,9 @@ object NotificationCardArt {
     private const val STROKE_DP = 4f
     private const val DONE_RADIUS_DP = 19.5f
     private const val DONE_STROKE_DP = 7f
-    private const val PLATE_DP = 22f
-    private const val PLATE_CORNER_DP = 7f
-    private const val MARK_W_DP = 18f
-    private const val MARK_H_DP = 13f
     private const val BADGE_RADIUS_DP = 7.25f
     private const val BADGE_DISTANCE_DP = 23.3f
+    private const val BADGE_SEPARATION_DP = 1.5f
     private const val CHECK_STROKE_DP = 2f
 
     /** The render's preparing state shows this much of the ring; there is no percentage to show. */
@@ -50,7 +48,14 @@ object NotificationCardArt {
 
     fun preparing(context: Context): Bitmap = draw(context, Ring.Preparing, 0)
 
-    fun progress(context: Context, percent: Int): Bitmap = draw(context, Ring.Progress, percent)
+    /**
+     * The ring at a real percentage - except at 100, where it is the finished ring: the arc closed and
+     * the check drawn on it, once. A download's last progress frame therefore already says finished,
+     * so the card reads as done whether somebody catches the step before the finished notification or
+     * only ever sees the finished one.
+     */
+    fun progress(context: Context, percent: Int): Bitmap =
+        draw(context, if (percent >= 100) Ring.Done else Ring.Progress, percent)
 
     fun done(context: Context): Bitmap = draw(context, Ring.Done, 100)
 
@@ -70,17 +75,10 @@ object NotificationCardArt {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         val yellow = ContextCompat.getColor(context, R.color.ak_yellow)
 
-        // the mark sits on the app's own background, not on the card's fill: the plate is what
-        // the render shows behind the lettering, and it is what keeps the mark readable
-        paint.style = Paint.Style.FILL
-        paint.color = ContextCompat.getColor(context, R.color.ak_bg)
-        val halfPlate = PLATE_DP * density / 2f
-        val corner = PLATE_CORNER_DP * density
-        canvas.drawRoundRect(
-            RectF(cx - halfPlate, cy - halfPlate, cx + halfPlate, cy + halfPlate),
-            corner, corner, paint
-        )
-
+        // No plate and no lettering in the ring any more: the row already carries the app's own
+        // small icon, so an AK mark inside the card read as the same icon twice, side by side. The
+        // pixel AK he asked for is the small icon, and it stays exactly as it is; the ring is the
+        // progress and the check.
         val done = ring == Ring.Done
         val radius = (if (done) DONE_RADIUS_DP else RING_RADIUS_DP) * density
         paint.style = Paint.Style.STROKE
@@ -96,16 +94,13 @@ object NotificationCardArt {
         }
         paint.color = yellow
         val arc = RectF(cx - radius, cy - radius, cx + radius, cy + radius)
-        canvas.drawArc(arc, -90f, sweep, false, paint)
-
-        val halfMarkW = MARK_W_DP * density / 2f
-        val halfMarkH = MARK_H_DP * density / 2f
-        ContextCompat.getDrawable(context, R.drawable.ak_mark)?.let { mark ->
-            mark.setBounds(
-                (cx - halfMarkW).toInt(), (cy - halfMarkH).toInt(),
-                (cx + halfMarkW).toInt(), (cy + halfMarkH).toInt()
-            )
-            mark.draw(canvas)
+        // the arc stops at the badge instead of running under it: the badge is 7.25dp on a ring
+        // whose outer edge is at 23dp inside a 48dp box, so it cannot sit outside the ring, and an
+        // arc that ends where the badge is reads as the arc's own end rather than a blob on it
+        if (done) {
+            canvas.drawArc(arc, 65f, 320f, false, paint)
+        } else {
+            canvas.drawArc(arc, -90f, sweep, false, paint)
         }
 
         if (done) {
@@ -113,7 +108,12 @@ object NotificationCardArt {
             val offset = BADGE_DISTANCE_DP * density / 1.41421356f
             val bx = cx + offset
             val by = cy + offset
+            // the badge and the progress ring are the same yellow, and where they touch they read
+            // as one blob: a ring of the card's own fill, a little wider than the badge, cuts them
+            // apart without changing either shape
             paint.style = Paint.Style.FILL
+            paint.color = ContextCompat.getColor(context, R.color.ak_card)
+            canvas.drawCircle(bx, by, (BADGE_RADIUS_DP + BADGE_SEPARATION_DP) * density, paint)
             paint.color = yellow
             canvas.drawCircle(bx, by, BADGE_RADIUS_DP * density, paint)
 

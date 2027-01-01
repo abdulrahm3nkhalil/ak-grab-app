@@ -391,33 +391,54 @@ object Extensions {
         }.joinToString("\n")
     }
 
+    /**
+     * The one part of a row that can arrive after the row does, so it is the one part that fades: the
+     * image starts invisible and comes in over [AkMotion.SCREEN] when the bytes are there. A load
+     * that fails, or a row with no thumbnail at all, is simply opaque - nothing is left half drawn.
+     */
+    private fun ImageView.arriveWhenLoaded(): com.squareup.picasso.Callback =
+        object : com.squareup.picasso.Callback {
+            override fun onSuccess() {
+                animate().alpha(1f).setDuration(AkMotion.SCREEN)
+                    .setInterpolator(AkMotion.HARD).start()
+            }
+
+            override fun onError(e: Exception?) {
+                alpha = 1f
+            }
+        }
+
     fun ImageView.loadThumbnail(hideThumb: Boolean, imageURL: String){
         if(!hideThumb){
+            alpha = 0f
+            val arrive = arriveWhenLoaded()
             if (imageURL.isNotEmpty()) {
                 Picasso.get()
                     .load(imageURL)
                     .resize(1280, 0)
                     .onlyScaleDown()
-                    .into(this)
+                    .into(this, arrive)
 
             } else {
-                Picasso.get().load(R.color.black).into(this)
+                Picasso.get().load(R.color.black).into(this, arrive)
             }
         }
     }
 
     fun ImageView.loadBlurryThumbnail(context: Context, hideThumb: Boolean, imageURL: String) {
         if(!hideThumb){
+            alpha = 0f
+            val arrive = arriveWhenLoaded()
             if (imageURL.isNotEmpty()) {
                 Picasso.get()
                     .load(imageURL)
                     .resize(1280, 0)
                     .transform(BlurTransformation(context, 1, 1))
                     .onlyScaleDown()
-                    .into(this)
+                    .into(this, arrive)
 
             } else {
-                Picasso.get().load(R.color.black).into(this)
+                Picasso.get().load(R.color.black).into(this, arrive)
             }
         }
     }

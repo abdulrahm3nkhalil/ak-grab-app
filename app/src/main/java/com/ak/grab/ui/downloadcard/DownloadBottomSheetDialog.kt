@@ -24,6 +24,8 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.edit
 import androidx.core.os.bundleOf
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
@@ -35,6 +37,8 @@ import com.ak.grab.util.Extensions.loadThumbnail
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import com.ak.grab.R
+import com.ak.grab.util.AkMotion
+import com.ak.grab.core.RuntimeManager
 import com.ak.grab.database.enums.DownloadType
 import com.ak.grab.database.models.DownloadItem
 import com.ak.grab.database.models.ResultItem
@@ -68,10 +72,18 @@ import kotlinx.coroutines.withContext
 import java.net.URL
 
 
+private const val MORE_OPTIONS_TAG = "moreOptionsSheet"
+
 class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
     private lateinit var fragmentAdapter: DownloadGroupsHost
     private var activeGroup = DownloadGroupsHost.VIDEO
     private var autoFormat: com.ak.grab.database.models.Format? = null
+    // What the person tapped on the face. The face's selected row used to be read back from the
+    // group's download item, and that item is created in a coroutine after the group is attached: a
+    // tap on the audio row set nothing in time, so the panel still showed AUTO as the chosen row
+    // even though the download used the audio group (run 53059009854). The tap is remembered here,
+    // and the item is told about it as soon as the item exists.
+    private var chosenFormat: com.ak.grab.database.models.Format? = null
     private var videoAvailable = true
     private var commandAvailable = true
     private val groupHeaders = arrayOfNulls<TextView>(3)
@@ -503,7 +515,22 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
 
 
         for (group in 0..2) {
-            groupHeaders[group]?.setOnClickListener { activateGroup(group, scroll = true) }
+            // A tap on the group that is already open closes it, and a tap on a closed one opens it
+            // and makes it the active group. Either way the height moves over SHEET instead of the
+            // formats appearing or vanishing under the finger, so a link with many formats does not
+            // jump the sheet to a new length in one frame.
+            groupHeaders[group]?.setOnClickListener {
+                // the field, not the local int array of container ids that shadows it in this
+                // function: this@ qualifies it, and without the qualification the compiler is right
+                // to say an Int has no visibility
+                val container = this@DownloadBottomSheetDialog.groupContainers[group]
+                if (group == activeGroup && container?.visibility == View.VISIBLE) {
+                    collapseGroup(group)
+                } else {
+                    expandGroup(group)
+                    activateGroup(group, scroll = true)
+                }
+            }
         }
 
 
@@ -659,7 +686,13 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         lifecycleScope.launch {
             resultViewModel.uiState.collectLatest { res ->
                 if (res.errorMessage != null){
-                    faceError = res.errorMessage
+                    // the raw text is the record, so it is logged with its stage; what the screen
+                    // shows is one sentence a person can repeat back
+                    android.util.Log.w(
+                        "AKERROR",
+                        "stage=formats host=${runCatching { java.net.URI(result.url).host }.getOrNull()} reason=${com.ak.grab.util.AkError.firstLine(res.errorMessage)}"
+                    )
+                    faceError = com.ak.grab.util.AkError.human(res.errorMessage, "formats")
                     runCatching { buildFace() }.onFailure {
                         android.util.Log.e("AKFace", "face rebuild after a format error failed", it)
                     }
@@ -986,7 +1019,14 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         val videoItem = runCatching { videoFragment?.downloadItem }.getOrNull()
         val audioItem = runCatching { audioFragment?.downloadItem }.getOrNull()
         if (autoFormat == null) autoFormat = videoItem?.format
-        val selectedId = if (activeGroup == DownloadGroupsHost.AUDIO) {
+        // the chosen format reaches the group's item the moment that item exists
+        chosenFormat?.let { chosen ->
+            val target = if (activeGroup == DownloadGroupsHost.AUDIO) audioItem else videoItem
+            runCatching {
+                if (target != null && target.format?.format_id != chosen.format_id) target.format = chosen
+            }
+        }
+        val selectedId = chosenFormat?.format_id ?: if (activeGroup == DownloadGroupsHost.AUDIO) {
             audioItem?.format?.format_id
         } else {
             videoItem?.format?.format_id
@@ -1002,6 +1042,28 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             )
             ring.visibility = if (spinning) View.VISIBLE else View.INVISIBLE
             ring.setSpinning(spinning)
+
+            // the scene under the link: it reports the same work the ring does, in the app's own
+            // pixels, and only when the wait is long enough to be worth watching. The rate comes from
+            // the rows that have arrived, so the fall is a readout of the fetch and not a decoration.
+            (view?.findViewById<AkGrabLoader>(R.id.ak_grab_loader))?.let { loader ->
+                if (spinning) {
+                    val rows = formats.size.coerceIn(0, 12)
+                    loader.setRate(0.12f + rows / 12f)
+                    if (loader.visibility != View.VISIBLE) {
+                        loader.postDelayed({
+                            val stillBusy = faceLoading || resultViewModel.updatingFormats.value
+                            if (stillBusy && isAdded) {
+                                loader.visibility = View.VISIBLE
+                                loader.start()
+                            }
+                        }, 350)
+                    }
+                } else {
+                    loader.stop()
+                    loader.visibility = View.GONE
+                }
+            }
         }
 
         DownloadFace.render(
@@ -1014,21 +1076,41 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             error = faceError,
             onLoad = { faceError = null; faceLoading = true; initUpdateFormats(result); buildFace() }
         ) { chosen ->
+            // The fragment for a group is read again after activating it, not taken from the values
+            // above: those are null until the group has been attached, and a tap on a row in a group
+            // the sheet did not open with used to write its format into nothing. The row then looked
+            // unselectable - run 53050751546 tapped the audio row and the next dump still had AUTO
+            // selected, so the download came back with the picture in it.
+            chosenFormat = chosen
             when {
                 chosen == null -> {
                     activateGroup(DownloadGroupsHost.VIDEO)
-                    autoFormat?.let { it1 -> runCatching { videoFragment?.downloadItem?.format = it1 } }
+                    autoFormat?.let { auto ->
+                        runCatching {
+                            (fragmentAdapter.fragments.getOrNull(DownloadGroupsHost.VIDEO)
+                                as? DownloadVideoFragment)?.downloadItem?.format = auto
+                        }
+                    }
                 }
                 DownloadFace.videoFormats(formats).any { it.format_id == chosen.format_id } -> {
                     activateGroup(DownloadGroupsHost.VIDEO)
-                    runCatching { videoFragment?.downloadItem?.format = chosen }
+                    runCatching {
+                        (fragmentAdapter.fragments.getOrNull(DownloadGroupsHost.VIDEO)
+                            as? DownloadVideoFragment)?.downloadItem?.format = chosen
+                    }
                 }
                 else -> {
                     activateGroup(DownloadGroupsHost.AUDIO)
-                    runCatching { audioFragment?.downloadItem?.format = chosen }
+                    runCatching {
+                        (fragmentAdapter.fragments.getOrNull(DownloadGroupsHost.AUDIO)
+                            as? DownloadAudioFragment)?.downloadItem?.format = chosen
+                    }
                 }
             }
             buildFace()
+            // the audio group's item is made in a coroutine, so one more render a moment later is
+            // what makes the chosen row and the item agree
+            view?.postDelayed({ runCatching { buildFace() } }, 400)
         }
         runCatching { updateFaceSummary() }
     }
@@ -1055,7 +1137,27 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             resultViewModel.cancelUpdateFormatsItemData()
             scheduleButton?.isEnabled = false
             downloadButton?.isEnabled = false
+            // The engine is copied out of the APK on first launch and the sheet can be used before
+            // that copy finishes. Waiting here is what keeps a new install's first press from
+            // failing with a zipimport error; the button says what it is waiting for.
+            val buttonText = downloadButton?.text
+            if (!RuntimeManager.initialized) {
+                downloadButton?.text = getString(R.string.ak_engine_preparing)
+            }
+            val ready = RuntimeManager.awaitReady()
+            downloadButton?.text = buttonText
+            if (!ready) {
+                com.ak.grab.ui.home.AkPendingRow.clear(reason = "not-ready")
+                downloadButton?.isEnabled = true
+                scheduleButton?.isEnabled = true
+                Toast.makeText(requireContext(), R.string.ak_engine_missing, Toast.LENGTH_LONG).show()
+                return@launch
+            }
             val item: DownloadItem = getDownloadItem()
+            // The press shows itself: the home queue draws one provisional row at zero percent from
+            // this, before any database row exists (#14 of the fifteen). It is taken down the moment
+            // the row it stands for arrives, or here, when the queue refuses the link.
+            com.ak.grab.ui.home.AkPendingRow.publish(item.url, item.title)
             if (item.videoPreferences.alsoDownloadAsAudio){
                 val itemsToQueue = mutableListOf<DownloadItem>()
                 itemsToQueue.add(item)
@@ -1067,6 +1169,9 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                         val result = withContext(Dispatchers.IO) {
                             downloadViewModel.queueDownloads(itemsToQueue, ignoreDuplicates)
                         }
+                        if (result.message.isNotBlank() || result.duplicateDownloadIDs.isNotEmpty()) {
+                            com.ak.grab.ui.home.AkPendingRow.clear(item.url, "refused")
+                        }
                         withContext(Dispatchers.Main){
                             handleDuplicatesAndDismiss(result.duplicateDownloadIDs)
                         }
@@ -1076,12 +1181,21 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                 val result = withContext(Dispatchers.IO) {
                     downloadViewModel.queueDownloads(listOf(item), ignoreDuplicates)
                 }
+                // a refusal is not a download: the provisional row goes rather than sitting at zero
+                // over a link the app already said no to
+                if (result.message.isNotBlank() || result.duplicateDownloadIDs.isNotEmpty()) {
+                    com.ak.grab.ui.home.AkPendingRow.clear(item.url, "refused")
+                }
                 handleDuplicatesAndDismiss(result.duplicateDownloadIDs, result.message)
             }
         }
     }
 
     private fun openMoreOptions() {
+        // The row stays tappable until the sheet covers it, and a second tap in that window stacked a
+        // second copy of the sheet - three of them in one dump when a test pressed repeatedly. The tag
+        // is the guard, and showNow puts the fragment in place before the next tap can land.
+        if (parentFragmentManager.findFragmentByTag(MORE_OPTIONS_TAG) != null) return
         val item = getDownloadItem()
         val listener = object : ConfigureDownloadBottomSheetDialog.OnDownloadItemUpdateListener {
             override fun onDownloadItemUpdate(item: DownloadItem) {
@@ -1112,7 +1226,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                 // the one start path, not a copy of it
                 startDownload()
             }
-        }).show(parentFragmentManager, "moreOptionsSheet")
+        }).showNow(parentFragmentManager, MORE_OPTIONS_TAG)
     }
 
     /** Marks the group that a tap on Download will download from. */
@@ -1130,6 +1244,75 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                 intArrayOf(group)
             )
             tameGroupScrolls()
+        }
+    }
+
+    /**
+     * A group's formats slide away instead of vanishing: the container's height goes to nothing over
+     * [AkMotion.SHEET] and only then is it hidden, so the sheet shortens in one movement rather than
+     * in a jump. The container's own height is put back to wrap_content afterwards, because a fixed
+     * height would stop the formats from ever laying themselves out again.
+     */
+    private fun collapseGroup(group: Int) {
+        val container = groupContainers[group] ?: return
+        if (container.visibility != View.VISIBLE) return
+        val height = container.height
+        if (height <= 0) {
+            container.visibility = View.GONE
+            return
+        }
+        android.animation.ValueAnimator.ofInt(height, 0).apply {
+            duration = AkMotion.SHEET
+            interpolator = AkMotion.HARD
+            addUpdateListener { animator ->
+                container.layoutParams = container.layoutParams.also {
+                    it.height = animator.animatedValue as Int
+                }
+                container.requestLayout()
+            }
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: android.animation.Animator) {
+                    container.visibility = View.GONE
+                    container.layoutParams = container.layoutParams.also {
+                        it.height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+                    }
+                    container.requestLayout()
+                }
+            })
+            start()
+        }
+    }
+
+    /** The other half: the container is measured first, then its height grows from nothing over SHEET. */
+    private fun expandGroup(group: Int) {
+        val container = groupContainers[group] ?: return
+        if (container.visibility == View.VISIBLE) return
+        container.layoutParams = container.layoutParams.also {
+            it.height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+        }
+        container.visibility = View.VISIBLE
+        container.post {
+            val target = container.measuredHeight
+            if (target <= 0) return@post
+            android.animation.ValueAnimator.ofInt(0, target).apply {
+                duration = AkMotion.SHEET
+                interpolator = AkMotion.HARD
+                addUpdateListener { animator ->
+                    container.layoutParams = container.layoutParams.also {
+                        it.height = animator.animatedValue as Int
+                    }
+                    container.requestLayout()
+                }
+                addListener(object : android.animation.AnimatorListenerAdapter() {
+                    override fun onAnimationEnd(animation: android.animation.Animator) {
+                        container.layoutParams = container.layoutParams.also {
+                            it.height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+                        }
+                        container.requestLayout()
+                    }
+                })
+                start()
+            }
         }
     }
 
@@ -1268,6 +1451,37 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             "AKSheet",
             "onStart softInputMode=" + Integer.toHexString(dialog?.window?.attributes?.softInputMode ?: 0)
         )
+        // The DOWNLOAD button is pinned to the bottom of the sheet, and on a phone with a
+        // navigation bar the sheet's bottom edge is under it: on a link with many formats the
+        // sheet grows to its maximum and the bar sits on the button's lower half. Padding the
+        // root by the bar's height lifts the button clear without moving anything else.
+        val root = view ?: return
+        // A ceiling on the scrolling list, in pixels of this screen. Without it the list measures
+        // itself at its full content height, the sheet's root grows with it, and the DOWNLOAD
+        // button's bottom-to-parent constraint lands past the sheet's own bottom edge: the button is
+        // then not below the fold but out of the view tree, invisible to a dump and unreachable by a
+        // thumb. Run 52864673512 proved that on a real YouTube link with eight formats at 1080x1920 -
+        // there was no DOWNLOAD node at all. 0dp plus constraintHeight_default="wrap" in the layout
+        // means "content height, up to this ceiling"; the ceiling is the part the layout cannot know.
+        runCatching {
+            val scroll = root.findViewById<androidx.core.widget.NestedScrollView>(R.id.sheet_scroll)
+            val lp = scroll?.layoutParams as? androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
+            if (lp != null) {
+                val screenH = resources.displayMetrics.heightPixels
+                val ceiling = (screenH * 0.55f).toInt()
+                lp.matchConstraintMaxHeight = ceiling
+                scroll.layoutParams = lp
+                android.util.Log.i("AKSheet", "list ceiling=${ceiling}px of ${screenH}px")
+            }
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            if (v.paddingBottom != bars.bottom) {
+                v.setPadding(v.paddingLeft, v.paddingTop, v.paddingRight, bars.bottom)
+            }
+            insets
+        }
+        ViewCompat.requestApplyInsets(root)
     }
 
     override fun onDismiss(dialog: DialogInterface) {

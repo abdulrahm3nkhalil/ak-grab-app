@@ -26,8 +26,6 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent" >
 
-
-
             <androidx.media3.ui.PlayerView
                 android:id="@+id/video_view"
                 android:keepScreenOn="true"
@@ -36,6 +34,36 @@
                 app:layout_constraintTop_toTopOf="parent"
                 app:resize_mode="fixed_height"
                 app:use_controller="false" />
+
+            <!-- The waiting state, in the app's own hand: the same stepped pixel ring the panel
+                 uses while formats are on their way, and one quiet line under it. A card is a frame
+                 layout, so the group is centred with layout_gravity - constraints would be ignored
+                 here - and it comes after the player so it is drawn on top of it rather than under
+                 it. -->
+            <LinearLayout
+                android:id="@+id/cut_wait"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <com.ak.grab.ui.downloadcard.AkSpinRing
+                    android:id="@+id/cut_wait_ring"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp" />
+
+                <TextView
+                    android:id="@+id/cut_wait_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="24dp"
+                    android:layout_marginTop="14dp"
+                    android:gravity="center"
+                    android:textColor="@color/ak_dim"
+                    android:textSize="15sp" />
+            </LinearLayout>
 
             <androidx.constraintlayout.widget.ConstraintLayout
 

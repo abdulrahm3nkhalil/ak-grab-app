@@ -74,45 +74,47 @@ PY
   return 0
 }
 
-press_lowest_download() {
-  # The panel's DOWNLOAD opens the download sheet and the sheet has its own DOWNLOAD, which sits below
-  # the fold until the sheet is scrolled - and its label is not always in the accessibility dump. A
-  # run that waited for the word DOWNLOAD called a working sheet broken. The lowest DOWNLOAD on screen
-  # is the one that starts the download; the sheet is nudged up between attempts.
-  local label="$1" attempt bounds
-  for attempt in $(seq 1 15); do
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-    adb shell cat /sdcard/ui.xml > "$OUT/ui-$label-$attempt.xml" 2>/dev/null
-    bounds=$(python3 - "$OUT/ui-$label-$attempt.xml" <<'ZL4'
+
+# The button's bounds out of a dump, or nothing. The release build's panel is the same layout as the
+# debug one, and the button is in every dump at [42,1827][1038,1920] while the sheet is still rising
+# and at [42,1802][1038,1866] once it has settled. A tap at the centre of the rising bounds lands in
+# the gesture strip at the very bottom of the screen, where the system takes it: the press that
+# "never offered DOWNLOAD" was a press on the wrong pixel, not a missing button.
+download_bounds() {
+  python3 - "$1" <<'PYX'
 import re, sys
 try:
     data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
 except OSError:
     sys.exit(0)
-best = None
-for m in re.finditer(r'<node[^>]*>', data):
-    tag = m.group(0)
-    text = re.search(r'text="([^"]*)"', tag)
-    if not text or 'DOWNLOAD' not in text.group(1).upper():
+for node in re.finditer(r'<node[^>]*>', data):
+    tag = node.group(0)
+    if 'bottomsheet_download_button' not in tag:
         continue
     b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
-    if not b:
-        continue
-    x1, y1, x2, y2 = map(int, b.groups())
-    if best is None or y1 > best[1]:
-        best = (x1, y1, x2, y2)
-if best:
-    x1, y1, x2, y2 = best
-    print(f"{(x1 + x2) // 2} {(y1 + y2) // 2}")
-ZL4
-)
-    if [ -n "$bounds" ]; then
-      adb shell input tap $bounds >/dev/null 2>&1
-      echo "   pressed DOWNLOAD at $bounds (attempt $attempt)"
+    if b:
+        print(' '.join(b.groups()))
+    break
+PYX
+}
+
+# Press DOWNLOAD where a thumb would: inside the button, above its lower edge, and only once two
+# dumps in a row agree that it has stopped moving.
+press_download() {
+  local prev="" cur="" i
+  for i in $(seq 1 8); do
+    sleep 2
+    dump "04-settle-$i"
+    cur=$(download_bounds "$OUT/04-settle-$i.xml")
+    if [ -n "$cur" ] && [ "$cur" = "$prev" ]; then
+      set -- $cur
+      local x=$(( ($1 + $3) / 2 ))
+      local y=$(( $2 + ($4 - $2) / 3 ))
+      echo "   DOWNLOAD sits at [$1,$2][$3,$4]; pressing its upper third at $x $y"
+      adb shell input tap $x $y
       return 0
     fi
-    adb shell input swipe 540 1500 540 1050 300 >/dev/null 2>&1 || true
-    sleep 5
+    prev="$cur"
   done
   return 1
 }
@@ -184,7 +186,38 @@ else
 fi
 
 echo "== a download, from a link to a file on disk"
-URL="https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4"
+# The gate serves its own file. It used to download Big Buck Bunny from test-videos.co.uk, so a gate
+# that decides whether a release ships depended on somebody else's website being up: run 53079541234
+# pressed DOWNLOAD and polled for two and a half minutes with no file, and nothing in the artifact
+# could tell a slow site from a broken build. The same download, from this run's own server, answers
+# only the question the gate is asking.
+if ! command -v ffmpeg >/dev/null 2>&1; then
+  # run 53099927611's fixture was never made: ffmpeg was not on the runner and the install's output
+  # went to /dev/null, so the gate failed with "the fixture server did not answer" and nothing said
+  # why. The install is on the record now.
+  ( sudo apt-get update -qq && sudo apt-get install -y ffmpeg ) > "$OUT/ffmpeg-install.txt" 2>&1 || true
+fi
+command -v ffmpeg >/dev/null 2>&1 || fail "ffmpeg is not on the runner, so the fixture could not be made (emulator-out/ffmpeg-install.txt)"
+FIXTURE_DIR=$(mktemp -d)
+ffmpeg -hide_banner -loglevel error -y \
+  -f lavfi -i "testsrc2=size=320x240:rate=15" -f lavfi -i "sine=frequency=440:sample_rate=44100" \
+  -t 8 -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a aac -movflags +faststart \
+  "$FIXTURE_DIR/big_buck_bunny_360_10s.mp4" > "$OUT/fixture.txt" 2>&1 || true
+# the log path has to be absolute: this redirect happens after the cd, so a relative path resolved
+# inside the fixture directory and the redirect failed with "No such file or directory", which killed
+# the server before it started - run 53109436103 then reported the fixture unanswered and the press
+# without a file, neither of which was the app
+FIXTURE_LOG="$PWD/$OUT/fixture-server.log"
+( cd "$FIXTURE_DIR" && python3 -m http.server 8767 > "$FIXTURE_LOG" 2>&1 & )
+sleep 2
+URL="http://10.0.2.2:8767/big_buck_bunny_360_10s.mp4"
+# 10.0.2.2 is the emulator's name for this host, not an address the host can reach: the check has to
+# ask 127.0.0.1, which is the same server
+if curl -sf "http://127.0.0.1:8767/big_buck_bunny_360_10s.mp4" -o /dev/null; then
+  echo "   the fixture answers at $URL"
+else
+  fail "the fixture server did not answer at $URL ($OUT/fixture-server.log)"
+fi
 adb shell "rm -rf '/sdcard/Movies/AK Grab'" >/dev/null 2>&1 || true
 adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
 sleep 2
@@ -192,10 +225,25 @@ adb shell am start -a android.intent.action.SEND -t text/plain \
   --es android.intent.extra.TEXT "$URL" \
   -n "$PKG/.receiver.ShareActivity" >/dev/null 2>&1
 PRESSED=0
-if press_lowest_download "04-panel"; then
-  PRESSED=1
-  shot 04-share-panel
-fi
+for i in $(seq 1 10); do
+  sleep 4
+  dump "04-panel-$i"
+  # a frame on every pass, not only the one that succeeds: the failure that says the release build
+  # "never offered DOWNLOAD" kept ten dumps and no picture, so whether the button was absent or
+  # merely below the fold could not be decided from the artifact
+  shot "04-panel-$i"
+  if grep -q 'text="DOWNLOAD"' "$OUT/04-panel-$i.xml" 2>/dev/null; then
+    shot 04-share-panel
+    if press_download; then PRESSED=1; echo "   pressed DOWNLOAD (pass $i)"; break; fi
+    echo "   DOWNLOAD was in the dump on pass $i but the sheet never settled, so nothing was pressed"
+  fi
+  # The sheet shows the link, the format and the source, and DOWNLOAD sits below the fold: a run
+  # that only looked for the button called a working sheet broken (run 52021031188). The sheet is
+  # nudged up on every pass where the app is on screen but the button is not.
+  if grep -q "package=\"$PKG\"" "$OUT/04-panel-$i.xml" 2>/dev/null; then
+    adb shell input swipe 540 1500 540 1050 300 >/dev/null 2>&1 || true
+  fi
+done
 [ "$PRESSED" = "1" ] || fail "the release build never offered DOWNLOAD for a direct media link (emulator-out/04-panel-*.xml)"
 
 LANDED=0

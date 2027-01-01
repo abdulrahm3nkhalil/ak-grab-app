@@ -24,7 +24,12 @@ object AkWhatsNew {
         val seen = preferences.getInt(PREF, 0)
         val current = BuildConfig.VERSION_CODE
         if (seen == current) return false
-        preferences.edit().putInt(PREF, current).apply()
+        // Committed, not applied: apply() writes on a background thread, and a process that is killed
+        // in the second after the dialog is drawn takes the write with it, so the next launch asks
+        // again. Run 52950108990 is that, twice: the dialog appeared, the app was force-stopped, and
+        // the next launch showed "What's new in 4.1.0" once more. One integer is cheap enough to
+        // write before the screen is built.
+        preferences.edit().putInt(PREF, current).commit()
         return seen != 0 && seen < current
     }
 }

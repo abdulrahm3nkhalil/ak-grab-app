@@ -7,6 +7,10 @@ on:
         description: 'ABIs the release build carries. The shipping set is arm64-v8a,armeabi-v7a; x86_64 is in the default so the emulator can install the same code and smoke it.'
         required: false
         default: 'arm64-v8a,armeabi-v7a,x86_64'
+      jobs:
+        description: 'Comma-separated job names to run, or "all". A dispatch that names only what it needs boots one emulator instead of nineteen: the parallel jobs compete for runners and the ones that lose fail early with "the card never appeared" rather than with anything about the app.'
+        required: false
+        default: 'all'
       legacy_apk_url:
         description: 'APK to probe on the same emulator (defaults to the shipped 3.0.71)'
         required: false
@@ -100,6 +104,15 @@ jobs:
           ./gradlew --stop || true
           free -m
 
+      # The instrumented test's APK is built here, next to the app, so no job that boots an emulator
+      # ever runs gradle inside its own timeout.
+      - name: Build the instrumented test APK
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon assembleGithubDebugAndroidTest
+          ./gradlew --stop || true
+          ls -l app/build/outputs/apk/androidTest/github/debug/ || true
+
       # The build a person installs. It used to run only when this repository carried the release key
       # as a secret, and it does not: every "release" artifact this workflow ever produced was the
       # debug build under another name, and the release variant had never been compiled anywhere.
@@ -169,6 +182,14 @@ jobs:
           path: |
             app/build/outputs/apk/github/debug/**/*.apk
             apk-cert.txt
+          if-no-files-found: error
+          retention-days: 2
+
+      - name: Upload the instrumented test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ak-androidtest-apk
+          path: app/build/outputs/apk/androidTest/github/debug/**/*.apk
           if-no-files-found: error
           retention-days: 2
 
@@ -247,13 +268,21 @@ jobs:
           retention-days: 14
 
   release-smoke:
+    # a dispatch that names its jobs boots only those: nineteen emulators at once starve the
+    # runners and the jobs that lose the race fail with whatever their first assertion was
+    #
+    # It waits for smoke now. Two emulators in one run starved this one until the Pixel Launcher
+    # itself ANR'd: run 53087742611's frames are a "Pixel Launcher isn't responding" dialog sitting
+    # on top of the welcome screen, and every assertion after it measured the dialog. always() keeps
+    # it running when smoke is red, because its evidence is worth having either way.
+    if: ${{ always() && (inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',release-smoke,')) }}
     # The build a person installs, on a real runtime. The debug smoke cannot stand in for it: the
     # release build is the only one R8 touches, and the engine, the queue and the notification all
     # reach code through names R8 is free to rename. Everything here is the plain path - install,
     # onboard, engine answers, a link becomes a file - with none of the ak.* extras, which only the
     # debug source set has.
     runs-on: ubuntu-24.04
-    needs: apk
+    needs: [apk, smoke]
     timeout-minutes: 60
 
     steps:
@@ -354,14 +383,374 @@ jobs:
           path: emulator-out-release/**
           if-no-files-found: warn
 
+  shots:
+    # Four pictures of the app for a page that shows the product, taken from the build under test
+    # rather than from a mockup. Kept apart from the smoke on purpose: a screenshot run must not be
+    # able to fail the build, and a build failure must not be able to lose the pictures.
+    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',shots,') }}
+    runs-on: ubuntu-24.04
+    needs: apk
+    timeout-minutes: 40
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Put adb on PATH
+        run: |
+          set -euo pipefail
+          for d in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" /usr/local/lib/android/sdk "$HOME/Android/Sdk"; do
+            [ -n "$d" ] || continue
+            if [ -x "$d/platform-tools/adb" ]; then
+              echo "$d/platform-tools" >> "$GITHUB_PATH"
+              exit 0
+            fi
+          done
+          found="$(dirname "$(timeout 60 find / -type f -name adb -perm -u+x 2>/dev/null | head -1)")"
+          [ -n "$found" ] && [ -x "$found/adb" ] && echo "$found" >> "$GITHUB_PATH"
+          exit 0
+
+      - name: Download the release APK
+        uses: actions/download-artifact@v4
+        with:
+          name: ak-release-apk
+          path: rel
+
+      - name: Locate the x86_64 release APK
+        id: apk
+        run: |
+          set -euo pipefail
+          APK=$(find rel -name "*x86_64*.apk" 2>/dev/null | head -1 || true)
+          [ -n "$APK" ] || { echo "::error::no x86_64 release APK"; exit 1; }
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Boot emulator and take the pictures
+        id: shots
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set -x
+            chmod +x scripts/app-shots.sh
+            OUT="$PWD/emulator-out" scripts/app-shots.sh "${{ steps.apk.outputs.path }}"
+
+      - name: Report the emulator step's own outcome
+        if: always()
+        run: |
+          set +e
+          echo "shots step outcome:   ${{ steps.shots.outcome }}"
+          echo "shots step conclusion:${{ steps.shots.conclusion }}"
+          echo "job status:           ${{ job.status }}"
+          adb devices || true
+
+      - name: Upload the pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-shots
+          path: emulator-out/**
+          if-no-files-found: warn
+
+  movie:
+    # A short recording of one download end to end, for the same page the pictures are for. The
+    # platform recorder runs on the device while the flow is driven, and the log prints a timestamp at
+    # each step so the clip can be cut to the ten seconds that show the app working.
+    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',movie,') }}
+    runs-on: ubuntu-24.04
+    needs: apk
+    timeout-minutes: 40
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Put adb on PATH
+        run: |
+          set -euo pipefail
+          for d in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" /usr/local/lib/android/sdk "$HOME/Android/Sdk"; do
+            [ -n "$d" ] || continue
+            if [ -x "$d/platform-tools/adb" ]; then echo "$d/platform-tools" >> "$GITHUB_PATH"; exit 0; fi
+          done
+          found="$(dirname "$(timeout 60 find / -type f -name adb -perm -u+x 2>/dev/null | head -1)")"
+          [ -n "$found" ] && [ -x "$found/adb" ] && echo "$found" >> "$GITHUB_PATH"
+          exit 0
+
+      - name: Download the release APK
+        uses: actions/download-artifact@v4
+        with:
+          name: ak-release-apk
+          path: rel
+
+      - name: Locate the x86_64 release APK
+        id: apk
+        run: |
+          set -euo pipefail
+          APK=$(find rel -name "*x86_64*.apk" 2>/dev/null | head -1 || true)
+          [ -n "$APK" ] || { echo "::error::no x86_64 release APK"; exit 1; }
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Boot emulator and record one download
+        id: movie
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set -x
+            chmod +x scripts/app-movie.sh
+            OUT="$PWD/emulator-out" scripts/app-movie.sh "${{ steps.apk.outputs.path }}"
+
+      - name: Report the emulator step's own outcome
+        if: always()
+        run: |
+          set +e
+          echo "movie step outcome:   ${{ steps.movie.outcome }}"
+          echo "movie step conclusion:${{ steps.movie.conclusion }}"
+          adb devices || true
+
+      - name: Upload the recording
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-movie
+          path: emulator-out/**
+          if-no-files-found: warn
+
+  anim-clips:
+    # One run, many clips: each of the animations that has to be judged by watching it is recorded on
+    # its own (dots, tabs, the panel's groups, a pressed row, a delete, a failure, a settings search),
+    # and each segment pulls its own file so one that goes wrong costs only its own clip. This is not
+    # the motion job further down: that one measures frames, this one keeps the recordings.
+    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',anim-clips,') }}
+    runs-on: ubuntu-24.04
+    needs: apk
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Put adb on PATH
+        run: |
+          set -euo pipefail
+          for d in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" /usr/local/lib/android/sdk "$HOME/Android/Sdk"; do
+            [ -n "$d" ] || continue
+            if [ -x "$d/platform-tools/adb" ]; then echo "$d/platform-tools" >> "$GITHUB_PATH"; exit 0; fi
+          done
+          found="$(dirname "$(timeout 60 find / -type f -name adb -perm -u+x 2>/dev/null | head -1)")"
+          [ -n "$found" ] && [ -x "$found/adb" ] && echo "$found" >> "$GITHUB_PATH"
+          exit 0
+
+      - name: Download the release APK
+        uses: actions/download-artifact@v4
+        with:
+          name: ak-release-apk
+          path: rel
+
+      - name: Locate the x86_64 release APK
+        id: apk
+        run: |
+          set -euo pipefail
+          APK=$(find rel -name "*x86_64*.apk" 2>/dev/null | head -1 || true)
+          [ -n "$APK" ] || { echo "::error::no x86_64 release APK"; exit 1; }
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Boot emulator and record the animations
+        id: clips
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set -x
+            chmod +x scripts/app-motion.sh
+            OUT="$PWD/emulator-out" scripts/app-motion.sh "${{ steps.apk.outputs.path }}"
+
+      - name: Report the emulator step's own outcome
+        if: always()
+        run: |
+          set +e
+          echo "clips step outcome:   ${{ steps.clips.outcome }}"
+          echo "clips step conclusion:${{ steps.clips.conclusion }}"
+          adb devices || true
+
+      - name: Upload the clips
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-motion
+          path: emulator-out/**
+          if-no-files-found: warn
+
+  text-shots:
+    # The screens whose words changed, photographed. Same shape as the shots job: the build under
+    # test, a real phone's size, and the device's own screen captures.
+    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',text-shots,') }}
+    runs-on: ubuntu-24.04
+    needs: apk
+    timeout-minutes: 40
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Put adb on PATH
+        run: |
+          set -euo pipefail
+          for d in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" /usr/local/lib/android/sdk "$HOME/Android/Sdk"; do
+            [ -n "$d" ] || continue
+            if [ -x "$d/platform-tools/adb" ]; then echo "$d/platform-tools" >> "$GITHUB_PATH"; exit 0; fi
+          done
+          found="$(dirname "$(timeout 60 find / -type f -name adb -perm -u+x 2>/dev/null | head -1)")"
+          [ -n "$found" ] && [ -x "$found/adb" ] && echo "$found" >> "$GITHUB_PATH"
+          exit 0
+
+      - name: Download the release APK
+        uses: actions/download-artifact@v4
+        with:
+          name: ak-release-apk
+          path: rel
+
+      - name: Locate the x86_64 release APK
+        id: apk
+        run: |
+          set -euo pipefail
+          APK=$(find rel -name "*x86_64*.apk" 2>/dev/null | head -1 || true)
+          [ -n "$APK" ] || { echo "::error::no x86_64 release APK"; exit 1; }
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Boot emulator and photograph the changed text
+        id: textshots
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set -x
+            chmod +x scripts/text-shots.sh
+            OUT="$PWD/emulator-out" scripts/text-shots.sh "${{ steps.apk.outputs.path }}"
+
+      - name: Upload the pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: text-shots
+          path: emulator-out/**
+          if-no-files-found: warn
+
+  paste-timing:
+    # How long the paste path takes next to the share path. A measurement, not a gate: it prints
+    # AKPASTE lines and leaves the judgement to whoever reads them.
+    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',paste-timing,') }}
+    runs-on: ubuntu-24.04
+    needs: apk
+    timeout-minutes: 40
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Put adb on PATH
+        run: |
+          set -euo pipefail
+          for d in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" /usr/local/lib/android/sdk "$HOME/Android/Sdk"; do
+            [ -n "$d" ] || continue
+            if [ -x "$d/platform-tools/adb" ]; then echo "$d/platform-tools" >> "$GITHUB_PATH"; exit 0; fi
+          done
+          found="$(dirname "$(timeout 60 find / -type f -name adb -perm -u+x 2>/dev/null | head -1)")"
+          [ -n "$found" ] && [ -x "$found/adb" ] && echo "$found" >> "$GITHUB_PATH"
+          exit 0
+
+      - name: Download the release APK
+        uses: actions/download-artifact@v4
+        with:
+          name: ak-release-apk
+          path: rel
+
+      - name: Locate the x86_64 release APK
+        id: apk
+        run: |
+          set -euo pipefail
+          APK=$(find rel -name "*x86_64*.apk" 2>/dev/null | head -1 || true)
+          [ -n "$APK" ] || { echo "::error::no x86_64 release APK"; exit 1; }
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Boot emulator and time both ways in
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            chmod +x scripts/paste-timing.sh
+            OUT="$PWD/emulator-out" scripts/paste-timing.sh "${{ steps.apk.outputs.path }}"
+
+      - name: Upload the dumps and the numbers
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: paste-timing
+          path: emulator-out/**
+          if-no-files-found: warn
+
   release-review:
+    # a dispatch that names its jobs boots only those: nineteen emulators at once starve the
+    # runners and the jobs that lose the race fail with whatever their first assertion was
+    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',release-review,') }}
     # The release build, exercised the way a person uses it: every screen, several kinds of source,
     # rotation and process death mid-download, the notification's cancel action, a permission denied.
     # This is not a style pass - it reads logcat for a fatal exception after each step, because the
     # release build is the one R8 touches and R8 is what breaks reflective calls the debug build hid.
     runs-on: ubuntu-24.04
     needs: apk
-    timeout-minutes: 60
+    # The step that runs the review has its own 20-minute cap, so this ceiling is the backstop for
+    # everything else in the job, not the thing that decides when the review ends.
+    timeout-minutes: 30
 
     steps:
       - uses: actions/checkout@v4
@@ -404,6 +793,11 @@ jobs:
 
       - name: Boot emulator and run the error review
         id: review
+        # The review prints its verdict within about six minutes and then can sit on something it
+        # started, so the step is capped here instead of at the job's ceiling: the step ends, the
+        # report and the upload below still run, and the verdict is in the log either way. Four
+        # 60-minute ceilings in one day is the reason this exists.
+        timeout-minutes: 20
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -435,6 +829,9 @@ jobs:
           if-no-files-found: warn
 
   readme-stills:
+    # a dispatch that names its jobs boots only those: nineteen emulators at once starve the
+    # runners and the jobs that lose the race fail with whatever their first assertion was
+    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',readme-stills,') }}
     # The four stills the README shows, taken from the build that ships rather than from the debug
     # build: the same APK people download. They are one session, one device size and one text scale,
     # so they sit together on the page.
@@ -510,7 +907,86 @@ jobs:
           path: emulator-out-stills/**
           if-no-files-found: warn
 
+  tags-explore:
+    # a dispatch that names its jobs boots only those: nineteen emulators at once starve the
+    # runners and the jobs that lose the race fail with whatever their first assertion was
+    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',tags-explore,') }}
+    # Not a test. One pass that selects the audio row on the card - which nothing has ever done - and
+    # photographs what appears, so the Tags chip is either found or proven missing instead of guessed
+    # at from a job that fails on a label.
+    runs-on: ubuntu-24.04
+    needs: apk
+    timeout-minutes: 40
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Put adb on PATH
+        run: |
+          set -euo pipefail
+          for d in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" /usr/local/lib/android/sdk "$HOME/Android/Sdk"; do
+            [ -n "$d" ] || continue
+            if [ -x "$d/platform-tools/adb" ]; then
+              echo "$d/platform-tools" >> "$GITHUB_PATH"
+              exit 0
+            fi
+          done
+          echo "::error::adb is not on this runner image"
+          exit 1
+
+      - name: Download the debug APK built once by the apk job
+        uses: actions/download-artifact@v4
+        with:
+          name: ak-debug-apk
+          path: apk
+
+      - name: Locate APK
+        id: apk
+        run: |
+          set -euo pipefail
+          APK=$(find apk -name "*x86_64*.apk" | head -1)
+          [ -n "$APK" ] || { echo "::error::no x86_64 debug APK"; exit 1; }
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+
+      - name: Install ffmpeg for the sample file
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          ffmpeg -version | head -1
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Boot an emulator and explore the card
+        id: explore
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set -x
+            chmod +x scripts/tags-explore.sh
+            scripts/tags-explore.sh "${{ steps.apk.outputs.path }}"
+
+      - name: Upload what the pass saw
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tags-explore-output
+          path: emulator-out-tags/**
+          if-no-files-found: warn
+
   legacy-frames:
+    # a dispatch that names its jobs boots only those: nineteen emulators at once starve the
+    # runners and the jobs that lose the race fail with whatever their first assertion was
+    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',legacy-frames,') }}
     # Frames of the shipped 3.0.71 build for the promo video: home, the share panel, a download in the
     # queue, and settings - one device, one text scale, no annotation, so they cut together.
     runs-on: ubuntu-24.04
@@ -568,6 +1044,9 @@ jobs:
           retention-days: 14
 
   promo-loop:
+    # a dispatch that names its jobs boots only those: nineteen emulators at once starve the
+    # runners and the jobs that lose the race fail with whatever their first assertion was
+    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',promo-loop,') }}
     # The core loop on the new build, recorded: link into the home field, the quality sheet, the queue
     # bar filling, the finished file in the library. One take, same device and text scale as the stills.
     runs-on: ubuntu-24.04
@@ -629,9 +1108,12 @@ jobs:
           retention-days: 14
 
   smoke:
+    # a dispatch that names its jobs boots only those: nineteen emulators at once starve the
+    # runners and the jobs that lose the race fail with whatever their first assertion was
+    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',smoke,') }}
     runs-on: ubuntu-24.04
     needs: apk
-    timeout-minutes: 60
+    timeout-minutes: 150
 
     steps:
       - uses: actions/checkout@v4
@@ -740,6 +1222,11 @@ jobs:
           if-no-files-found: warn
 
   notifications-api36:
+    # A dispatch that names its jobs boots only those. This one booted anyway - run 53050751546
+    # started smoke, release-smoke and this together - and three emulators at once is the contention
+    # that made the engine answer late in an earlier run. It is not one of the gates: smoke,
+    # release-smoke and release-review are.
+    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',notifications-api36,') }}
     # Two notification facts cannot be shown on the API 34 baseline at all: the card the shade draws
     # inside its own decorator, and the percentage in the status bar, which is a promoted ongoing
     # notification and needs Android 16. This job exists for those two and nothing else. It is
@@ -831,7 +1318,323 @@ jobs:
             ${{ github.workspace }}/emulator-out-api36/**
           if-no-files-found: warn
 
+  first-impression:
+    # a dispatch that names its jobs boots only those: nineteen emulators at once starve the
+    # runners and the jobs that lose the race fail with whatever their first assertion was
+    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',first-impression,') }}
+    # What the app looks like before anyone opens it: the launcher's long-press shortcut menu, what
+    # the Search shortcut actually does, and the status bar icon while a download runs. Three
+    # defects reported from the user's own phone, each one a frame rather than an assertion.
+    runs-on: ubuntu-24.04
+    needs: apk
+    timeout-minutes: 40
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Put adb on PATH
+        run: |
+          set -euo pipefail
+          for d in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" /usr/local/lib/android/sdk "$HOME/Android/Sdk"; do
+            [ -n "$d" ] || continue
+            if [ -x "$d/platform-tools/adb" ]; then
+              echo "$d/platform-tools" >> "$GITHUB_PATH"
+              echo "adb found in $d/platform-tools"
+              "$d/platform-tools/adb" version
+              exit 0
+            fi
+          done
+          echo "No adb under any SDK root; searching the disk" >&2
+          found="$(dirname "$(timeout 60 find / -type f -name adb -perm -u+x 2>/dev/null | head -1)")"
+          [ -n "$found" ] && [ -x "$found/adb" ] && echo "$found" >> "$GITHUB_PATH" && "$found/adb" version && exit 0
+          echo "::error::adb is not on this runner image at all"
+          exit 1
+
+      - name: Download the debug APK built once by the apk job
+        uses: actions/download-artifact@v4
+        with:
+          name: ak-debug-apk
+          path: apk
+
+      - name: Locate APK
+        id: apk
+        run: |
+          APK=$(find apk -name "*x86_64*.apk" | head -1)
+          if [ -z "$APK" ]; then
+            APK=$(find apk -name "*universal*.apk" | head -1)
+          fi
+          if [ -z "$APK" ]; then
+            APK=$(find apk -name "*.apk" | head -1)
+          fi
+          echo "apk=$APK"
+          test -n "$APK"
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Boot an Android 14 emulator and photograph the first impression
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set -x
+            adb shell wm size 1080x1920 || true
+            adb shell wm density 420 || true
+            adb shell settings put system font_scale 1.0 || true
+            chmod +x scripts/first-impression.sh
+            scripts/first-impression.sh "${{ steps.apk.outputs.path }}"
+
+      - name: Upload the first-impression output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: first-impression-output
+          path: |
+            ${{ github.workspace }}/emulator-out-first/**
+          if-no-files-found: warn
+
+  card-frames:
+    # a dispatch that names its jobs boots only those: nineteen emulators at once starve the
+    # runners and the jobs that lose the race fail with whatever their first assertion was
+    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',card-frames,') }}
+    # The notification card's frames, and nothing else: a debug hook raises the card, the shade is
+    # expanded, and the card is photographed at default and at 200 percent with both of its actions
+    # pressed. The full suite kept failing somewhere else first and costing the picture.
+    runs-on: ubuntu-24.04
+    needs: apk
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Put adb on PATH
+        run: |
+          set -euo pipefail
+          for d in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" /usr/local/lib/android/sdk "$HOME/Android/Sdk"; do
+            [ -n "$d" ] || continue
+            if [ -x "$d/platform-tools/adb" ]; then
+              echo "$d/platform-tools" >> "$GITHUB_PATH"
+              "$d/platform-tools/adb" version
+              exit 0
+            fi
+          done
+          found="$(dirname "$(timeout 60 find / -type f -name adb -perm -u+x 2>/dev/null | head -1)")"
+          [ -n "$found" ] && [ -x "$found/adb" ] && echo "$found" >> "$GITHUB_PATH" && "$found/adb" version && exit 0
+          echo "::error::adb is not on this runner image at all"
+          exit 1
+
+      - name: Download the debug APK built once by the apk job
+        uses: actions/download-artifact@v4
+        with:
+          name: ak-debug-apk
+          path: apk
+
+      - name: Locate APK
+        id: apk
+        run: |
+          APK=$(find apk -name "*x86_64*.apk" | head -1)
+          [ -n "$APK" ] || APK=$(find apk -name "*universal*.apk" | head -1)
+          [ -n "$APK" ] || APK=$(find apk -name "*.apk" | head -1)
+          test -n "$APK"
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Photograph the notification card
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set -x
+            adb shell wm size 1080x1920 || true
+            adb shell wm density 420 || true
+            adb shell settings put system font_scale 1.0 || true
+            chmod +x scripts/card-frames.sh
+            scripts/card-frames.sh "${{ steps.apk.outputs.path }}"
+
+      - name: Upload the card-frames output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: card-frames-output
+          path: |
+            ${{ github.workspace }}/emulator-out-card/**
+          if-no-files-found: warn
+
+  shortcut-menu:
+    # a dispatch that names its jobs boots only those: nineteen emulators at once starve the
+    # runners and the jobs that lose the race fail with whatever their first assertion was
+    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',shortcut-menu,') }}
+    # The launcher's long-press menu on its own, with the shortcut parser's own answer in the log.
+    # A blank icon and a missing shortcut are different defects, and this job tells them apart.
+    runs-on: ubuntu-24.04
+    needs: apk
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Put adb on PATH
+        run: |
+          set -euo pipefail
+          for d in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" /usr/local/lib/android/sdk "$HOME/Android/Sdk"; do
+            [ -n "$d" ] || continue
+            if [ -x "$d/platform-tools/adb" ]; then
+              echo "$d/platform-tools" >> "$GITHUB_PATH"
+              "$d/platform-tools/adb" version
+              exit 0
+            fi
+          done
+          found="$(dirname "$(timeout 60 find / -type f -name adb -perm -u+x 2>/dev/null | head -1)")"
+          [ -n "$found" ] && [ -x "$found/adb" ] && echo "$found" >> "$GITHUB_PATH" && "$found/adb" version && exit 0
+          echo "::error::adb is not on this runner image at all"
+          exit 1
+
+      - name: Download the debug APK built once by the apk job
+        uses: actions/download-artifact@v4
+        with:
+          name: ak-debug-apk
+          path: apk
+
+      - name: Locate APK
+        id: apk
+        run: |
+          APK=$(find apk -name "*x86_64*.apk" | head -1)
+          [ -n "$APK" ] || APK=$(find apk -name "*universal*.apk" | head -1)
+          [ -n "$APK" ] || APK=$(find apk -name "*.apk" | head -1)
+          test -n "$APK"
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Photograph the shortcut menu
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set -x
+            adb shell wm size 1080x1920 || true
+            adb shell wm density 420 || true
+            adb shell settings put system font_scale 1.0 || true
+            chmod +x scripts/shortcut-menu.sh
+            scripts/shortcut-menu.sh "${{ steps.apk.outputs.path }}"
+
+      - name: Upload the shortcut-menu output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shortcut-menu-output
+          path: |
+            ${{ github.workspace }}/emulator-out-shortcuts/**
+          if-no-files-found: warn
+
+  features-three:
+    # a dispatch that names its jobs boots only those: nineteen emulators at once starve the
+    # runners and the jobs that lose the race fail with whatever their first assertion was
+    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',features-three,') }}
+    # The three features no other harness photographs: several links pasted at once, the subtitles
+    # settings, and the playlist settings. One boot, three frames, nothing else in the way.
+    runs-on: ubuntu-24.04
+    needs: apk
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Put adb on PATH
+        run: |
+          set -euo pipefail
+          for d in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" /usr/local/lib/android/sdk "$HOME/Android/Sdk"; do
+            [ -n "$d" ] || continue
+            if [ -x "$d/platform-tools/adb" ]; then
+              echo "$d/platform-tools" >> "$GITHUB_PATH"
+              "$d/platform-tools/adb" version
+              exit 0
+            fi
+          done
+          found="$(dirname "$(timeout 60 find / -type f -name adb -perm -u+x 2>/dev/null | head -1)")"
+          [ -n "$found" ] && [ -x "$found/adb" ] && echo "$found" >> "$GITHUB_PATH" && "$found/adb" version && exit 0
+          echo "::error::adb is not on this runner image at all"
+          exit 1
+
+      - name: Download the debug APK built once by the apk job
+        uses: actions/download-artifact@v4
+        with:
+          name: ak-debug-apk
+          path: apk
+
+      - name: Locate APK
+        id: apk
+        run: |
+          APK=$(find apk -name "*x86_64*.apk" | head -1)
+          [ -n "$APK" ] || APK=$(find apk -name "*universal*.apk" | head -1)
+          [ -n "$APK" ] || APK=$(find apk -name "*.apk" | head -1)
+          test -n "$APK"
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Photograph the three features
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set -x
+            adb shell wm size 1080x1920 || true
+            adb shell wm density 420 || true
+            adb shell settings put system font_scale 1.0 || true
+            chmod +x scripts/features-three.sh
+            scripts/features-three.sh "${{ steps.apk.outputs.path }}"
+
+      - name: Upload the features output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: features-three-output
+          path: |
+            ${{ github.workspace }}/emulator-out-features/**
+          if-no-files-found: warn
+
   motion-clip:
+    # a dispatch that names its jobs boots only those: nineteen emulators at once starve the
+    # runners and the jobs that lose the race fail with whatever their first assertion was
+    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',motion-clip,') }}
     # One short recording of the app's motion, for a person to watch rather than for a test to
     # assert: the typed mark, the underline travelling, a progress bar stepping, and the empty
     # library's loop. It installs fresh because the intro only exists on a first launch.
@@ -927,6 +1730,9 @@ jobs:
           if-no-files-found: warn
 
   permissions:
+    # a dispatch that names its jobs boots only those: nineteen emulators at once starve the
+    # runners and the jobs that lose the race fail with whatever their first assertion was
+    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',permissions,') }}
     runs-on: ubuntu-24.04
     needs: apk
     timeout-minutes: 25
@@ -1009,6 +1815,9 @@ jobs:
   # The shipped build, unchanged, on the same emulator and the same share intent. This answers
   # whether the emulator dying at the panel is the machine or our code, with evidence either way.
   options:
+    # a dispatch that names its jobs boots only those: nineteen emulators at once starve the
+    # runners and the jobs that lose the race fail with whatever their first assertion was
+    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',options,') }}
     runs-on: ubuntu-24.04
     needs: apk
     timeout-minutes: 25
@@ -1088,6 +1897,9 @@ jobs:
           if-no-files-found: warn
 
   motion:
+    # a dispatch that names its jobs boots only those: nineteen emulators at once starve the
+    # runners and the jobs that lose the race fail with whatever their first assertion was
+    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',motion,') }}
     # The motion pass, proven on the device rather than by reading the code: animations ON, the app
     # recorded, and each moving run measured in frames at the recording's own rate.
     runs-on: ubuntu-24.04
@@ -1175,4 +1987,162 @@ jobs:
           name: motion-output
           path: |
             emulator-out-motion/**
+          if-no-files-found: warn
+  # A tag typed into the sheet, in the file that lands. The file is pulled off the emulator and read
+  # with ffprobe, so the pass is the bytes, not the app's own account of what it did.
+  metadata:
+    # a dispatch that names its jobs boots only those: nineteen emulators at once starve the
+    # runners and the jobs that lose the race fail with whatever their first assertion was
+    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',metadata,') }}
+    runs-on: ubuntu-24.04
+    needs: apk
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Put adb on PATH
+        run: |
+          set -euo pipefail
+          for d in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" /usr/local/lib/android/sdk "$HOME/Android/Sdk"; do
+            [ -n "$d" ] || continue
+            if [ -x "$d/platform-tools/adb" ]; then
+              echo "$d/platform-tools" >> "$GITHUB_PATH"
+              "$d/platform-tools/adb" version
+              exit 0
+            fi
+          done
+          echo "::error::adb is not on this runner image"
+          exit 1
+
+      - name: Download the debug APK built once by the apk job
+        uses: actions/download-artifact@v4
+        with:
+          name: ak-debug-apk
+          path: apk
+
+      - name: Locate APK
+        id: apk
+        run: |
+          APK=$(find apk -name "*x86_64*.apk" | head -1)
+          [ -n "$APK" ] || APK=$(find apk -name "*.apk" | head -1)
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+          test -n "$APK"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # The metadata job builds a small audio file to tag, and this runner image has no ffmpeg: the
+      # job died at "could not make the test file" the moment its install check was fixed.
+      - name: Install ffmpeg for the tag test
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          ffmpeg -version | head -1
+
+      - name: Boot the emulator and type a tag
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set -x
+            chmod +x scripts/metadata-smoke.sh
+            scripts/metadata-smoke.sh "${{ steps.apk.outputs.path }}"
+
+      - name: Upload what the run saw
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: metadata-smoke-output
+          path: |
+            emulator-out-metadata/**
+          if-no-files-found: warn
+
+  # Does the first download of a title keep its own name? One download, one empty folder, and the
+  # folder listing plus the worker's own lines kept as evidence.
+  name-probe:
+    # a dispatch that names its jobs boots only those: nineteen emulators at once starve the
+    # runners and the jobs that lose the race fail with whatever their first assertion was
+    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',name-probe,') }}
+    runs-on: ubuntu-24.04
+    needs: apk
+    timeout-minutes: 25
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Put adb on PATH
+        run: |
+          set -euo pipefail
+          for d in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" /usr/local/lib/android/sdk "$HOME/Android/Sdk"; do
+            [ -n "$d" ] || continue
+            if [ -x "$d/platform-tools/adb" ]; then
+              echo "$d/platform-tools" >> "$GITHUB_PATH"
+              "$d/platform-tools/adb" version
+              exit 0
+            fi
+          done
+          echo "::error::adb is not on this runner image"
+          exit 1
+
+      - name: Download the debug APK built once by the apk job
+        uses: actions/download-artifact@v4
+        with:
+          name: ak-debug-apk
+          path: apk
+
+      - name: Locate APK
+        id: apk
+        run: |
+          APK=$(find apk -name "*x86_64*.apk" | head -1)
+          [ -n "$APK" ] || APK=$(find apk -name "*.apk" | head -1)
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+          test -n "$APK"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # The probe builds its own sample video with ffmpeg, and this runner image has none: the first
+      # run died at "could not build the sample video" before it touched the app, and the emulator
+      # action still reported the step as successful. Installed here, the way the debug smoke does.
+      - name: Install ffmpeg for the sample video
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          ffmpeg -version | head -1
+
+      - name: Boot the emulator and download one file
+        id: probe
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set -x
+            chmod +x scripts/name-probe.sh
+            scripts/name-probe.sh "${{ steps.apk.outputs.path }}"
+
+      - name: Upload what the run saw
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: name-probe-output
+          path: |
+            emulator-out-name/**
           if-no-files-found: warn

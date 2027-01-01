@@ -32,6 +32,15 @@ fun WorkManager.isDownloadRunning(tag: String): Boolean =
 fun WorkManager.isOtherDownloadRunning(tag: String): Boolean =
     this.getWorkInfosByTag(tag).get().count { it.state == WorkInfo.State.RUNNING } > 1
 
+/**
+ * How many work items with this tag are RUNNING, this one included.
+ *
+ * The count is the honest form of the question: "is another one running" is this minus one, and a
+ * worker that wants to say why it did not start needs the number, not a boolean that hides it.
+ */
+fun WorkManager.runningDownloadCount(tag: String): Int =
+    this.getWorkInfosByTag(tag).get().count { it.state == WorkInfo.State.RUNNING }
+
 fun networkConstraints(prefs: SharedPreferences): Constraints {
     val allowMetered = prefs.getBoolean("metered_networks", true)
     return Constraints.Builder()

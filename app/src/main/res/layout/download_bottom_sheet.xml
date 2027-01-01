@@ -8,14 +8,23 @@
 
     <!-- The sections scroll; the button does not. A link with six formats makes the list taller
          than the sheet, and the one action the panel exists for must not be the thing that falls
-         off the bottom of it. -->
+         off the bottom of it.
+
+         It did fall off, and the fix is the height below. wrap_content measured the list at its full
+         height, the root grew with it, and the button's constraint to the parent's bottom then put it
+         below the sheet's own bottom edge - not below the fold, not off the sheet: out of the view
+         tree altogether, so it was not even in a dump. 0dp with constraintHeight_default="wrap" is
+         the height that means "as tall as the content, but never taller than the space between the
+         top of the sheet and the top of the button", which is the shape this needed all along. -->
+
     <androidx.core.widget.NestedScrollView
         android:id="@+id/sheet_scroll"
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
+        android:layout_height="0dp"
         android:scrollbars="none"
         android:fillViewport="false"
         app:layout_constrainedHeight="true"
+        app:layout_constraintHeight_default="wrap"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
@@ -162,6 +171,18 @@
                 android:contentDescription="@string/schedule" />
 
         </LinearLayout>
+
+        <!-- The scene under the link while the panel works: things fall, the AK mark catches them,
+             and the fall speeds up as the quality rows arrive. Gone the moment the rows are in, and
+             never shown at all when the answer comes fast. -->
+        <com.ak.grab.ui.downloadcard.AkGrabLoader
+            android:id="@+id/ak_grab_loader"
+            android:layout_width="match_parent"
+            android:layout_height="30dp"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginTop="8dp"
+            android:visibility="gone"
+            android:contentDescription="@string/ak_grab_loader_desc" />
 
         <!-- The face: what the item is, the three choices, and the way into everything else.
              The fields a person sets (name, folder, container) live behind More options, not here. -->

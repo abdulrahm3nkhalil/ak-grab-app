@@ -70,11 +70,26 @@ class NotificationUtil(var context: Context) {
         val ring = androidx.core.content.ContextCompat.getDrawable(
             context, if (ringRes != 0) ringRes else R.drawable.ic_ring_0
         )
-        val glyph = androidx.core.content.ContextCompat.getDrawable(context, R.mipmap.ic_launcher)
+        // At 100 the arc is closed and the check is drawn inside it, so the last frame of a download
+        // says finished on its own - plenty of people only ever see that one. RemoteViews cannot
+        // animate, so the ring's own ten-percent steps are the movement and this is its final step.
+        val finished = progress.coerceIn(0, 100) >= 100
+        // the coarse mark, not the launcher icon: at this size the 14 by 9 grid reads as a smudge,
+        // and the same silhouette on 8 by 5 cells reads as cells. The insets are per axis because
+        // the mark is wider than it is tall.
+        val glyph = androidx.core.content.ContextCompat.getDrawable(
+            context, if (finished) R.drawable.ak_check_accent else R.drawable.ak_mark_coarse
+        )
         val size = (48 * context.resources.displayMetrics.density).toInt()
         val layer = android.graphics.drawable.LayerDrawable(arrayOf(ring, glyph)).apply {
-            val inset = (size * 0.22f).toInt()
-            setLayerInset(1, inset, inset, inset, inset)
+            if (finished) {
+                // the check drawable centres itself in the ring's own box
+                setLayerInset(1, 0, 0, 0, 0)
+            } else {
+                val insetX = (size * 0.271f).toInt()
+                val insetY = (size * 0.357f).toInt()
+                setLayerInset(1, insetX, insetY, insetX, insetY)
+            }
         }
         val bitmap = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
         val canvas = android.graphics.Canvas(bitmap)
@@ -199,39 +214,30 @@ class NotificationUtil(var context: Context) {
         ring: android.graphics.Bitmap
     ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.notification_download_card)
-        // The decorated style indents the content by its icon column, which leaves the card 311dp
-        // wide inside a 376dp row where the render has 380dp in 412. From API 31 a RemoteViews can
-        // set an explicit width on a view, so the root is asked for the row's own width and the
-        // frame is measured to see whether the decorator lets it through or clips it.
-        // The card's width is the decorated container's to decide: forcing the root's layout width
-        // and translating it were both measured on frames and changed nothing (311.2dp before and
-        // after, inside a 376.4dp row). docs/BUILD-NOTES.md carries the numbers.
-        // The decorated template centres a content column in the row and keeps an icon column at
-        // the left that it does not draw anything in (the frame shows 52.2dp of row background
-        // there and another 56dp at the right). API 31 lets a RemoteViews set the width of a view
-        // and the margin around it, so the card asks for the row's own width and pulls itself left
-        // by the reserved column. If the platform clamps either, the frame says so and the number it
-        // clamps to is the answer.
-        // Measured on API 34: asking for 377dp gets the card from 271.2dp to 311.2dp and no further,
-        // which is the row's 379.4dp minus the 68.2dp the template keeps at the left. A negative
-        // start margin does not move the card into that column - it moves the card's own content
-        // left inside the clip, and the ring comes out cut in half at the card's edge (frame
-        // 12-notif-downloading.png on 020ee75). The width is set; the margin is not.
-        if (android.os.Build.VERSION.SDK_INT >= 31) {
-            runCatching {
-                views.setViewLayoutWidth(R.id.notif_card_root, CARD_TARGET_DP, android.util.TypedValue.COMPLEX_UNIT_DIP)
-            }
-        }
+        // The card is not given a width. Asking for the row's 377dp was measured on frames and the
+        // platform clamped it to the 311.2dp slot the decorated template gives (docs/BUILD-NOTES.md),
+        // so the card's fill was drawn 377dp wide and then clipped: its right corners came out
+        // square, its end padding was thrown away, and the title's ellipsis landed on the cut edge.
+        // match_parent is exactly that slot, so the rounded fill and the padding both survive.
         views.setImageViewBitmap(R.id.notif_ring, ring)
         // no label row: the decorated style draws the app's name above the card, and a second
         // copy inside it would read as two names for one app
         views.setTextViewText(R.id.notif_title, displayTitle(title))
-        // At 200% text the path cannot say anything useful in the width that is left, so it is not
-        // drawn at all and belongs to the expanded card: half a path is worse than none, and the
-        // title and the percentage are the two things a person needs at a glance.
+        // The path is drawn at every text scale. It used to be hidden past a 1.5 font scale, which
+        // cost exactly the people who set large text the one line that says where their file went.
+        // At that size the line is the destination alone, cut at its end: the prefixed line cut at
+        // its start and read "...ed to Movies/AK Grab", and a line that looks broken is worse than a
+        // line without the two words that carry no information.
         val largeText = context.resources.configuration.fontScale >= LARGE_TEXT_SCALE
-        views.setTextViewText(R.id.notif_detail, detail)
-        views.setViewVisibility(R.id.notif_detail, if (largeText) View.GONE else View.VISIBLE)
+        if (largeText) {
+            views.setTextViewText(R.id.notif_detail_plain, withoutPathPrefix(detail))
+            views.setViewVisibility(R.id.notif_detail_plain, View.VISIBLE)
+            views.setViewVisibility(R.id.notif_detail, View.GONE)
+        } else {
+            views.setTextViewText(R.id.notif_detail, detail)
+            views.setViewVisibility(R.id.notif_detail, View.VISIBLE)
+            views.setViewVisibility(R.id.notif_detail_plain, View.GONE)
+        }
         if (right == null) {
             views.setViewVisibility(R.id.notif_right, View.GONE)
         } else {
@@ -249,14 +255,18 @@ class NotificationUtil(var context: Context) {
         return views
     }
 
+    /** The card's path line without the words in front of it, for the size that cannot fit them. */
+    private fun withoutPathPrefix(detail: String): String {
+        val prefix = context.resources.getString(R.string.download_saved_to, "")
+        return if (prefix.isNotEmpty() && detail.startsWith(prefix)) detail.removePrefix(prefix).trimStart()
+        else detail
+    }
+
+    private val LARGE_TEXT_SCALE = 1.5f
+
     private val akSmallIcon = R.drawable.ic_stat_ak
 
-    /** The row's own width in the render: 377dp of a 412dp screen. Asking for it gets 311.2dp on
-     *  API 34, which is the row minus the column the decorated template keeps at the left. */
-    private val CARD_TARGET_DP = 377f
-
     /** The font scale at which the path stops being worth drawing in the collapsed row. */
-    private val LARGE_TEXT_SCALE = 1.5f
 
     fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -482,21 +492,54 @@ class NotificationUtil(var context: Context) {
             else -> "other"
         }
         val destination = FileUtil.displayDestination(context, destinationType, container)
+        // The name that is actually on the disk, not the metadata the link carried: a TikTok link's
+        // title is its caption - "4.2K views - 688 reactions | ...", "#foryoupage #viral" - and that
+        // was what the card read out as the name of the download. The file that landed is the one
+        // fact the notification is about, so its own name wins and the passed title is the fallback
+        // for the case where no path came back.
+        val landedName = filepath?.firstOrNull()?.let { path ->
+            runCatching {
+                val uri = Uri.parse(path)
+                if (uri.scheme == "content") DocumentFile.fromSingleUri(context, uri)?.name
+                else File(path).name
+            }.getOrNull()
+        }?.takeIf { it.isNotBlank() }
+        val shownTitle = landedName ?: title
         val finishedViews = downloadCard(
-            title = title,
+            title = shownTitle,
             detail = res.getString(R.string.download_saved_to, destination),
             right = null,
             ring = NotificationCardArt.done(context)
         )
+        // Tapping the body opens the app on the Library, where the file that just finished is. The
+        // notification had no content intent at all, so a tap did nothing and the only way in was the
+        // Open file action. MainActivity already answers ACTION_VIEW with destination=Downloads by
+        // navigating to the history tab, from onCreate and from onNewIntent, and it is singleTask, so
+        // this lands on the running instance rather than a second copy.
+        val openLibraryIntent = Intent(context, com.ak.grab.MainActivity::class.java).apply {
+            action = Intent.ACTION_VIEW
+            putExtra("destination", "Downloads")
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        }
+        val openLibraryPending: PendingIntent = PendingIntent.getActivity(
+            context,
+            id.toInt() + 7919,
+            openLibraryIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
         notificationBuilder
-            .setContentTitle("${res.getString(R.string.downloaded)} $title")
+            .setContentIntent(openLibraryPending)
+            .setContentTitle("${res.getString(R.string.downloaded)} $shownTitle")
             .setSmallIcon(akSmallIcon)
             .setStyle(NotificationCompat.DecoratedCustomViewStyle())
             .setGroupSummary(false)
             .setCustomContentView(finishedViews)
+            // A decorated custom view with no big view has nothing to expand into: the shade drew the
+            // card squeezed into the collapsed row, and no drag could open it, because there was no
+            // second state to open. Both states carry the same card, so it opens to itself.
             .setCustomBigContentView(finishedViews)
             .setGroup(DOWNLOAD_FINISHED_NOTIFICATION_ID.toString())
-            .setContentText(title)
+            .setContentText(shownTitle)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .clearActions()
@@ -550,8 +593,15 @@ class NotificationUtil(var context: Context) {
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
 
-                notificationBuilder.addAction(0, res.getString(R.string.Open_File), openNotificationPendingIntent)
-                notificationBuilder.addAction(0, res.getString(R.string.share), shareNotificationPendingIntent)
+                // The actions live inside the card now, in a row we draw: the system's row for a
+                // decorated custom view packs both buttons to the left with no divider, which is
+                // what "Open file  Share" with a gap to the right was. Equal halves, centred
+                // labels and one thin divider are ours, so they look the same on every phone.
+                finishedViews.setViewVisibility(R.id.notif_actions, View.VISIBLE)
+                finishedViews.setOnClickPendingIntent(R.id.notif_action_open, openNotificationPendingIntent)
+                finishedViews.setOnClickPendingIntent(R.id.notif_action_share, shareNotificationPendingIntent)
+                notificationBuilder.setCustomContentView(finishedViews)
+                notificationBuilder.setCustomBigContentView(finishedViews)
             }catch (_: Exception){}
         }
         notificationManager.notify(DOWNLOAD_FINISHED_NOTIFICATION_ID + id.toInt(), notificationBuilder.build())
@@ -563,6 +613,7 @@ class NotificationUtil(var context: Context) {
         ) {
             //make summary notification
             val summaryNotification = getBuilder(DOWNLOAD_WORKER_CHANNEL_ID)
+                .setContentIntent(openLibraryPending)
                 .setSmallIcon(akSmallIcon)
                 .setLargeIcon(akRingIcon(100))
                 .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)

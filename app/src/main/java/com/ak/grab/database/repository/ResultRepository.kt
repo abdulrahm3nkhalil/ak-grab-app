@@ -13,6 +13,7 @@ import com.ak.grab.database.models.ResultItem
 import com.ak.grab.database.repository.HistoryRepository.HistorySortType
 import com.ak.grab.database.viewmodel.HistoryViewModel
 import com.ak.grab.database.viewmodel.ResultViewModel
+import com.ak.grab.util.AkDirectAudio
 import com.ak.grab.util.Extensions.getIDFromYoutubeURL
 import com.ak.grab.util.Extensions.isYoutubeChannelURL
 import com.ak.grab.util.Extensions.isYoutubeURL
@@ -329,12 +330,20 @@ class ResultRepository(private val resultDao: ResultDao, commandTemplateDao: Com
             Result.failure(Throwable())
         }
 
-        return if (res.isSuccess){
+        val formats = if (res.isSuccess){
             res.getOrNull()!!
         }else{
             ytdlpUtil.getFormats(url, ignoreInfoJson)
         }
+        // This is the list the panel actually reads: a share intent and a pasted link both come
+        // through here, and the -J parse in YTDLPUtil is a different path that a direct link never
+        // takes. The audio row for a direct media file is added at this single exit so every caller
+        // sees the same list, which is what three failed runs proved was missing.
+        return AkDirectAudio.withAudioRow(formats.toArrayList(), url)
     }
+
+    private fun List<Format>.toArrayList(): ArrayList<Format> =
+        if (this is ArrayList<Format>) this else ArrayList(this)
 
     suspend fun getFormatsMultiple(urls: List<String>, source: String? = null, progress: (progress: ResultViewModel.MultipleFormatProgress) -> Unit) : MutableList<MutableList<Format>> {
         val formatSource = source ?: sharedPreferences.getString("formats_source", "yt-dlp")

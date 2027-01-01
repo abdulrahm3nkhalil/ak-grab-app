@@ -76,6 +76,9 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
     private lateinit var forwardBtn : MaterialButton
     private lateinit var muteBtn : MaterialButton
     private lateinit var rangeSlider : RangeSlider
+    private lateinit var waitRing: com.ak.grab.ui.downloadcard.AkSpinRing
+    private lateinit var waitText: TextView
+    private lateinit var waitGroup: android.view.View
     private lateinit var startTextInput : EditText
     private lateinit var endTextInput : EditText
     private lateinit var cancelBtn : Button
@@ -97,6 +100,9 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
      * The duration of the video in milliseconds.
      */
     private var itemDurationTimestamp = 0L
+
+    /** Material's RangeSlider needs valueTo > valueFrom; with no known duration it gets this. */
+    private val MIN_SLIDER_SPAN_MS = 1000L
     private lateinit var selectedCuts: MutableList<String>
 
     private var startTimestamp = 0L
@@ -148,6 +154,9 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
         forwardBtn = view.findViewById(R.id.forward)
         muteBtn = view.findViewById(R.id.mute)
         rangeSlider = view.findViewById(R.id.rangeSlider)
+        waitGroup = view.findViewById(R.id.cut_wait)
+        waitRing = view.findViewById(R.id.cut_wait_ring)
+        waitText = view.findViewById(R.id.cut_wait_text)
 
         startTextInput = view.findViewById(R.id.from_textinput_edittext)
         startTextInput.imeOptions = EditorInfo.IME_ACTION_DONE
@@ -230,8 +239,14 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
                 player.play()
             }catch (e: Exception){
                 progress.visibility = View.GONE
-                frame.visibility = View.GONE
+                // the frame itself stays: the line that says the length could not be read lives
+                // inside it, and hiding the frame hid the only explanation the sheet had
                 videoView.visibility = View.GONE
+                // the wait has to end in one of two honest states, never in a hang: the length could
+                // not be read, so the sheet says that, and Cancel is still there to get out
+                if (itemDurationTimestamp <= 0L) {
+                    showCutWaiting(R.string.ak_cut_no_length, spinning = false)
+                }
                 e.printStackTrace()
             }
         }
@@ -239,7 +254,9 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
         val pollProgressInterval = 200L
         lifecycleScope.launch {
             videoProgress(player, pollProgressInterval).collect { currentTime ->
-                durationText.text = "${currentTime.toStringTimeStamp()} / ${item.duration}"
+                if (itemDurationTimestamp > 0L) {
+                    durationText.text = "${currentTime.toStringTimeStamp()} / ${item.duration}"
+                }
                 if (endTextInput.text.isNotBlank()) {
                     if (currentTime >= endTimestamp || (!player.isPlaying && currentTime >= endTimestamp - pollProgressInterval)) {
                         player.prepare()
@@ -251,6 +268,15 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
         }
 
         player.addListener(object : Player.Listener {
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                // the player is the one that ends up knowing how long the media is, whatever the
+                // item carried: when it says ready and the range is still unknown, the range fills
+                if (playbackState == Player.STATE_READY && itemDurationTimestamp <= 0L) {
+                    val length = player.duration
+                    if (length > 0L) applyKnownDuration(length)
+                }
+            }
+
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 if (isPlaying){
                     pauseBtn.visibility = View.GONE
@@ -307,10 +333,65 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
     }
 
     @SuppressLint("SetTextI18n", "ClickableViewAccessibility")
+    /**
+     * The waiting state, drawn the way the app draws waiting: the same stepped pixel ring the panel
+     * shows while formats are on their way, and one quiet line under it. Nothing here can be mistaken
+     * for an error - no black block, no clipped sentence in the corner of the frame.
+     */
+    private fun showCutWaiting(textRes: Int, spinning: Boolean = true) {
+        waitText.setText(textRes)
+        waitGroup.visibility = View.VISIBLE
+        // a ring that keeps turning next to "the length could not be read" is the screen contradicting
+        // itself: the line says the wait is over and the ring says it is not. The failure state keeps
+        // the line and drops the ring.
+        waitRing.visibility = if (spinning) View.VISIBLE else View.GONE
+        waitRing.setSpinning(spinning)
+        // In the failure state there is no media, so the transport row is four dead buttons - and the
+        // centred line runs straight under them: 19d showed the play and skip arrows drawn across the
+        // sentence. The wait keeps them (the ring sits between them, clear of both); the failure
+        // takes them away and leaves the line alone on the frame.
+        if (!spinning) {
+            // the bound fields, not a findViewById from a view that is not this sheet's: the first
+            // attempt looked the ids up on the wrong hierarchy, found nothing and hid nothing, so
+            // 19d from run 52815821065 still had the arrows drawn across the sentence
+            listOf(pauseBtn, rewindBtn, forwardBtn, muteBtn).forEach { it.visibility = View.GONE }
+            // and the line moves to the bottom of the frame whatever the buttons do: a layout that
+            // does not depend on a visibility race is worth more than one that does
+            (waitGroup.layoutParams as? android.widget.FrameLayout.LayoutParams)?.let { lp ->
+                lp.gravity = android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL
+                lp.bottomMargin = (24 * resources.displayMetrics.density).toInt()
+                waitGroup.layoutParams = lp
+            }
+        }
+        durationText.visibility = View.INVISIBLE
+        // the stock indeterminate bar is centred in the same place as the ring, and it is declared
+        // after the waiting group, so leaving it visible draws two spinners on top of each other
+        progress.visibility = View.GONE
+    }
+
+    private fun hideCutWaiting() {
+        if (!this::waitRing.isInitialized) return
+        waitRing.setSpinning(false)
+        waitGroup.visibility = View.GONE
+        durationText.visibility = View.VISIBLE
+    }
+
     private fun initCutSection() {
+        // The slider must have a span, and Material enforces it on the first draw:
+        // "valueFrom(0.0) must be smaller than valueTo(0.0)" is an IllegalStateException thrown from
+        // BaseSlider.onDraw, which kills the process. A link shared into the app has no duration
+        // until the metadata arrives, so itemDurationTimestamp is 0 and this crashed the app the
+        // moment the cut sheet tried to draw. A one second span keeps the control valid; with no
+        // duration there is nothing to cut, and OK stays disabled by its own rule.
         rangeSlider.valueFrom = 0F
-        rangeSlider.valueTo = itemDurationTimestamp.toFloat()
+        rangeSlider.valueTo = itemDurationTimestamp.coerceAtLeast(MIN_SLIDER_SPAN_MS).toFloat()
         resetCutTimestamps()
+        // No length yet is a state with something to say, not a screen of zeros: the sheet says it is
+        // getting the length, and the moment the player knows it the times fill in and Cut becomes
+        // usable. A link whose length is already known never shows the line at all.
+        if (itemDurationTimestamp <= 0L) {
+            showCutWaiting(R.string.ak_cut_waiting)
+        }
         rangeSlider.setOnTouchListener { _, event -> // Handle touch events here
             when (event.action) {
                 MotionEvent.ACTION_MOVE -> {
@@ -432,6 +513,19 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
         }
 
         populateSuggestedChapters()
+    }
+
+    /**
+     * The length arrived: the slider spans it, the times start at the whole file, and Cut becomes
+     * usable by the same rule the rest of the sheet uses. Called once, from the player, only when the
+     * sheet opened without a length.
+     */
+    private fun applyKnownDuration(millis: Long) {
+        itemDurationTimestamp = millis
+        durationText.text = "0:00.000 / ${millis.toStringTimeStamp()}"
+        rangeSlider.valueTo = millis.toFloat().coerceAtLeast(MIN_SLIDER_SPAN_MS.toFloat())
+        resetCutTimestamps()
+        hideCutWaiting()
     }
 
     private fun setStartTimestamp(
@@ -680,7 +774,7 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
 
             chip.setOnLongClickListener {
                 val deleteDialog = MaterialAlertDialogBuilder(requireContext())
-                deleteDialog.setTitle(getString(R.string.you_are_going_to_delete) + " \"" + chip.text + "\"!")
+                deleteDialog.setTitle(getString(R.string.you_are_going_to_delete) + " \"" + chip.text + "\"?")
                 deleteDialog.setNegativeButton(getString(R.string.cancel)) { dialogInterface: DialogInterface, _: Int -> dialogInterface.cancel() }
                 deleteDialog.setPositiveButton(getString(R.string.ok)) { _: DialogInterface?, _: Int ->
                     player.seekTo(0)
@@ -808,6 +902,7 @@ class CutVideoBottomSheetDialog(private val _item: DownloadItem? = null, private
     }
 
     override fun onDismiss(dialog: DialogInterface) {
+        runCatching { hideCutWaiting() }
         super.onDismiss(dialog)
         cleanUp()
     }
