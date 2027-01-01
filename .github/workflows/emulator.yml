@@ -244,7 +244,13 @@ jobs:
   release-smoke:
     # a dispatch that names its jobs boots only those: nineteen emulators at once starve the
     # runners and the jobs that lose the race fail with whatever their first assertion was
-    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',release-smoke,') }}
+    #
+    # It waits for smoke now. Two emulators in one run starved this one until the Pixel Launcher
+    # itself ANR'd: run 53087742611's frames are a "Pixel Launcher isn't responding" dialog sitting
+    # on top of the welcome screen, and every assertion after it measured the dialog. always() keeps
+    # it running when smoke is red, because its evidence is worth having either way.
+    if: ${{ always() && (inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',release-smoke,')) }}
+    needs: [apk, smoke]
     # The build a person installs, on a real runtime. The debug smoke cannot stand in for it: the
     # release build is the only one R8 touches, and the engine, the queue and the notification all
     # reach code through names R8 is free to rename. Everything here is the plain path - install,
