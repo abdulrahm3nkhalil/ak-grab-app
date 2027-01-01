@@ -46,7 +46,7 @@ object LrcRedUtil {
     private fun get(url: String): String? {
         var lastError: IOException? = null
         repeat(3) { attempt ->
-            val conn = url.openConnection() as HttpURLConnection
+            val conn = URL(url).openConnection() as HttpURLConnection
             try {
                 conn.setRequestProperty(
                     "User-Agent",
