@@ -13,7 +13,7 @@ only where today's work proved something; everything else says what it is, not w
 | A5 | The two new guards refuse in silence | half fixed, and the halves are different things: the deferral guard is not a refusal, it waits and retries, and run 53155991134 shows it working ("start deferred", then both files landing); the stop guard used to return Failure and write one log line, leaving its row Active for ever, and now moves the row to Error with a plain sentence, cancels the card and posts the errored notification (3dcd3b19) |
 | A6 | Two sounds for every finished download | fixed: the finished channel's own sound is null, the app plays its stamp |
 | B1 | Release builds are signed with the public debug key | open: CI only debug-signs; the release key is his to set |
-| B2 | The keystore the workflow writes is not gitignored | to verify |
+| B2 | The keystore the workflow writes is not gitignored | fixed: .gitignore ignores /keystore.properties, *.jks and *.keystore, and `git ls-files` carries no .jks or keystore file at all |
 | B3 | Test hooks are live in release builds on exported components | fixed: the hooks live in app/src/debug only |
 | B4 | The engine and its Python/ffmpeg come from upstream with no integrity check | to verify |
 | C1 | The engine rollback can never fire, twice over | to verify |
@@ -30,10 +30,10 @@ only where today's work proved something; everything else says what it is, not w
 | D4 | (title not recovered yet) | to recover |
 | D5 | (title not recovered yet) | to recover |
 | D6 | (title not recovered yet) | to recover |
-| D7 | The manifest asks for android.permission.ACTION_OPEN_DOCUMENT, which is an action | to verify |
+| D7 | The manifest asks for android.permission.ACTION_OPEN_DOCUMENT, which is an action | fixed: the string is not in app/src/main/AndroidManifest.xml any more |
 | E1 | NOTICE's measured change set does not match the tree | to verify |
-| E2 | NOTICE points at app/schemas/com.ak.grab.database but version 30 has no 30.json | to verify |
-| E3 | fastlane full_description.txt still opens with "YTDLnis lets you download..." | to verify |
+| E2 | NOTICE points at app/schemas/com.ak.grab.database but version 30 has no 30.json | fixed: 30.json is there, under app/schemas/com.ak.grab.database.DBManager/, and NOTICE now names that path - it was the path that was wrong, not the file |
+| E3 | fastlane full_description.txt still opens with "YTDLnis lets you download..." | fixed: it opens "AK Grab downloads audio and video from the sites yt-dlp supports" |
 | E4 | The eleven translated READMEs are upstream's, still titled YTDLnis | fixed in 6ff69a6f (documents that still called this YTDLnis) |
 
 Source: chat agent-01MAS77B019X72ATT6MH6D6GX3, "AK Grab 4.0 code review", 26 Dec 2026.

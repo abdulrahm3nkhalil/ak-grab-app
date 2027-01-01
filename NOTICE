@@ -55,7 +55,7 @@ The areas:
    sheet and the new screen instead of two copies.
 
 5. Storage. The Room database is at schema version 30 with migrations, and the
-   exported schema files are kept under app/schemas/com.ak.grab.database.
+   exported schema files are kept under app/schemas/com.ak.grab.database.DBManager.
 
 6. Strings and themes. values/strings.xml, colours, styles and the theme
    attributes are AK Grab's own; upstream's translated string files are kept
