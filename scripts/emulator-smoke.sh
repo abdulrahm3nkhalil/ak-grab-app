@@ -2334,7 +2334,9 @@ ASEL
     if press_download; then
       A=""
       for _ in $(seq 1 60); do
-        for cand in $(adb shell "ls '/sdcard/Movies/AK Grab' '/sdcard/Music/AK Grab' 2>/dev/null" | tr -d '\r' | grep -i "$LONG_NAME"); do
+        # the first 40 characters, not the whole name: a name the app shortened still belongs to this
+        # case, and matching the whole thing made a landed file look like no file at all
+        for cand in $(adb shell "ls '/sdcard/Movies/AK Grab' '/sdcard/Music/AK Grab' 2>/dev/null" | tr -d '\r' | grep -i "${LONG_NAME:0:40}"); do
           M=$(adb shell "stat -c %Y '/sdcard/Movies/AK Grab/$cand' 2>/dev/null || stat -c %Y '/sdcard/Music/AK Grab/$cand' 2>/dev/null" | tr -d '\r' | head -1)
           if [ -n "$M" ] && [ "$M" -ge "$T0DEV" ] 2>/dev/null; then A="$cand"; break; fi
         done

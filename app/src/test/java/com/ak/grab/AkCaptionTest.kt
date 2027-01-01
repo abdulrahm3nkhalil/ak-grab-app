@@ -44,6 +44,14 @@ class AkCaptionTest {
     }
 
     @Test
+    fun `a long ordinary title keeps its name`() {
+        // the cap is for captions. A real title that happens to be long was being cut to 80 and the
+        // file landed under a different name than the one the app had always given it.
+        val long = "This_is_a_long_video_title_that_will_not_fit_on_one_line_in_the_notification_card_1080p_h264"
+        assertEquals(long, AkCaption.clean(long))
+    }
+
+    @Test
     fun `nothing in gives nothing out`() {
         assertNull(AkCaption.clean(""))
         assertNull(AkCaption.clean(null))

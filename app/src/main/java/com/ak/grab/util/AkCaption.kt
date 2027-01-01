@@ -39,6 +39,10 @@ object AkCaption {
         val original = raw?.trim().orEmpty()
         if (original.isEmpty()) return null
         var s = original
+        // whether anything was actually cut. An ordinary title is not touched at all - not trimmed,
+        // not capped - so a long, real title keeps the name it always had. Only a caption that gave
+        // something up gets the length cap, which is what the cap is for.
+        var cut = false
 
         // every leading engagement segment, not just the first: the line is often
         // "4.2K views · 688 reactions | caption", and one cut would leave the second count
@@ -50,15 +54,21 @@ object AkCaption {
             val separator = rest.indexOfFirst { it in SEPARATORS }
             if (separator < 0 || separator > SEPARATOR_WINDOW) break
             s = rest.substring(separator + 1)
+            cut = true
         }
 
         s = s.replace(WHITESPACE_RUN, " ").trim()
         // the hashtags go before the leading trim: a caption that is nothing but hashtags has to come
         // out empty and fall back, and trimming the first '#' first would leave a word behind
-        s = s.replace(TRAILING_HASHTAGS, "")
+        val withoutTags = s.replace(TRAILING_HASHTAGS, "")
+        if (withoutTags != s) cut = true
+        s = withoutTags
         // leading emoji, separators and spaces: whatever is not a letter or a digit
-        s = s.trimStart { !it.isLetterOrDigit() }
-        s = s.trim().trimEnd { it in SEPARATORS || it == ' ' }
+        val trimmed = s.trimStart { !it.isLetterOrDigit() }
+        if (trimmed != s) cut = true
+        s = trimmed.trim().trimEnd { it in SEPARATORS || it == ' ' }
+
+        if (!cut) return original
 
         if (s.length < 2) {
             val fallback = listOfNotNull(
