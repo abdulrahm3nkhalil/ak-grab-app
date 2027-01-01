@@ -2277,6 +2277,9 @@ wait_for_file() {
 # files, the preferences - is touched, and no case inherits a first install it did not ask for.
 
 echo "== audio only, from a direct media link"
+# one item left Active holds every worker behind it for ever (run 53109436103: eleven minutes of
+# "start deferred"), so a case that expects a file starts from a queue that can move
+drain_queue_rows
 # A direct mp4 arrives as one format carrying both streams, so before this case the panel offered the
 # file and nothing else and there was no way to keep the sound. The row that says "audio" is what the
 # case is for, and the proof is the file that lands: one stream, audio, no picture.
@@ -2410,6 +2413,7 @@ else
 fi
 
 echo "== a gif lands with no audio, and it is a real gif"
+drain_queue_rows
 if set_pref video_format gif; then
   adb shell "rm -f '/sdcard/Movies/AK Grab'/*" >/dev/null 2>&1 || true
   if open_panel_for "$GIF_URL" "gif-source" "gif"; then
