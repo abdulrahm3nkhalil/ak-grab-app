@@ -92,6 +92,32 @@ class DownloadWorker(
         val workManager = WorkManager.Companion.getInstance(context)
         // A stop is final: nothing may run this item again. Everything else is a wait.
         if (isStopped) {
+            // A stopped worker used to leave its row at Active and say so in one log line nobody reads.
+            // The queue then showed a download that would never move and the person waited on it -
+            // the same shape as the wedge that held two gate runs. The row is told the truth instead,
+            // in the shape every other failure takes, so it keeps the Retry the row already offers and
+            // the shade gets the same errored card as any other failure.
+            runCatching {
+                val stoppedDb = DBManager.getInstance(context)
+                val stoppedMessage = context.getString(R.string.ak_download_stopped)
+                val stoppedNotifs = NotificationUtil(App.Companion.instance)
+                stoppedDb.downloadDao.getActiveDownloadsList().forEach { item ->
+                    item.status = DownloadRepository.Status.Error.toString()
+                    stoppedDb.downloadDao.update(item)
+                    runCatching {
+                        stoppedNotifs.cancelDownloadNotification(item.id.toInt())
+                        stoppedNotifs.createDownloadErrored(
+                            item.id,
+                            item.title.ifEmpty { item.url },
+                            stoppedMessage,
+                            null,
+                            context.resources
+                        )
+                    }
+                }
+            }.onFailure {
+                android.util.Log.i("AKGRAB_WORK", "start refused stopped=true, and the rows could not be told: ${it.message}")
+            }
             android.util.Log.i("AKGRAB_WORK", "start refused stopped=true")
             return Result.Failure()
         }

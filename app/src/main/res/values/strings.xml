@@ -825,6 +825,7 @@
     <string name="ak_storage_delete">Delete</string>
     <string name="ak_storage_close">Close</string>
     <string name="ak_retry">Retry</string>
+    <string name="ak_download_stopped">The download stopped before it finished. Press Retry to run it again.</string>
     <string name="ak_pending_starting">Starting\u2026</string>
     <string name="ak_grab_loader_desc">Grab it, keep it</string>
 </resources>

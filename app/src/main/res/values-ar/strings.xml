@@ -635,5 +635,6 @@
     <string name="ak_storage_delete">حذف</string>
     <string name="ak_storage_close">إغلاق</string>
     <string name="ak_retry">جرّب تاني</string>
+    <string name="ak_download_stopped">التحميل وقف قبل ما يخلص. دوس جرّب تاني عشان يكمّل.</string>
     <string name="ak_pending_starting">بيبدأ\u2026</string>
 </resources>
