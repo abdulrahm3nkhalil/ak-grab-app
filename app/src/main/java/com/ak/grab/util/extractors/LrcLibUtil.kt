@@ -30,7 +30,10 @@ object LrcLibUtil {
         val albumName: String,
         val durationSec: Int,
         val synced: List<LrcLine>,
-        val plain: String
+        val plain: String,
+        /** Which source answered: "lrclib" or "lrc.red". The screen says so instead of presenting
+         *  three sources as one. */
+        val provider: String = "lrclib"
     ) {
         val isSynced get() = synced.isNotEmpty()
     }

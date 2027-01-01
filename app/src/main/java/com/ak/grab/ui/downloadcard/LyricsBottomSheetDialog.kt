@@ -34,6 +34,7 @@ import com.ak.grab.database.models.DownloadItem
 import com.ak.grab.database.viewmodel.ResultViewModel
 import com.ak.grab.util.Extensions.convertToTimestamp
 import com.ak.grab.util.Extensions.toStringTimeStamp
+import com.ak.grab.util.extractors.LrcRedUtil
 import com.ak.grab.util.extractors.LrcLibUtil
 import com.ak.grab.util.VideoPlayerUtil
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -316,12 +317,12 @@ class LyricsBottomSheetDialog(
     private fun findAutomatically(): LrcLibUtil.Lyrics? {
         val chosen = item.audioPreferences.lyricsId
         if (chosen > 0) LrcLibUtil.byId(chosen)?.let { return it }
-        return LrcLibUtil.find(
-            item.title,
-            item.author,
-            "",
-            (item.duration.convertToTimestamp() / 1000).toInt()
-        )
+        val durationSec = (item.duration.convertToTimestamp() / 1000).toInt()
+        // lrclib first: it is the one with synced lyrics and the one that already works. lrc.red is
+        // for the tracks it does not have, which is the case a person notices - a well-known song and
+        // a screen that says nothing.
+        return LrcLibUtil.find(item.title, item.author, "", durationSec)
+            ?: runCatching { LrcRedUtil.find(item.title, item.author, durationSec) }.getOrNull()
     }
 
     private fun showLyrics(found: LrcLibUtil.Lyrics?) {
@@ -332,11 +333,17 @@ class LyricsBottomSheetDialog(
             adapter.submit(emptyList(), false)
             lyricsMessage.isVisible = true
             offsetSection.isVisible = false
-            matchText.text = getString(R.string.lyrics_source)
+            matchText.text = if (found.provider == LrcRedUtil.PROVIDER) {
+            found.provider
+        } else {
+            getString(R.string.lyrics_source)
+        }
             return
         }
 
         lyricsMessage.isVisible = false
+        // lrc.red has no id to come back by, so nothing is stored for it and the next open matches
+        // again; lrclib's id is kept as before
         prefs.lyricsId = found.id
         //opening the sheet and finding lyrics means the user wants them
         if (!prefs.embedLyrics && !prefs.saveLrc) {
