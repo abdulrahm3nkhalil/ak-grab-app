@@ -233,6 +233,9 @@ dependencies {
     implementation 'androidx.compose.ui:ui-android:1.10.1'
     implementation 'androidx.preference:preference-ktx:1.2.1'
     testImplementation "junit:junit:4.13.2"
+    // org.json is part of the Android framework, so on the JVM the unit tests would only see the stub
+    // and every call would throw "not mocked". This is the same API for the test source set only.
+    testImplementation "org.json:json:20240303"
     androidTestImplementation "junit:junit:4.13.2"
     androidTestImplementation "androidx.test.ext:junit:1.3.0"
     androidTestImplementation "androidx.test.espresso:espresso-core:3.7.0"
