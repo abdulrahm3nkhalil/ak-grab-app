@@ -3094,56 +3094,65 @@ adb shell wm density reset >/dev/null 2>&1 || true
 
 echo "== the optimistic row: it stands at zero on the press, and it goes when the row it stood for arrives"
 # #14 of the fifteen. A press used to be silent until the database row existed, so on a slow queue it
-# looked like nothing happened. The row's whole life is a second or two - shorter than a uiautomator
-# dump - so the run's own log is the record: published on the press, drawn on the home queue, and
-# cleared as replaced when the real row lands. The home screen is brought up and photographed as
-# well, and the frame is kept when it catches the row, but the assertions do not depend on winning
-# that race.
+# looked like nothing happened. The row's life is a second or two - shorter than a uiautomator dump -
+# so the run's own log is the record: published on the press, drawn on the home queue, cleared as
+# replaced when the real row lands.
+#
+# The home screen has to be up BEFORE the press. Run 53133636762 proved that: the share intent
+# cold-started the app, the home screen was never built, and the row was published and replaced eight
+# seconds later with nothing to draw it on. That is the harness's shape, not the app's: a person
+# pressing DOWNLOAD has the app open. So the app is started on Home first, and the share intent then
+# opens the panel over it without force-stopping it.
 drain_queue_rows
 adb logcat -c >/dev/null 2>&1 || true
-if open_panel_for "$QUEUE_LONG_URL" "gif-source" "pending-row"; then
-  if press_download; then
-    adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
-    sleep 2
-    PENDING_SEEN=0
-    for i in $(seq 1 5); do
-      dump "ui-pending-$i"
-      if grep -q "Starting" "$OUT/ui-pending-$i.xml" 2>/dev/null; then
-        PENDING_SEEN=1
-        shot 39-pending-zero
-        echo "   the provisional row is on the home queue in the frame (ui-pending-$i.xml)"
-        break
-      fi
-      sleep 1
-    done
-    sleep 8
-    adb logcat -d -s AKGRAB_PENDING > "$OUT/pending-rows.txt" 2>&1 || true
-    cat "$OUT/pending-rows.txt"
-    if grep -q "AKGRAB_PENDING: published" "$OUT/pending-rows.txt"; then
-      echo "   the press published the row before the queue had it"
-    else
-      fail "the press published no provisional row (emulator-out/pending-rows.txt)"
+adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
+sleep 3
+SIZEP=$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | tail -1)
+WP=${SIZEP%x*}
+HP=${SIZEP#*x}
+adb shell input tap $(( WP / 6 )) $(( HP - 60 )) >/dev/null 2>&1 || true
+sleep 2
+adb shell am start -a android.intent.action.SEND -t text/plain \
+  --es android.intent.extra.TEXT "$QUEUE_LONG_URL" \
+  -n "$PKG/.receiver.ShareActivity" >/dev/null 2>&1 || true
+sleep 7
+if press_download; then
+  PENDING_SEEN=0
+  for i in $(seq 1 6); do
+    sleep 1
+    dump "ui-pending-$i"
+    if grep -q "Starting" "$OUT/ui-pending-$i.xml" 2>/dev/null; then
+      PENDING_SEEN=1
+      shot 39-pending-zero
+      echo "   the provisional row is on the home queue in the frame (ui-pending-$i.xml)"
+      break
     fi
-    if grep -q "AKGRAB_PENDING: drawn" "$OUT/pending-rows.txt"; then
-      echo "   the home queue drew it"
-    else
-      fail "the provisional row was never drawn on the home queue (emulator-out/pending-rows.txt)"
-    fi
-    if grep -q "cleared reason=replaced" "$OUT/pending-rows.txt"; then
-      echo "   and it went the moment the real row arrived"
-    elif grep -q "cleared reason=expired" "$OUT/pending-rows.txt"; then
-      fail "the provisional row outlived its window instead of being replaced by the real row (emulator-out/pending-rows.txt)"
-    else
-      fail "the provisional row neither went nor was replaced (emulator-out/pending-rows.txt)"
-    fi
-    if [ "$PENDING_SEEN" != "1" ]; then
-      note "the row was not caught in a dump: its life is shorter than a dump, so the log above is the record of it"
-    fi
+  done
+  sleep 10
+  adb logcat -d -s AKGRAB_PENDING > "$OUT/pending-rows.txt" 2>&1 || true
+  cat "$OUT/pending-rows.txt"
+  if grep -q "AKGRAB_PENDING: published" "$OUT/pending-rows.txt"; then
+    echo "   the press published the row before the queue had it"
   else
-    note "could not press DOWNLOAD for the optimistic row case"
+    fail "the press published no provisional row (emulator-out/pending-rows.txt)"
+  fi
+  if grep -q "AKGRAB_PENDING: drawn" "$OUT/pending-rows.txt"; then
+    echo "   the home queue drew it"
+  else
+    fail "the provisional row was never drawn on the home queue (emulator-out/pending-rows.txt)"
+  fi
+  if grep -q "cleared reason=replaced" "$OUT/pending-rows.txt"; then
+    echo "   and it went the moment the real row arrived"
+  elif grep -q "cleared reason=expired" "$OUT/pending-rows.txt"; then
+    fail "the provisional row outlived its window instead of being replaced by the real row (emulator-out/pending-rows.txt)"
+  else
+    fail "the provisional row neither went nor was replaced (emulator-out/pending-rows.txt)"
+  fi
+  if [ "$PENDING_SEEN" != "1" ]; then
+    note "the row was not caught in a dump: its life is shorter than a dump, so the log above is the record of it"
   fi
 else
-  note "the panel did not open for the optimistic row case"
+  note "could not press DOWNLOAD for the optimistic row case"
 fi
 
 adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
