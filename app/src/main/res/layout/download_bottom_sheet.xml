@@ -172,6 +172,18 @@
 
         </LinearLayout>
 
+        <!-- The scene under the link while the panel works: things fall, the AK mark catches them,
+             and the fall speeds up as the quality rows arrive. Gone the moment the rows are in, and
+             never shown at all when the answer comes fast. -->
+        <com.ak.grab.ui.downloadcard.AkGrabLoader
+            android:id="@+id/ak_grab_loader"
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginTop="8dp"
+            android:visibility="gone"
+            android:contentDescription="@string/ak_grab_loader_desc" />
+
         <!-- The face: what the item is, the three choices, and the way into everything else.
              The fields a person sets (name, folder, container) live behind More options, not here. -->
         <!-- One content column: the sections below the header take the same 16dp the header does,

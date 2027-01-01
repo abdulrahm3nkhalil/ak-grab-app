@@ -1035,10 +1035,6 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         // the ring is the panel's only loading indicator: it turns while the formats are on
         // their way and stops the moment the ladder arrives
         (view?.findViewById<AkSpinRing>(R.id.face_mark_ring))?.let { ring ->
-            // A tap on the ring while it works spins it faster and brighter for a moment. It is only
-            // clickable while it is visible, so it can never take a tap meant for a row or the button,
-            // and a wait short enough not to show the ring at all never sees the flourish.
-            ring.setOnClickListener { ring.nudge() }
             val spinning = faceLoading || resultViewModel.updatingFormats.value
             android.util.Log.i(
                 "AKFace",
@@ -1046,6 +1042,28 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             )
             ring.visibility = if (spinning) View.VISIBLE else View.INVISIBLE
             ring.setSpinning(spinning)
+
+            // the scene under the link: it reports the same work the ring does, in the app's own
+            // pixels, and only when the wait is long enough to be worth watching. The rate comes from
+            // the rows that have arrived, so the fall is a readout of the fetch and not a decoration.
+            (view?.findViewById<AkGrabLoader>(R.id.ak_grab_loader))?.let { loader ->
+                if (spinning) {
+                    val rows = formats.size.coerceIn(0, 12)
+                    loader.setRate(0.12f + rows / 12f)
+                    if (loader.visibility != View.VISIBLE) {
+                        loader.postDelayed({
+                            val stillBusy = faceLoading || resultViewModel.updatingFormats.value
+                            if (stillBusy && isAdded) {
+                                loader.visibility = View.VISIBLE
+                                loader.start()
+                            }
+                        }, 350)
+                    }
+                } else {
+                    loader.stop()
+                    loader.visibility = View.GONE
+                }
+            }
         }
 
         DownloadFace.render(

@@ -51,20 +51,6 @@ class AkSpinRing @JvmOverloads constructor(
         }
     }
 
-    /**
-     * A tap on the ring while it is working: the next steps are quicker and the head is brighter,
-     * decaying back to the plain ring over about a second. Only reachable while the ring is on
-     * screen, so a fast load never sees it.
-     */
-    fun nudge() {
-        boost = (boost + 0.34f).coerceAtMost(1f)
-        if (!running) return
-        // re-post at the new interval instead of waiting out the old one
-        removeCallbacks(tick)
-        postDelayed(tick, stepMillisNow)
-        invalidate()
-    }
-
     fun setSpinning(spinning: Boolean) {
         if (spinning == running) return
         running = spinning

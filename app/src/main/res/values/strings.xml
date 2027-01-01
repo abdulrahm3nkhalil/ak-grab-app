@@ -825,4 +825,5 @@
     <string name="ak_storage_delete">Delete</string>
     <string name="ak_storage_close">Close</string>
     <string name="ak_retry">Retry</string>
+    <string name="ak_grab_loader_desc">Grab it, keep it</string>
 </resources>
