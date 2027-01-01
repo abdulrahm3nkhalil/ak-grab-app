@@ -1280,8 +1280,32 @@ else
   note "the panel did not open for the slow link, so the speed row was not photographed"
 fi
 
+drain_queue_rows() {
+  adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+  sleep 2
+  adb root >/dev/null 2>&1 || true
+  sleep 3
+  adb wait-for-device >/dev/null 2>&1 || true
+  local db="/data/data/$PKG/databases/YTDLnisDatabase"
+  if adb shell "command -v sqlite3" >/dev/null 2>&1; then
+    adb shell "sqlite3 $db \"DELETE FROM downloads WHERE status IN ('Active','Queued','QueuedPaused','Processing');\"" >/dev/null 2>&1 || true
+    local left
+    left=$(adb shell "sqlite3 $db \"SELECT count(*) FROM downloads WHERE status IN ('Active','Queued','QueuedPaused','Processing');\"" 2>/dev/null | tr -d '\r')
+    note "the queue was drained with sqlite3: $left row(s) still Active or Queued"
+  else
+    adb shell "rm -f $db $db-wal $db-shm" >/dev/null 2>&1 || true
+    note "sqlite3 is not on the image, so the database file was removed instead: the queue is empty and so is the history"
+  fi
+  adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
+  sleep 6
+}
+
 # ---- a failed row and the retry it offers ------------------------------------------------------
 echo "== a row that failed, and its retry"
+# Nothing may be left running: the speed case's slow item stayed Active and every worker behind it
+# was deferred ("start deferred: an item is already being processed; retrying" for six minutes in run
+# 53099927611), so the failure this case presses for never happened and the case blamed the app.
+drain_queue_rows
 # The fixture server has been up since the queue case, and a run this long can outlive it: without
 # this check the case reported "the panel never opened", which is a different failure entirely.
 if ! curl -sf -o /dev/null "http://127.0.0.1:$FIXTURE_PORT/gif-source.mp4"; then
@@ -1294,8 +1318,13 @@ if open_panel_for "$FIXTURE_URL_MISSING" "no-such" "retry"; then
   press_download
   # the panel closes on the press and the launcher can be what is in front: without this the poll
   # read ten launcher home screens and reported that no row carried a Retry
-  adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
-  sleep 4
+  for k in 1 2 3; do
+    adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
+    sleep 4
+    dump "ui-retry-front-$k"
+    grep -q "package=\"$PKG\"" "$OUT/ui-retry-front-$k.xml" 2>/dev/null && break
+    note "the app was not in front after the press (pass $k)"
+  done
   RETRY_SEEN=0
   for i in 1 2 3 4 5 6 7 8 9 10; do
     sleep 6
@@ -2246,27 +2275,6 @@ wait_for_file() {
 # settings search, the feedback row and the Storage row missing from screens it never reached). The
 # rows are what need to go, so the rows are what is deleted. Nothing else - the history, the saved
 # files, the preferences - is touched, and no case inherits a first install it did not ask for.
-drain_queue_rows() {
-  adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
-  sleep 2
-  adb root >/dev/null 2>&1 || true
-  sleep 3
-  adb wait-for-device >/dev/null 2>&1 || true
-  local db="/data/data/$PKG/databases/YTDLnisDatabase"
-  if adb shell "command -v sqlite3" >/dev/null 2>&1; then
-    adb shell "sqlite3 $db \"DELETE FROM downloads WHERE status IN ('Active','Queued','QueuedPaused','Processing');\"" >/dev/null 2>&1 || true
-    local left
-    left=$(adb shell "sqlite3 $db \"SELECT count(*) FROM downloads WHERE status IN ('Active','Queued','QueuedPaused','Processing');\"" 2>/dev/null | tr -d '\r')
-    note "the queue was drained with sqlite3: $left row(s) still Active or Queued"
-  else
-    adb shell "rm -f $db $db-wal $db-shm" >/dev/null 2>&1 || true
-    note "sqlite3 is not on the image, so the database file was removed instead: the queue is empty and so is the history"
-  fi
-  adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
-  sleep 6
-}
-
-drain_queue_rows
 
 echo "== audio only, from a direct media link"
 # A direct mp4 arrives as one format carrying both streams, so before this case the panel offered the

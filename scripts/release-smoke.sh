@@ -191,7 +191,13 @@ echo "== a download, from a link to a file on disk"
 # pressed DOWNLOAD and polled for two and a half minutes with no file, and nothing in the artifact
 # could tell a slow site from a broken build. The same download, from this run's own server, answers
 # only the question the gate is asking.
-command -v ffmpeg >/dev/null 2>&1 || sudo apt-get install -y ffmpeg >/dev/null 2>&1 || true
+if ! command -v ffmpeg >/dev/null 2>&1; then
+  # run 53099927611's fixture was never made: ffmpeg was not on the runner and the install's output
+  # went to /dev/null, so the gate failed with "the fixture server did not answer" and nothing said
+  # why. The install is on the record now.
+  ( sudo apt-get update -qq && sudo apt-get install -y ffmpeg ) > "$OUT/ffmpeg-install.txt" 2>&1 || true
+fi
+command -v ffmpeg >/dev/null 2>&1 || fail "ffmpeg is not on the runner, so the fixture could not be made (emulator-out/ffmpeg-install.txt)"
 FIXTURE_DIR=$(mktemp -d)
 ffmpeg -hide_banner -loglevel error -y \
   -f lavfi -i "testsrc2=size=320x240:rate=15" -f lavfi -i "sine=frequency=440:sample_rate=44100" \
