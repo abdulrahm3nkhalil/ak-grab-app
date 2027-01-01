@@ -3,7 +3,23 @@
 One page, kept current, so the Saturday verdict is a reading rather than a reconstruction. Every line
 says what makes it true. If a line has no evidence behind it, it says so instead of standing.
 
-## The 4.1.0 release, as it stands on 1 January
+## After 4.1.0: what is in the tree and what is proven
+
+- **Lyrics fall back to a second source.** lrclib first, then lrc.red, both endpoints checked against
+  the live service before the code was written (`/search.json?q=` and `/s/<ISRC>.ttml`). Matching is
+  stricter than lrclib's on purpose: artist, title and duration all have to agree, because the live
+  service answered "Amr Diab - Tamally Maak" with a different track of his of the same length. The
+  provider is recorded on the Lyrics object and the screen names it. Commit d0bc9281.
+- **Proven:** Android CI on d0bc9281 - unit tests green, all three release builds green - and emulator
+  smoke run 53194653440 "SMOKE: all assertions passed" at 21:24:30, with the audio, optimistic-row and
+  both launch cases green in the same run.
+- **Not proven, and why:** no case asserts the lyrics screen itself. A deterministic case would need a
+  track lrclib does not have and lrc.red does, which is a third party answering, and a case that
+  depends on somebody else's catalogue is not a gate. The pure parts are covered by `LrcRedUtilTest`
+  (matching and TTML parsing, no network); the screen's provider line is a screenshot, not a gate.
+- **A stopped download now says so** (3dcd3b19): the row moves to Error with a plain sentence, its card
+  is cancelled and the errored notification goes up, so it keeps the Retry. Proven in the same smoke
+  run by the two launch cases around it.
 
 - **4.1.0 is published.** https://github.com/abdulrahm3nkhalil/ak-grab/releases/tag/v4.1.0, tag v4.1.0,
   normal release. One asset: AK-Grab-4.1.0-universal-arm-signed.apk, 112,436,860 bytes, sha256

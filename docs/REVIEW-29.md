@@ -23,7 +23,7 @@ only where today's work proved something; everything else says what it is, not w
 | C5 | The sweep and the resume disagree about part files | to verify |
 | C6 | An ongoing notification survives a kill | to verify |
 | C7 | A folder picked with the system picker is silently replaced | to verify |
-| C8 | SponsorBlock is off for items created outside two code paths | to verify |
+| C8 | SponsorBlock is off for items created outside two code paths | fixed on 25 December by 7fe18705: DownloadItem carries its own `useSponsorBlock` (default true) with a Room 30 auto-migration, both DownloadItem creation paths in DownloadViewModel read `use_sponsorblock` from preferences at creation, and both request-builder sites in YTDLPUtil read the item's flag instead of the global one. Checked again on 1 January against the code, not against this line. What is still missing is not a bug: there is no preview of what would be cut, which is the 4.2.0 sheet |
 | D1 | FolderSettingsModule.changePath and the four *_PATH_CODE constants are unreachable | to verify |
 | D2 | WelcomeActivity.setNextEnabled is empty, and callers still call it | to verify |
 | D3 | DownloadCardViewModel is a 44-line stub with about twenty unused imports | to verify |
