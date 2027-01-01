@@ -644,6 +644,69 @@ jobs:
           path: emulator-out/**
           if-no-files-found: warn
 
+  paste-timing:
+    # How long the paste path takes next to the share path. A measurement, not a gate: it prints
+    # AKPASTE lines and leaves the judgement to whoever reads them.
+    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',paste-timing,') }}
+    runs-on: ubuntu-24.04
+    needs: apk
+    timeout-minutes: 40
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Put adb on PATH
+        run: |
+          set -euo pipefail
+          for d in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" /usr/local/lib/android/sdk "$HOME/Android/Sdk"; do
+            [ -n "$d" ] || continue
+            if [ -x "$d/platform-tools/adb" ]; then echo "$d/platform-tools" >> "$GITHUB_PATH"; exit 0; fi
+          done
+          found="$(dirname "$(timeout 60 find / -type f -name adb -perm -u+x 2>/dev/null | head -1)")"
+          [ -n "$found" ] && [ -x "$found/adb" ] && echo "$found" >> "$GITHUB_PATH"
+          exit 0
+
+      - name: Download the release APK
+        uses: actions/download-artifact@v4
+        with:
+          name: ak-release-apk
+          path: rel
+
+      - name: Locate the x86_64 release APK
+        id: apk
+        run: |
+          set -euo pipefail
+          APK=$(find rel -name "*x86_64*.apk" 2>/dev/null | head -1 || true)
+          [ -n "$APK" ] || { echo "::error::no x86_64 release APK"; exit 1; }
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Boot emulator and time both ways in
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            chmod +x scripts/paste-timing.sh
+            OUT="$PWD/emulator-out" scripts/paste-timing.sh "${{ steps.apk.outputs.path }}"
+
+      - name: Upload the dumps and the numbers
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: paste-timing
+          path: emulator-out/**
+          if-no-files-found: warn
+
   release-review:
     # a dispatch that names its jobs boots only those: nineteen emulators at once starve the
     # runners and the jobs that lose the race fail with whatever their first assertion was
