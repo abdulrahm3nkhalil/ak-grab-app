@@ -3178,6 +3178,65 @@ else
   note "could not press DOWNLOAD for the optimistic row case"
 fi
 
+echo "== the launch recovery: an unconfirmed card is dropped, and a paused row is not resumed"
+# The two states a kill can leave behind, and what the launch recovery must do with each. These are
+# the failures that make a phone start downloading on its own in someone's pocket, so they are
+# asserted rather than reasoned about: a Processing row is a card that was never confirmed and must
+# be deleted, and a QueuedPaused row is a download the person paused and must be left alone.
+adb root >/dev/null 2>&1 || true
+sleep 3
+adb wait-for-device >/dev/null 2>&1 || true
+DB="/data/data/$PKG/databases/YTDLnisDatabase"
+HAVE_DB=$(adb shell "command -v sqlite3" 2>/dev/null | tr -d '\r')
+if [ -n "$HAVE_DB" ]; then
+  # a copy of whatever row is in the table, with its id cleared so Room gives it a new one: this
+  # keeps the case schema-agnostic, which matters because the table has changed shape more than once
+  NEWID=$(adb shell "sqlite3 $DB \"CREATE TEMP TABLE t AS SELECT * FROM downloads LIMIT 1; UPDATE t SET id=NULL, status='Processing'; INSERT INTO downloads SELECT * FROM t; SELECT max(id) FROM downloads;\"" 2>/dev/null | tr -d '\r' | tail -1)
+  case "$NEWID" in
+    ''|*[!0-9]*) note "no download row was available to put in the Processing state, so that half did not run" ;;
+    *)
+      adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+      adb shell "sqlite3 $DB \"UPDATE downloads SET status='Processing' WHERE id=$NEWID;\"" >/dev/null 2>&1 || true
+      adb logcat -c >/dev/null 2>&1 || true
+      adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
+      sleep 10
+      adb logcat -d -s AKRESUME > "$OUT/launch-processing.txt" 2>&1 || true
+      cat "$OUT/launch-processing.txt"
+      LEFT=$(adb shell "sqlite3 $DB \"SELECT count(*) FROM downloads WHERE id=$NEWID;\"" 2>/dev/null | tr -d '\r' | tail -1)
+      if [ "$LEFT" = "0" ]; then
+        echo "   a card that was never confirmed was dropped, not downloaded"
+      else
+        fail "a Processing row survived the launch: a download the person never confirmed is still in the queue (id=$NEWID, emulator-out/launch-processing.txt)"
+      fi
+      ;;
+  esac
+
+  PAUSEDID=$(adb shell "sqlite3 $DB \"CREATE TEMP TABLE p AS SELECT * FROM downloads LIMIT 1; UPDATE p SET id=NULL, status='QueuedPaused'; INSERT INTO downloads SELECT * FROM p; SELECT max(id) FROM downloads;\"" 2>/dev/null | tr -d '\r' | tail -1)
+  case "$PAUSEDID" in
+    ''|*[!0-9]*) note "no download row was available to put in the paused state, so that half did not run" ;;
+    *)
+      adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+      adb logcat -c >/dev/null 2>&1 || true
+      adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
+      sleep 10
+      adb logcat -d -s AKRESUME > "$OUT/launch-paused.txt" 2>&1 || true
+      cat "$OUT/launch-paused.txt"
+      STATE=$(adb shell "sqlite3 $DB \"SELECT status FROM downloads WHERE id=$PAUSEDID;\"" 2>/dev/null | tr -d '\r' | tail -1)
+      if [ "$STATE" = "QueuedPaused" ]; then
+        echo "   a paused download was still paused after a launch"
+      else
+        fail "a paused row came back as '$STATE' after a launch: the app resumed something the person paused (emulator-out/launch-paused.txt)"
+      fi
+      if grep -qE "requeued=[1-9]" "$OUT/launch-paused.txt" 2>/dev/null; then
+        fail "the launch recovery requeued work while the only row was paused (emulator-out/launch-paused.txt)"
+      fi
+      adb shell "sqlite3 $DB \"DELETE FROM downloads WHERE id IN ($PAUSEDID);\"" >/dev/null 2>&1 || true
+      ;;
+  esac
+else
+  note "sqlite3 is not on this image, so the two launch states could not be set up"
+fi
+
 adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
 adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
 
