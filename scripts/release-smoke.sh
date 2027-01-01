@@ -186,7 +186,25 @@ else
 fi
 
 echo "== a download, from a link to a file on disk"
-URL="https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4"
+# The gate serves its own file. It used to download Big Buck Bunny from test-videos.co.uk, so a gate
+# that decides whether a release ships depended on somebody else's website being up: run 53079541234
+# pressed DOWNLOAD and polled for two and a half minutes with no file, and nothing in the artifact
+# could tell a slow site from a broken build. The same download, from this run's own server, answers
+# only the question the gate is asking.
+command -v ffmpeg >/dev/null 2>&1 || sudo apt-get install -y ffmpeg >/dev/null 2>&1 || true
+FIXTURE_DIR=$(mktemp -d)
+ffmpeg -hide_banner -loglevel error -y \
+  -f lavfi -i "testsrc2=size=320x240:rate=15" -f lavfi -i "sine=frequency=440:sample_rate=44100" \
+  -t 8 -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a aac -movflags +faststart \
+  "$FIXTURE_DIR/big_buck_bunny_360_10s.mp4" > "$OUT/fixture.txt" 2>&1 || true
+( cd "$FIXTURE_DIR" && python3 -m http.server 8767 > "$OUT/fixture-server.log" 2>&1 & )
+sleep 2
+URL="http://10.0.2.2:8767/big_buck_bunny_360_10s.mp4"
+if curl -sf "$URL" -o /dev/null; then
+  echo "   the fixture answers at $URL"
+else
+  fail "the fixture server did not answer at $URL (emulator-out/fixture-server.log)"
+fi
 adb shell "rm -rf '/sdcard/Movies/AK Grab'" >/dev/null 2>&1 || true
 adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
 sleep 2
