@@ -100,7 +100,9 @@ object LrcRedUtil {
                 .replace(Regex("\\s+"), " ")
                 .trim()
             if (text.isNotEmpty()) {
-                lines.add(LrcLibUtil.LrcLine(((minutes * 60) + seconds * 1000).toLong(), text))
+                // minutes are minutes: (m * 60 + s) * 1000, not m * 60 + s * 1000, which read 1:04.5
+                // as 64560 ms
+                lines.add(LrcLibUtil.LrcLine(((minutes * 60.0 + seconds) * 1000).toLong(), text))
             }
         }
         return lines.sortedBy { it.timeMs }
