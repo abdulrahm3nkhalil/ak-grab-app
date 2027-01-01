@@ -226,6 +226,13 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
             // a page with more than one media candidate comes back with numbered entry titles, and
             // the card would show "Title (1)" for a video the download names "Title"
             title = ExtractorTitle.stripEntryNumber(title, jsonObject.getStringByAny("id"))
+            // a TikTok title is the caption, engagement line and hashtags included, and it becomes
+            // the file name and the finished notification's name: cut it down to something readable
+            title = com.ak.grab.util.AkCaption.clean(
+                title,
+                jsonObject.getStringByAny("extractor_key", "extractor", "webpage_url_domain"),
+                jsonObject.getStringByAny("id")
+            ) ?: title
             if (title == "[Private video]" || title == "[Deleted video]") continue
 
 
@@ -822,7 +829,9 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
         if (file == null || !file.isFile) return
         runCatching {
             val raw = file.readText()
-            val clean = ExtractorTitle.cleanInfoJson(raw) ?: return@runCatching
+            val unnumbered = ExtractorTitle.cleanInfoJson(raw)
+            val caption = com.ak.grab.util.AkCaption.cleanInfoJson(unnumbered ?: raw)
+            val clean = caption ?: unnumbered ?: return@runCatching
             file.writeText(clean)
             Log.d("AKINFO", "title-unnumbered path=${file.absolutePath}")
         }.onFailure {
