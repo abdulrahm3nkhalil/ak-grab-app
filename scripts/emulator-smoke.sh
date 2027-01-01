@@ -2778,6 +2778,13 @@ if open_panel_for "$QUEUE_URL" "big_buck_bunny" "duplicate"; then
     else
       echo "   and no provisional row stands over the refused link"
     fi
+    # the same thing from the row's own log: a refusal clears it, and says so
+    adb logcat -d -s AKGRAB_PENDING > "$OUT/pending-refused.txt" 2>&1 || true
+    if grep -q "cleared reason=refused" "$OUT/pending-refused.txt" 2>/dev/null; then
+      echo "   the row was cleared as refused, in its own log"
+    else
+      note "no refused line in the row's log for the duplicate press (emulator-out/pending-refused.txt)"
+    fi
     adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
   else
     note "could not press DOWNLOAD on the duplicate case"
@@ -3087,30 +3094,51 @@ adb shell wm density reset >/dev/null 2>&1 || true
 
 echo "== the optimistic row: it stands at zero on the press, and it goes when the row it stood for arrives"
 # #14 of the fifteen. A press used to be silent until the database row existed, so on a slow queue it
-# looked like nothing happened. The proof is both halves in one case: the row is on screen a second
-# after the press, and it is gone once the real row it stood in for has arrived - a provisional row
-# that outlives the truth is the failure this animation has to avoid.
+# looked like nothing happened. The row's whole life is a second or two - shorter than a uiautomator
+# dump - so the run's own log is the record: published on the press, drawn on the home queue, and
+# cleared as replaced when the real row lands. The home screen is brought up and photographed as
+# well, and the frame is kept when it catches the row, but the assertions do not depend on winning
+# that race.
 drain_queue_rows
+adb logcat -c >/dev/null 2>&1 || true
 if open_panel_for "$QUEUE_LONG_URL" "gif-source" "pending-row"; then
   if press_download; then
-    sleep 1
-    dump ui-pending-zero
-    if grep -q "Starting" "$OUT/ui-pending-zero.xml" 2>/dev/null; then
-      echo "   a second after the press the provisional row is on screen, saying it is starting"
+    adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
+    sleep 2
+    PENDING_SEEN=0
+    for i in $(seq 1 5); do
+      dump "ui-pending-$i"
+      if grep -q "Starting" "$OUT/ui-pending-$i.xml" 2>/dev/null; then
+        PENDING_SEEN=1
+        shot 39-pending-zero
+        echo "   the provisional row is on the home queue in the frame (ui-pending-$i.xml)"
+        break
+      fi
+      sleep 1
+    done
+    sleep 8
+    adb logcat -d -s AKGRAB_PENDING > "$OUT/pending-rows.txt" 2>&1 || true
+    cat "$OUT/pending-rows.txt"
+    if grep -q "AKGRAB_PENDING: published" "$OUT/pending-rows.txt"; then
+      echo "   the press published the row before the queue had it"
     else
-      fail "no provisional row a second after the press (emulator-out/ui-pending-zero.xml)"
+      fail "the press published no provisional row (emulator-out/pending-rows.txt)"
     fi
-    # the slow fixture runs for minutes, so the real row has certainly arrived by now
-    sleep 14
-    dump ui-pending-replaced
-    if grep -q "Starting" "$OUT/ui-pending-replaced.xml" 2>/dev/null; then
-      fail "the provisional row is still standing after the real row arrived (emulator-out/ui-pending-replaced.xml)"
-    elif grep -qi "gif-source" "$OUT/ui-pending-replaced.xml" 2>/dev/null; then
-      echo "   the real row replaced it, and the queue is honest about what is running"
+    if grep -q "AKGRAB_PENDING: drawn" "$OUT/pending-rows.txt"; then
+      echo "   the home queue drew it"
     else
-      fail "neither the provisional row nor a real row is on screen (emulator-out/ui-pending-replaced.xml)"
+      fail "the provisional row was never drawn on the home queue (emulator-out/pending-rows.txt)"
     fi
-    shot 39-pending-replaced
+    if grep -q "cleared reason=replaced" "$OUT/pending-rows.txt"; then
+      echo "   and it went the moment the real row arrived"
+    elif grep -q "cleared reason=expired" "$OUT/pending-rows.txt"; then
+      fail "the provisional row outlived its window instead of being replaced by the real row (emulator-out/pending-rows.txt)"
+    else
+      fail "the provisional row neither went nor was replaced (emulator-out/pending-rows.txt)"
+    fi
+    if [ "$PENDING_SEEN" != "1" ]; then
+      note "the row was not caught in a dump: its life is shorter than a dump, so the log above is the record of it"
+    fi
   else
     note "could not press DOWNLOAD for the optimistic row case"
   fi

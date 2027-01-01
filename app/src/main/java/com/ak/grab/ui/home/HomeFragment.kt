@@ -1061,7 +1061,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         container ?: return
         val published = AkPendingRow.pending.value
         if (published != null && items.any { it.url == published.url }) {
-            AkPendingRow.clear(published.url)
+            AkPendingRow.clear(published.url, "replaced")
         }
         pendingRowView?.let { old ->
             container.removeView(old)
@@ -1069,18 +1069,19 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
         }
         val standing = AkPendingRow.pending.value ?: return
         if (AkPendingRow.isExpired(standing)) {
-            AkPendingRow.clear(standing.url)
+            AkPendingRow.clear(standing.url, "expired")
             return
         }
         val row = buildPendingRow(standing)
         container.addView(row)
         pendingRowView = row
+        android.util.Log.i("AKGRAB_PENDING", "drawn url=${standing.url} title=${standing.title}")
         // the window is a backstop, not a promise: when it runs out the row is taken down
         viewLifecycleOwner.lifecycleScope.launch {
             delay((AkPendingRow.LIFETIME_MS - (System.currentTimeMillis() - standing.startedAt))
                 .coerceAtLeast(0L))
             if (AkPendingRow.pending.value?.url == standing.url) {
-                AkPendingRow.clear(standing.url)
+                AkPendingRow.clear(standing.url, "expired")
             }
         }
     }

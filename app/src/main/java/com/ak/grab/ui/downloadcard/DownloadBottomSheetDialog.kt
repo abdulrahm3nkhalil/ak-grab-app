@@ -1147,7 +1147,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             val ready = RuntimeManager.awaitReady()
             downloadButton?.text = buttonText
             if (!ready) {
-                com.ak.grab.ui.home.AkPendingRow.clear()
+                com.ak.grab.ui.home.AkPendingRow.clear(reason = "not-ready")
                 downloadButton?.isEnabled = true
                 scheduleButton?.isEnabled = true
                 Toast.makeText(requireContext(), R.string.ak_engine_missing, Toast.LENGTH_LONG).show()
@@ -1170,7 +1170,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                             downloadViewModel.queueDownloads(itemsToQueue, ignoreDuplicates)
                         }
                         if (result.message.isNotBlank() || result.duplicateDownloadIDs.isNotEmpty()) {
-                            com.ak.grab.ui.home.AkPendingRow.clear(item.url)
+                            com.ak.grab.ui.home.AkPendingRow.clear(item.url, "refused")
                         }
                         withContext(Dispatchers.Main){
                             handleDuplicatesAndDismiss(result.duplicateDownloadIDs)
@@ -1184,7 +1184,7 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                 // a refusal is not a download: the provisional row goes rather than sitting at zero
                 // over a link the app already said no to
                 if (result.message.isNotBlank() || result.duplicateDownloadIDs.isNotEmpty()) {
-                    com.ak.grab.ui.home.AkPendingRow.clear(item.url)
+                    com.ak.grab.ui.home.AkPendingRow.clear(item.url, "refused")
                 }
                 handleDuplicatesAndDismiss(result.duplicateDownloadIDs, result.message)
             }
