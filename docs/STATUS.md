@@ -5,6 +5,14 @@ says what makes it true. If a line has no evidence behind it, it says so instead
 
 ## The 4.1.0 release, as it stands on 1 January
 
+- **4.1.0 is published.** https://github.com/abdulrahm3nkhalil/ak-grab/releases/tag/v4.1.0, tag v4.1.0,
+  normal release. One asset: AK-Grab-4.1.0-universal-arm-signed.apk, 112,436,860 bytes, sha256
+  `4032ffd97a6b765d1202deac1a6c9fcc798293c8ffa34b7365797d6961ba4011`, signed from 78e86920 with
+  ak-release.jks, certificate 11:CD:5C:...:F0:DA read out of the file. Verified without a token: the
+  page answers 200, the asset downloads at 200 with that size and that digest, and the downloaded file
+  reads versionCode 401000000, versionName 4.1.0, ABIs arm64-v8a + armeabi-v7a. The 27 December asset
+  was removed from the draft first, so the release carries exactly one APK: the one the user tested.
+
 - **Both gates are green on 78e86920.** smoke, run 53155991134: "the audio group had its format row by
   wait 1", "the audio row is the selected one (attempt 1)", "the audio-only download has no video
   stream", "the press published the row before the queue had it", "the home queue drew it", "and it
