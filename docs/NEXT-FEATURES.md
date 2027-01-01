@@ -1,5 +1,11 @@
 # The two items after 4.1.0
 
+**State, 2 January.** Item 1 is built and CI is green on it in all four jobs (ebd6f895); its proof
+in the smoke is the next run, because the case had been passing on the placeholder row rather than on
+a real one. Item 2 is half done: lrclib and lrc.red are wired and lrc.red is proven by unit tests
+against the live shapes, YouTube Music is not wired at all because its endpoint has not been verified
+against the live service and a guess in that slot would answer with the wrong song.
+
 Both were asked for on 31 December, after the 4.1.0 asset was already cut and signed. The rule that
 governs them: anything green before Saturday night goes into the release, anything else goes to the
 next week, and the release is never delayed for either.
