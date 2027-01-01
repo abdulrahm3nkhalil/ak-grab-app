@@ -98,7 +98,14 @@ echo "== the paste path: the link typed into the home field, then its button"
 adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
 sleep 2
 adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
-sleep 8
+sleep 6
+# The app comes back on whichever tab it was left on, and the field this case types into lives on
+# Home: run 53165740790 measured nothing on this path because the field was not on the screen. The
+# Home tab is chosen first, and the dump is retried if the field is still not there.
+SIZE=$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | tail -1)
+W=${SIZE%x*}; H=${SIZE#*x}
+adb shell input tap $(( W / 6 )) $(( H - 60 )) >/dev/null 2>&1 || true
+sleep 2
 dump ui-paste-home
 FIELD=$(python3 - "$OUT/ui-paste-home.xml" <<'AFIELD'
 import re, sys
@@ -144,7 +151,57 @@ ABUTTON
     echo "AKPASTE paste first_row_ms=none selectable_ms=none  # the download button was not on the screen" | tee -a "$OUT/paste-timing.txt"
   fi
 else
-  echo "AKPASTE paste first_row_ms=none selectable_ms=none  # the home field was not on the screen" | tee -a "$OUT/paste-timing.txt"
+  # one more go with the tab chosen again, because a single tap on Home is not always enough after a
+  # cold start: the tab strip is drawn before the fragment is
+  adb shell input tap $(( W / 6 )) $(( H - 60 )) >/dev/null 2>&1 || true
+  sleep 3
+  dump ui-paste-home-2
+  FIELD=$(python3 - "$OUT/ui-paste-home-2.xml" <<'AFIELD'
+import re, sys
+try:
+    data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(0)
+for node in re.finditer(r'<node[^>]*>', data):
+    tag = node.group(0)
+    if 'home_link_input' in tag:
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+        if b:
+            x1, y1, x2, y2 = map(int, b.groups())
+            print((x1 + x2) // 2, (y1 + y2) // 2)
+AFIELD
+)
+  if [ -n "$FIELD" ]; then
+    set -- $FIELD
+    adb shell input tap "$1" "$2" >/dev/null 2>&1 || true
+    sleep 1
+    adb shell input text "$URL" >/dev/null 2>&1 || true
+    sleep 1
+    dump ui-paste-filled
+    BUTTON=$(python3 - "$OUT/ui-paste-filled.xml" <<'ABUTTON'
+import re, sys
+try:
+    data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(0)
+for node in re.finditer(r'<node[^>]*>', data):
+    tag = node.group(0)
+    if 'home_download_button' in tag:
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+        if b:
+            x1, y1, x2, y2 = map(int, b.groups())
+            print((x1 + x2) // 2, (y1 + y2) // 2)
+ABUTTON
+)
+    if [ -n "$BUTTON" ]; then
+      set -- $BUTTON
+      measure paste adb shell input tap "$1" "$2"
+    else
+      echo "AKPASTE paste first_row_ms=none selectable_ms=none  # the download button was not on the screen" | tee -a "$OUT/paste-timing.txt"
+    fi
+  else
+    echo "AKPASTE paste first_row_ms=none selectable_ms=none  # the home field was not on the screen" | tee -a "$OUT/paste-timing.txt"
+  fi
 fi
 
 cat "$OUT/paste-timing.txt"
