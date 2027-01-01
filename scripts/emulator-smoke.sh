@@ -839,7 +839,9 @@ fi
 # three kinds of evidence decide. Nothing is loosened: the assertion still needs an answer.
 if [ -z "$ENGINE_EVIDENCE" ]; then
   note "the engine has not answered yet: opening one more panel and waiting up to three minutes"
-  open_panel_for "$FIXTURE_BASE/hls/bipbop_16x9_variant.m3u8" "bipbop" "engine-retry" || true
+  # the fixture server is not up yet at this point in the script (it is made further down), and with
+  # set -u naming FIXTURE_BASE here killed run 53076931618 at this line with "unbound variable"
+  open_panel_for "${FIXTURE_BASE:-https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8}" "bipbop" "engine-retry" || true
   for i in $(seq 1 36); do
     sleep 5
     adb logcat -d -s AKGrabEngine AKFace > "$OUT/engine-retry-log.txt" 2>/dev/null || true
