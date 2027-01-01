@@ -2276,26 +2276,10 @@ wait_for_file() {
 # rows are what need to go, so the rows are what is deleted. Nothing else - the history, the saved
 # files, the preferences - is touched, and no case inherits a first install it did not ask for.
 
-echo "== audio only, from a direct media link"
-# one item left Active holds every worker behind it for ever (run 53109436103: eleven minutes of
-# "start deferred"), so a case that expects a file starts from a queue that can move
-drain_queue_rows
-# A direct mp4 arrives as one format carrying both streams, so before this case the panel offered the
-# file and nothing else and there was no way to keep the sound. The row that says "audio" is what the
-# case is for, and the proof is the file that lands: one stream, audio, no picture.
-if open_panel_for "$LONG_URL" "$LONG_NAME" "audio-only"; then
-  dump ui-audio-panel
-  # "No audio for this link" contains the word audio and passed this check for two runs while the
-  # panel was offering nothing at all: the row is what has to be there, and the row is what is
-  # looked for below.
-  if ! grep -qiE 'text="No audio for this link"' "$OUT/ui-audio-panel.xml"; then
-    echo "   the panel does not say there is no audio for a direct mp4"
-    # The row is the one whose text is exactly "Audio", under the AUDIO ONLY header. A plain
-    # tap_text "audio" is not enough and run 53005189127 is the proof: it matched the AUTO row's own
-    # description, "Video with audio, best available", which is above the audio row and already
-    # selected, so the press downloaded the whole mp4 and the file came back with a video stream.
-    dump ui-audio-group
-    ROW=$(python3 - "$OUT/ui-audio-group.xml" <<'AROW'
+# Where the audio row is, and whether the selection is on it. Both read a dump the caller names, so the
+# case can look again after a tap instead of trusting the first one.
+audio_row_bounds() {
+  python3 - "$1" <<'AROW'
 import re, sys
 try:
     data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
@@ -2315,9 +2299,9 @@ for node in re.finditer(r'<node[^>]*>', data):
     if label == "Audio":
         row = ((x1 + x2) // 2, (y1 + y2) // 2)
     # the row's own label is whatever the format note renders as; anything under the AUDIO ONLY
-    # header that is not the "no audio" line is the row this case is about
-    # the row sits directly under the header: anything further down is More options or DOWNLOAD, and
-    # tapping one of those would press the wrong thing and call it proof
+    # header that is not the "no audio" line is the row this case is about, and it sits directly
+    # under the header - further down is More options or DOWNLOAD, and tapping one of those would
+    # press the wrong thing and call it proof
     if header is not None and header < y1 <= header + 200 and label \
             and label.lower() not in ("audio only", "no audio for this link"):
         if row is None:
@@ -2327,19 +2311,10 @@ for node in re.finditer(r'<node[^>]*>', data):
 if row and (header is None or row[1] >= header):
     print(row[0], row[1])
 AROW
-)
-    if [ -n "$ROW" ]; then
-      set -- $ROW
-      adb shell input tap "$1" "$2" >/dev/null 2>&1 || true
-      sleep 3
-      dump ui-audio-selected
-      # the selection has to have moved below the AUDIO ONLY header, or the press would download
-      # whatever was selected before and the case would prove nothing
-      # The row shows its selection as the view's own selected state, not as a "selected" word: only
-      # the AUTO row carries that word. The check used to look for the word below the header, which
-      # no row could ever satisfy, and it printed "the selection did not move" over a run whose
-      # download was a real audio-only file (53059009854).
-      SEL=$(python3 - "$OUT/ui-audio-selected.xml" <<'ASEL'
+}
+
+audio_row_selected() {
+  python3 - "$1" <<'ASEL'
 import re, sys
 try:
     data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
@@ -2361,15 +2336,56 @@ for node in re.finditer(r'<node[^>]*>', data):
         chosen = True
 print("yes" if chosen else "no")
 ASEL
-)
-      if [ "$SEL" = "yes" ]; then
-        echo "   the audio row is the selected one"
-      else
-        note "the selection did not move to the audio row (ui-audio-selected.xml)"
+}
+
+echo "== audio only, from a direct media link"
+# one item left Active holds every worker behind it for ever (run 53109436103: eleven minutes of
+# "start deferred"), so a case that expects a file starts from a queue that can move
+drain_queue_rows
+# A direct mp4 arrives as one format carrying both streams, so before this case the panel offered the
+# file and nothing else and there was no way to keep the sound. The row that says "audio" is what the
+# case is for, and the proof is the file that lands: one stream, audio, no picture.
+if open_panel_for "$LONG_URL" "$LONG_NAME" "audio-only"; then
+  dump ui-audio-panel
+  # "No audio for this link" contains the word audio and passed this check for two runs while the
+  # panel was offering nothing at all: the row is what has to be there, and the row is what is
+  # looked for below.
+  if ! grep -qiE 'text="No audio for this link"' "$OUT/ui-audio-panel.xml"; then
+    echo "   the panel does not say there is no audio for a direct mp4"
+    # The row is the one whose text is exactly "Audio", under the AUDIO ONLY header. A plain
+    # tap_text "audio" is not enough and run 53005189127 is the proof: it matched the AUTO row's own
+    # description, "Video with audio, best available", which is above the audio row and already
+    # selected, so the press downloaded the whole mp4 and the file came back with a video stream.
+    # The row has to be selected before the press means anything, and one tap does not always take:
+    # run 53118043221 tapped the row, the selection stayed on AUTO, and the case downloaded the whole
+    # mp4 and then reported the audio row broken. The row is read again and tapped again, and if the
+    # selection never moves the case fails on that instead of blaming the download.
+    ROW=""
+    SEL="no"
+    for attempt in 1 2 3; do
+      dump "ui-audio-group-$attempt"
+      ROW=$(audio_row_bounds "$OUT/ui-audio-group-$attempt.xml")
+      if [ -z "$ROW" ]; then
+        sleep 2
+        continue
       fi
+      set -- $ROW
+      adb shell input tap "$1" "$2" >/dev/null 2>&1 || true
+      sleep 3
+      dump "ui-audio-selected-$attempt"
+      SEL=$(audio_row_selected "$OUT/ui-audio-selected-$attempt.xml")
+      if [ "$SEL" = "yes" ]; then
+        echo "   the audio row is the selected one (attempt $attempt)"
+        break
+      fi
+      note "the selection did not move on attempt $attempt, so the row is tapped again"
+      sleep 2
+    done
+    if [ -z "$ROW" ]; then
+      fail "the audio row could not be located under the AUDIO ONLY header (emulator-out/ui-audio-group-1.xml)"
+    elif [ "$SEL" != "yes" ]; then
+      fail "the audio row was tapped three times and the selection never moved, so the download would prove nothing (emulator-out/ui-audio-selected-3.xml)"
     else
-      fail "the audio row could not be located under the AUDIO ONLY header (emulator-out/ui-audio-group.xml)"
-    fi
     # A file from an earlier case carries this same name, and `ls -t | head -1` would hand the probe
     # the video case's own download and then blame the audio row for a video stream. Only a file
     # written after this press counts.
@@ -2404,6 +2420,7 @@ ASEL
         adb logcat -d -s AKGRAB_WORK DownloadWorker > "$OUT/audio-only-engine.txt" 2>&1 || true
         fail "no audio-only file landed for the direct mp4 (emulator-out/audio-only-dir.txt, audio-only-engine.txt)"
       fi
+    fi
     fi
   else
     fail "the panel says there is no audio for a direct mp4, so there is no row to choose (emulator-out/ui-audio-panel.xml)"
