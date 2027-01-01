@@ -2755,6 +2755,12 @@ if open_panel_for "$QUEUE_URL" "big_buck_bunny" "duplicate"; then
     else
       fail "the same link downloaded again with no duplicate warning (emulator-out/ui-duplicate.xml, 21-duplicate.png)"
     fi
+    # the other half of the optimistic row: a refused link leaves no row standing over it
+    if grep -q "Starting" "$OUT/ui-duplicate.xml" 2>/dev/null; then
+      fail "a provisional row is still standing over a link the app refused as a duplicate (emulator-out/ui-duplicate.xml)"
+    else
+      echo "   and no provisional row stands over the refused link"
+    fi
     adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
   else
     note "could not press DOWNLOAD on the duplicate case"
@@ -3061,6 +3067,39 @@ for profile in "small:720x1280:320" "bigtext:default:2.0"; do
 done
 adb shell wm size reset >/dev/null 2>&1 || true
 adb shell wm density reset >/dev/null 2>&1 || true
+
+echo "== the optimistic row: it stands at zero on the press, and it goes when the row it stood for arrives"
+# #14 of the fifteen. A press used to be silent until the database row existed, so on a slow queue it
+# looked like nothing happened. The proof is both halves in one case: the row is on screen a second
+# after the press, and it is gone once the real row it stood in for has arrived - a provisional row
+# that outlives the truth is the failure this animation has to avoid.
+drain_queue_rows
+if open_panel_for "$QUEUE_LONG_URL" "gif-source" "pending-row"; then
+  if press_download; then
+    sleep 1
+    dump ui-pending-zero
+    if grep -q "Starting" "$OUT/ui-pending-zero.xml" 2>/dev/null; then
+      echo "   a second after the press the provisional row is on screen, saying it is starting"
+    else
+      fail "no provisional row a second after the press (emulator-out/ui-pending-zero.xml)"
+    fi
+    # the slow fixture runs for minutes, so the real row has certainly arrived by now
+    sleep 14
+    dump ui-pending-replaced
+    if grep -q "Starting" "$OUT/ui-pending-replaced.xml" 2>/dev/null; then
+      fail "the provisional row is still standing after the real row arrived (emulator-out/ui-pending-replaced.xml)"
+    elif grep -qi "gif-source" "$OUT/ui-pending-replaced.xml" 2>/dev/null; then
+      echo "   the real row replaced it, and the queue is honest about what is running"
+    else
+      fail "neither the provisional row nor a real row is on screen (emulator-out/ui-pending-replaced.xml)"
+    fi
+    shot 39-pending-replaced
+  else
+    note "could not press DOWNLOAD for the optimistic row case"
+  fi
+else
+  note "the panel did not open for the optimistic row case"
+fi
 
 adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
 adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
