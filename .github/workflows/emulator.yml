@@ -1128,6 +1128,11 @@ jobs:
           if-no-files-found: warn
 
   notifications-api36:
+    # A dispatch that names its jobs boots only those. This one booted anyway - run 53050751546
+    # started smoke, release-smoke and this together - and three emulators at once is the contention
+    # that made the engine answer late in an earlier run. It is not one of the gates: smoke,
+    # release-smoke and release-review are.
+    if: ${{ inputs.jobs == 'all' || contains(format(',{0},', inputs.jobs), ',notifications-api36,') }}
     # Two notification facts cannot be shown on the API 34 baseline at all: the card the shade draws
     # inside its own decorator, and the percentage in the status bar, which is a promoted ongoing
     # notification and needs Android 16. This job exists for those two and nothing else. It is

@@ -1035,18 +1035,34 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             error = faceError,
             onLoad = { faceError = null; faceLoading = true; initUpdateFormats(result); buildFace() }
         ) { chosen ->
+            // The fragment for a group is read again after activating it, not taken from the values
+            // above: those are null until the group has been attached, and a tap on a row in a group
+            // the sheet did not open with used to write its format into nothing. The row then looked
+            // unselectable - run 53050751546 tapped the audio row and the next dump still had AUTO
+            // selected, so the download came back with the picture in it.
             when {
                 chosen == null -> {
                     activateGroup(DownloadGroupsHost.VIDEO)
-                    autoFormat?.let { it1 -> runCatching { videoFragment?.downloadItem?.format = it1 } }
+                    autoFormat?.let { auto ->
+                        runCatching {
+                            (fragmentAdapter.fragments.getOrNull(DownloadGroupsHost.VIDEO)
+                                as? DownloadVideoFragment)?.downloadItem?.format = auto
+                        }
+                    }
                 }
                 DownloadFace.videoFormats(formats).any { it.format_id == chosen.format_id } -> {
                     activateGroup(DownloadGroupsHost.VIDEO)
-                    runCatching { videoFragment?.downloadItem?.format = chosen }
+                    runCatching {
+                        (fragmentAdapter.fragments.getOrNull(DownloadGroupsHost.VIDEO)
+                            as? DownloadVideoFragment)?.downloadItem?.format = chosen
+                    }
                 }
                 else -> {
                     activateGroup(DownloadGroupsHost.AUDIO)
-                    runCatching { audioFragment?.downloadItem?.format = chosen }
+                    runCatching {
+                        (fragmentAdapter.fragments.getOrNull(DownloadGroupsHost.AUDIO)
+                            as? DownloadAudioFragment)?.downloadItem?.format = chosen
+                    }
                 }
             }
             buildFace()
