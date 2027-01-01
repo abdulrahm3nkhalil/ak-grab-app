@@ -11,6 +11,7 @@ import android.widget.Toast
 import androidx.preference.PreferenceManager
 import com.afollestad.materialdialogs.utils.MDUtil.getStringArray
 import com.anggrayudi.storage.extension.count
+import com.ak.grab.util.DirectMediaUtil
 import com.ak.grab.R
 import com.ak.grab.core.RuntimeManager
 import com.ak.grab.core.models.YTDLRequest
@@ -1318,6 +1319,9 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
                 var abrSort = ""
 
                 var audioQualityId : String = downloadItem.format.format_id
+                // the row added for a direct media link is not a format the extractor knows: the file
+                // is the only stream there is, so the selector has to be the generic one
+                if (audioQualityId == DirectMediaUtil.AUDIO_ROW_ID) audioQualityId = ""
                 if (audioQualityId.isBlank() || listOf("0", context.getString(R.string.best_quality), "ba", "best", "", context.getString(
                         R.string.worst_quality), "wa", "worst").contains(audioQualityId)){
                     audioQualityId = "ba/b"

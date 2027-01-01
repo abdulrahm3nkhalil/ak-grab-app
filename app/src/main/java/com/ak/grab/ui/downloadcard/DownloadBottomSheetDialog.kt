@@ -52,6 +52,7 @@ import com.ak.grab.receiver.ShareActivity
 import com.ak.grab.ui.BaseActivity
 import com.ak.grab.ui.more.cookies.WebViewActivity
 import com.ak.grab.util.UiUtil
+import com.ak.grab.util.DirectMediaUtil
 import com.facebook.shimmer.ShimmerFrameLayout
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
@@ -418,7 +419,10 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         }
 
         //check if the item has formats and its audio-only
-        val formats = result.formats
+        // a direct media link is one format with the sound inside it, so the audio group has no row
+        // to list: one is added here, and only for that case (DirectMediaUtil says when)
+        val formats = DirectMediaUtil.audioRowFor(result.url, result.formats)
+        if (formats.size != result.formats.size) result.formats = formats
         var isAudioOnly = formats.isNotEmpty() && formats.none { !it.format_note.contains("audio") }
         if (isAudioOnly){
             videoAvailable = false
@@ -888,10 +892,11 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                 // the face is rebuilt below, and it reads result.formats: assigning afterwards
                 // rebuilt it with the old, empty list, which is why the rows stayed placeholders
                 // after a fetch that had in fact succeeded
-                if (formats.isNotEmpty()) result.formats = formats
+                val shown = DirectMediaUtil.audioRowFor(result.url, formats)
+                if (shown.isNotEmpty()) result.formats = shown
                 android.util.Log.i("AKFace", "formats arrived: ${formats.size}")
                 kotlin.runCatching {
-                    isAudioOnly = formats.isNotEmpty() && formats.none { !it.format_note.contains("audio") }
+                    isAudioOnly = shown.isNotEmpty() && shown.none { !it.format_note.contains("audio") }
                     if (isAudioOnly){
                         videoAvailable = false
                         setGroupEnabled(DownloadGroupsHost.VIDEO, false)
