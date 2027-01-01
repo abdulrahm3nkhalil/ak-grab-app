@@ -68,6 +68,7 @@ import com.ak.grab.database.models.HistoryItem
 import com.ak.grab.database.models.PackageItem
 import com.ak.grab.database.models.TemplateShortcut
 import com.ak.grab.database.models.observeSources.ObserveSourcesItem
+import com.ak.grab.util.extractors.SponsorBlockUtil
 import com.ak.grab.database.repository.DownloadRepository
 import com.ak.grab.database.viewmodel.CommandTemplateViewModel
 import com.ak.grab.database.viewmodel.HistoryViewModel
@@ -1760,8 +1761,6 @@ object UiUtil {
             sponsorBlock.createBadge(context, items.first().videoPreferences.sponsorBlockFilters.filter { it.isNotBlank() }.size)
         }
         sponsorBlock!!.setOnClickListener {
-            val builder = MaterialAlertDialogBuilder(context)
-            builder.setTitle(context.getString(R.string.select_sponsorblock_filtering))
             val values = context.resources.getStringArray(R.array.sponsorblock_settings_values)
             val entries = context.resources.getStringArray(R.array.sponsorblock_settings_entries)
             val checkedItems : ArrayList<Boolean> = arrayListOf()
@@ -1773,29 +1772,62 @@ object UiUtil {
                 }
             }
 
-            builder.setMultiChoiceItems(
-                entries,
-                checkedItems.toBooleanArray()
-            ) { _, which, isChecked ->
-                checkedItems[which] = isChecked
-            }
+            // $1 is what each category would cut, when the service could be asked. Null is the plain
+            // list: a preview that could not be read must not look like "nothing will be cut".
+            fun showChoices(preview: Map<String, SponsorBlockUtil.Summary>?) {
+                val shownEntries = entries.mapIndexed { index, name ->
+                    val summary = preview?.get(values[index])
+                    if (summary == null || summary.cuts == 0) {
+                        name
+                    } else {
+                        val cuts = if (summary.cuts == 1) "1 cut" else "${summary.cuts} cuts"
+                        "$name - $cuts, ${SponsorBlockUtil.durationLabel(summary.seconds)}"
+                    }
+                }.toTypedArray()
 
-            builder.setPositiveButton(
-                context.getString(R.string.ok)
-            ) { _: DialogInterface?, _: Int ->
-                if (items.size == 1) {
-                    sponsorBlock.createBadge(context, checkedItems.filter { it }.size)
+                val builder = MaterialAlertDialogBuilder(context)
+                builder.setTitle(context.getString(R.string.select_sponsorblock_filtering))
+                builder.setMultiChoiceItems(
+                    shownEntries,
+                    checkedItems.toBooleanArray()
+                ) { _, which, isChecked ->
+                    checkedItems[which] = isChecked
                 }
-                sponsorBlockItemsSet(values, checkedItems)
+
+                builder.setPositiveButton(
+                    context.getString(R.string.ok)
+                ) { _: DialogInterface?, _: Int ->
+                    if (items.size == 1) {
+                        sponsorBlock.createBadge(context, checkedItems.filter { it }.size)
+                    }
+                    sponsorBlockItemsSet(values, checkedItems)
+                }
+
+                // handle the negative button of the alert dialog
+                builder.setNegativeButton(
+                    context.getString(R.string.cancel)
+                ) { _: DialogInterface?, _: Int -> }
+
+                val dialog = builder.create()
+                dialog.show()
             }
 
-            // handle the negative button of the alert dialog
-            builder.setNegativeButton(
-                context.getString(R.string.cancel)
-            ) { _: DialogInterface?, _: Int -> }
-
-            val dialog = builder.create()
-            dialog.show()
+            // The cuts are read before the list is shown, so each line can say what choosing it would
+            // remove instead of naming a category and leaving the person to guess. One video only: the
+            // preview is about one video's segments, and a batch has no single answer.
+            val previewVideoId = if (items.size == 1) {
+                SponsorBlockUtil.videoIdOf(items.first().url)
+            } else null
+            if (previewVideoId == null) {
+                showChoices(null)
+                return@setOnClickListener
+            }
+            CoroutineScope(Dispatchers.Main).launch {
+                val segments = withContext(Dispatchers.IO) {
+                    runCatching { SponsorBlockUtil.fetch(previewVideoId, values.toList()) }.getOrNull()
+                }
+                showChoices(segments?.let { SponsorBlockUtil.summarize(it, values.toList()) })
+            }
         }
 
         val cut = view.findViewById<Chip>(R.id.cut)

@@ -33,6 +33,23 @@ class SponsorBlockUtilTest {
     }
 
     @Test
+    fun `the video id comes out of the shapes a person pastes`() {
+        assertEquals("dQw4w9WgXcQ", SponsorBlockUtil.videoIdOf("https://www.youtube.com/watch?v=dQw4w9WgXcQ"))
+        assertEquals("dQw4w9WgXcQ", SponsorBlockUtil.videoIdOf("https://youtu.be/dQw4w9WgXcQ?t=10"))
+        assertEquals("dQw4w9WgXcQ", SponsorBlockUtil.videoIdOf("https://www.youtube.com/watch?list=PL1&v=dQw4w9WgXcQ"))
+        assertEquals("dQw4w9WgXcQ", SponsorBlockUtil.videoIdOf("https://youtube.com/shorts/dQw4w9WgXcQ"))
+        assertEquals("dQw4w9WgXcQ", SponsorBlockUtil.videoIdOf("https://music.youtube.com/watch?v=dQw4w9WgXcQ"))
+    }
+
+    @Test
+    fun `a link that is not a youtube video has no id`() {
+        assertEquals(null, SponsorBlockUtil.videoIdOf("https://example.com/video.mp4"))
+        assertEquals(null, SponsorBlockUtil.videoIdOf("https://vimeo.com/12345"))
+        assertEquals(null, SponsorBlockUtil.videoIdOf(""))
+        assertEquals(null, SponsorBlockUtil.videoIdOf("https://www.youtube.com/watch?v=tooshort"))
+    }
+
+    @Test
     fun `only this video's segments come back`() {
         val segments = SponsorBlockUtil.parse(body, "dQw4w9WgXcQ")
         // three, not four: the fourth entry runs 200 to 200 and is not a cut

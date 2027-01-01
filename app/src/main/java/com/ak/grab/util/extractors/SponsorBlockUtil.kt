@@ -32,6 +32,26 @@ object SponsorBlockUtil {
     /** What one category would remove: how many cuts and how long they add up to. */
     data class Summary(val cuts: Int, val seconds: Double)
 
+    /**
+     * The video id out of a link, for the shapes a person actually pastes. Null for anything else,
+     * which is what keeps the preview off a link the service cannot answer for.
+     */
+    fun videoIdOf(url: String): String? {
+        val trimmed = url.trim()
+        if (trimmed.isEmpty()) return null
+        val patterns = listOf(
+            Regex("""(?:youtube\.com/watch\?(?:.*&)?v=)([A-Za-z0-9_-]{11})"""),
+            Regex("""youtu\.be/([A-Za-z0-9_-]{11})"""),
+            Regex("""youtube\.com/shorts/([A-Za-z0-9_-]{11})"""),
+            Regex("""youtube\.com/live/([A-Za-z0-9_-]{11})"""),
+            Regex("""music\.youtube\.com/watch\?(?:.*&)?v=([A-Za-z0-9_-]{11})""")
+        )
+        patterns.forEach { pattern ->
+            pattern.find(trimmed)?.groupValues?.get(1)?.let { return it }
+        }
+        return null
+    }
+
     /** The prefix the service asks for: four hex characters of the id's SHA-256. */
     fun hashPrefix(videoId: String): String {
         val digest = MessageDigest.getInstance("SHA-256").digest(videoId.toByteArray())
