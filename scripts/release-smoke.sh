@@ -200,7 +200,9 @@ ffmpeg -hide_banner -loglevel error -y \
 ( cd "$FIXTURE_DIR" && python3 -m http.server 8767 > "$OUT/fixture-server.log" 2>&1 & )
 sleep 2
 URL="http://10.0.2.2:8767/big_buck_bunny_360_10s.mp4"
-if curl -sf "$URL" -o /dev/null; then
+# 10.0.2.2 is the emulator's name for this host, not an address the host can reach: the check has to
+# ask 127.0.0.1, which is the same server
+if curl -sf "http://127.0.0.1:8767/big_buck_bunny_360_10s.mp4" -o /dev/null; then
   echo "   the fixture answers at $URL"
 else
   fail "the fixture server did not answer at $URL (emulator-out/fixture-server.log)"

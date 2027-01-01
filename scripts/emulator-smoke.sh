@@ -161,7 +161,13 @@ for m in re.finditer(r'<node[^>]*>', data):
 ZP3Q
 )"
     if [ -z "$dx" ]; then
-      return 1
+      # the button can be below the fold while the sheet settles, or hidden by a strip that is on
+      # screen only while the link is loading: nudge the sheet up and read again rather than calling
+      # the panel broken. Run 53092248766's retry case gave up here and then blamed the app for a row
+      # that was never queued.
+      adb shell input swipe 540 1500 540 1050 300 >/dev/null 2>&1 || true
+      sleep 1
+      continue
     fi
     if [ "$dh" -ge 100 ] && [ "$dx $dy" = "$prev" ]; then
       break
@@ -1883,6 +1889,33 @@ for node in re.finditer(r'<node[^>]*>', data):
         break
 ATAP
 }
+# A finished notification has to exist for this case to test anything. Earlier in the run there is
+# usually one left over, but "the shade never showed the app's own card" is what that assumption
+# produced in run 53092248766: the case cannot fail the app for a notification the run already
+# cleared, so it makes one now.
+NOTIF_READY=0
+for attempt in 1 2; do
+  if open_panel_for "$RING_URL" "ring_source" "notif-tap-$attempt" && press_download; then
+    for i in $(seq 1 20); do
+      sleep 4
+      adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
+      sleep 1
+      dump "ui-notif-tap-seed-$i"
+      if grep -qi 'text="Saved to' "$OUT/ui-notif-tap-seed-$i.xml" 2>/dev/null; then
+        NOTIF_READY=1
+        break
+      fi
+      adb shell cmd statusbar collapse >/dev/null 2>&1 || true
+    done
+  fi
+  [ "$NOTIF_READY" = "1" ] && break
+done
+if [ "$NOTIF_READY" = "1" ]; then
+  echo "   a finished notification is in the shade for the tap case"
+else
+  note "no finished notification could be made, so the tap case cannot run"
+fi
+adb shell cmd statusbar collapse >/dev/null 2>&1 || true
 adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
 sleep 2
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
