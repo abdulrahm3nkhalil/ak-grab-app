@@ -140,8 +140,15 @@ object LrcRedUtil {
     }
 
     /** Case, punctuation and bracketed suffixes aside, do these name the same song? */
-    private fun titleAgrees(wanted: String, got: String): Boolean {
+    private val VERSION_WORDS = setOf(
+        "acoustic", "live", "remix", "remaster", "remastered", "version", "edit", "demo",
+        "instrumental", "radio", "extended", "feat", "ft", "mono", "stereo", "deluxe"
+    )
+
+    internal fun titleAgrees(wanted: String, got: String): Boolean {
         fun norm(v: String) = v.lowercase()
+            // an apostrophe joins a word rather than splitting it: "don't" and "dont" are one title
+            .replace(Regex("['\u2019`]"), "")
             .replace(Regex("\\([^)]*\\)|\\[[^]]*]"), " ")
             .replace(Regex("[^\\p{L}\\p{N} ]"), " ")
             .replace(Regex("\\s+"), " ")
@@ -150,10 +157,16 @@ object LrcRedUtil {
         val b = norm(got)
         if (a.isEmpty() || b.isEmpty()) return false
         if (a == b) return true
-        // a hit may carry the version after the name ("creep acoustic"), and the query may carry the
-        // artist in front of it; a prefix agreement of real length covers both without matching a
-        // different song that merely shares a word
-        return (a.length >= 4 && b.startsWith("$a ")) || (b.length >= 4 && a.startsWith("$b "))
+        // A hit may carry a version after the name - "creep remastered", "creep live" - and that is
+        // the same song. Anything else after the name is a different song: "love" and "love story"
+        // are not the same track, so the extra words have to be version words rather than a title.
+        fun sameWithVersion(base: String, longer: String): Boolean {
+            if (base.length < 4 || !longer.startsWith("$base ")) return false
+            val extra = longer.removePrefix("$base ").trim().split(" ").filter { it.isNotBlank() }
+            if (extra.isEmpty()) return false
+            return extra.first() in VERSION_WORDS
+        }
+        return sameWithVersion(a, b) || sameWithVersion(b, a)
     }
 
     const val PROVIDER = "lrc.red"

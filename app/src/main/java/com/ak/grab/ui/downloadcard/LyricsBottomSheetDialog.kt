@@ -333,11 +333,7 @@ class LyricsBottomSheetDialog(
             adapter.submit(emptyList(), false)
             lyricsMessage.isVisible = true
             offsetSection.isVisible = false
-            matchText.text = if (found.provider == LrcRedUtil.PROVIDER) {
-            found.provider
-        } else {
-            getString(R.string.lyrics_source)
-        }
+            matchText.text = getString(R.string.lyrics_source)
             return
         }
 
@@ -351,7 +347,13 @@ class LyricsBottomSheetDialog(
         }
         onChanged?.invoke()
 
-        matchText.text = "${found.artistName} - ${found.trackName}"
+        // where the lyrics came from, when it is not the source this screen has always used: the
+        // sheet names it rather than presenting two sources as one
+        matchText.text = if (found.provider == LrcRedUtil.PROVIDER) {
+            "${found.artistName} - ${found.trackName} · ${found.provider}"
+        } else {
+            "${found.artistName} - ${found.trackName}"
+        }
         offsetSection.isVisible = found.isSynced
         saveLrcSwitch.isEnabled = found.isSynced
         if (found.isSynced) {
