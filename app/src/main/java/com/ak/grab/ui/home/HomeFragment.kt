@@ -211,8 +211,26 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 downloadViewModel.homeQueueDownloads.collect { items ->
                     renderQueue(queueRows, items)
-                    queueBlock?.visibility = if (items.isEmpty()) View.GONE else View.VISIBLE
-                    queueVisible = items.isNotEmpty()
+                    renderPendingRow(queueRows, items)
+                    val standing = AkPendingRow.pending.value != null
+                    queueBlock?.visibility =
+                        if (items.isEmpty() && !standing) View.GONE else View.VISIBLE
+                    queueVisible = items.isNotEmpty() || standing
+                    updateHomeEmpty()
+                }
+            }
+        }
+
+        // The provisional row: the press publishes it before the database row exists, so it is drawn
+        // from its own state rather than from the queue's list (#14 of the fifteen).
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                AkPendingRow.pending.collect {
+                    renderPendingRow(queueRows, queueShown)
+                    val standing = AkPendingRow.pending.value != null
+                    queueBlock?.visibility =
+                        if (queueShown.isEmpty() && !standing) View.GONE else View.VISIBLE
+                    queueVisible = queueShown.isNotEmpty() || standing
                     updateHomeEmpty()
                 }
             }
@@ -988,6 +1006,7 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
     private val queuePercent = HashMap<Long, Int>()
     private var queueShown: List<com.ak.grab.database.models.DownloadItem> = emptyList()
     private var queueContainer: LinearLayout? = null
+    private var pendingRowView: View? = null
     private val queueLastKnown = LinkedHashMap<Long, com.ak.grab.database.models.DownloadItem>()
     private val queueFinished = LinkedHashSet<Long>()
 
@@ -1027,6 +1046,123 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
             (row.root.layoutParams as LinearLayout.LayoutParams).bottomMargin =
                 ((if (index == shown.lastIndex) 10 else 16) * resources.displayMetrics.density).toInt()
         }
+    }
+
+    /**
+     * The row for a download that has been asked for and is not in the queue yet. It is drawn at zero
+     * percent from what the press knew, and it stands only while the truth it stands in for is on its
+     * way: a real row with the same link takes it down, a refusal takes it down, and the window takes
+     * it down. The three ways out are all here so the row can never outlive what it claims.
+     */
+    private fun renderPendingRow(
+        container: LinearLayout?,
+        items: List<com.ak.grab.database.models.DownloadItem>
+    ) {
+        container ?: return
+        val published = AkPendingRow.pending.value
+        if (published != null && items.any { it.url == published.url }) {
+            AkPendingRow.clear(published.url)
+        }
+        pendingRowView?.let { old ->
+            container.removeView(old)
+            pendingRowView = null
+        }
+        val standing = AkPendingRow.pending.value ?: return
+        if (AkPendingRow.isExpired(standing)) {
+            AkPendingRow.clear(standing.url)
+            return
+        }
+        val row = buildPendingRow(standing)
+        container.addView(row)
+        pendingRowView = row
+        // the window is a backstop, not a promise: when it runs out the row is taken down
+        viewLifecycleOwner.lifecycleScope.launch {
+            delay((AkPendingRow.LIFETIME_MS - (System.currentTimeMillis() - standing.startedAt))
+                .coerceAtLeast(0L))
+            if (AkPendingRow.pending.value?.url == standing.url) {
+                AkPendingRow.clear(standing.url)
+            }
+        }
+    }
+
+    /**
+     * The same row the queue draws - numbered tile, title, meta line, bar - at zero percent and with
+     * the meta line saying it is starting, so nothing about it claims progress it has not made.
+     */
+    private fun buildPendingRow(pending: AkPendingRow.Pending): View {
+        val d = resources.displayMetrics.density
+        val row = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = (10 * d).toInt() }
+            setBackgroundResource(R.drawable.bg_ak_card)
+            setPadding((12 * d).toInt(), (10 * d).toInt(), (12 * d).toInt(), (10 * d).toInt())
+        }
+        val tile = TextView(requireContext()).apply {
+            gravity = android.view.Gravity.CENTER
+            setTextColor(requireContext().getColor(R.color.ak_yellow))
+            textSize = 16f
+            typeface = androidx.core.content.res.ResourcesCompat.getFont(requireContext(), R.font.ak_pixel)
+            setBackgroundResource(R.drawable.bg_ak_thumb)
+            text = (queueShown.size + 1).toString()
+            layoutParams = LinearLayout.LayoutParams((56 * d).toInt(), (56 * d).toInt())
+                .apply { rightMargin = (12 * d).toInt() }
+        }
+        val column = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        val title = TextView(requireContext()).apply {
+            setTextColor(requireContext().getColor(R.color.ak_ink))
+            textSize = 13.5f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            text = pending.title
+        }
+        val meta = TextView(requireContext()).apply {
+            setTextColor(requireContext().getColor(R.color.ak_dim))
+            textSize = 11.5f
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            text = requireContext().getString(R.string.ak_pending_starting)
+        }
+        val radius = 2 * d
+        val barTrack = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.HORIZONTAL
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = radius
+                setColor(requireContext().getColor(R.color.ak_line))
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                (4 * d).toInt()
+            ).apply { topMargin = (8 * d).toInt() }
+        }
+        val barFill = View(requireContext()).apply {
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = radius
+                setColor(requireContext().getColor(R.color.ak_green))
+            }
+        }
+        barTrack.addView(barFill, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 0f))
+        barTrack.addView(View(requireContext()), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+        column.addView(title)
+        column.addView(meta)
+        column.addView(barTrack)
+        row.addView(tile)
+        row.addView(column)
+        // it arrives the way a row arrives: it rises into place over ROW_IN, so a press reads as
+        // something appearing rather than something blinking on
+        row.alpha = 0f
+        row.translationY = 4 * d
+        row.animate().alpha(1f).translationY(0f)
+            .setDuration(AkMotion.ROW_IN)
+            .setInterpolator(AkMotion.STEP)
+            .start()
+        return row
     }
 
     private fun buildQueueRow(item: com.ak.grab.database.models.DownloadItem): QueueRowView {

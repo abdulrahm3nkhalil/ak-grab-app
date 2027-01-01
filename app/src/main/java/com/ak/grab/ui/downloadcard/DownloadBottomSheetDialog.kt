@@ -1147,12 +1147,17 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             val ready = RuntimeManager.awaitReady()
             downloadButton?.text = buttonText
             if (!ready) {
+                com.ak.grab.ui.home.AkPendingRow.clear()
                 downloadButton?.isEnabled = true
                 scheduleButton?.isEnabled = true
                 Toast.makeText(requireContext(), R.string.ak_engine_missing, Toast.LENGTH_LONG).show()
                 return@launch
             }
             val item: DownloadItem = getDownloadItem()
+            // The press shows itself: the home queue draws one provisional row at zero percent from
+            // this, before any database row exists (#14 of the fifteen). It is taken down the moment
+            // the row it stands for arrives, or here, when the queue refuses the link.
+            com.ak.grab.ui.home.AkPendingRow.publish(item.url, item.title)
             if (item.videoPreferences.alsoDownloadAsAudio){
                 val itemsToQueue = mutableListOf<DownloadItem>()
                 itemsToQueue.add(item)
@@ -1164,6 +1169,9 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
                         val result = withContext(Dispatchers.IO) {
                             downloadViewModel.queueDownloads(itemsToQueue, ignoreDuplicates)
                         }
+                        if (result.message.isNotBlank() || result.duplicateDownloadIDs.isNotEmpty()) {
+                            com.ak.grab.ui.home.AkPendingRow.clear(item.url)
+                        }
                         withContext(Dispatchers.Main){
                             handleDuplicatesAndDismiss(result.duplicateDownloadIDs)
                         }
@@ -1172,6 +1180,11 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
             }else{
                 val result = withContext(Dispatchers.IO) {
                     downloadViewModel.queueDownloads(listOf(item), ignoreDuplicates)
+                }
+                // a refusal is not a download: the provisional row goes rather than sitting at zero
+                // over a link the app already said no to
+                if (result.message.isNotBlank() || result.duplicateDownloadIDs.isNotEmpty()) {
+                    com.ak.grab.ui.home.AkPendingRow.clear(item.url)
                 }
                 handleDuplicatesAndDismiss(result.duplicateDownloadIDs, result.message)
             }

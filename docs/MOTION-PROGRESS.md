@@ -23,7 +23,7 @@ built" lines below were established: a search of `app/src/main` for each token, 
 | 11 | The onboarding dots travel between pages | `TAB` | built (`ui/welcome/AkDots.kt:60-61`, pill centre interpolated over `TAB` with `HARD`) | a clip |
 | 12 | Settings search results stagger in | `ROW_IN` | built today (`SettingsSearchAdapter.staggerIn`: each visible row rises 4dp into place a step after the one above it, and the steps share the gap between `ROW_IN` and `SCREEN` so the whole cascade finishes inside one `SCREEN`) | a clip of a search being typed |
 | 13 | The queue row snaps full then slides out with its "Saved to" line (at risk) | `ROW_OUT` | built today (`HomeFragment`: at 100 the check stamps as before, the row's meta line becomes "Saved to <the destination the footer names>", and after the hold the row slides out over its own width in `ROW_OUT` before the list closes the gap) | a clip, and a run proving the removal path still agrees with the worker |
-| 14 | The optimistic row at zero percent (at risk) | `ROW_IN` | not built | the row, the refusal case he asked for, and a clip of both |
+| 14 | The optimistic row at zero percent (at risk) | `ROW_IN` | built (`ui/home/AkPendingRow.kt` holds the press's item before any database row exists, and `HomeFragment.renderPendingRow` draws it at zero percent with "Starting" under the title and `ROW_IN` as it arrives; it goes the moment a real row with the same link lands, the moment the queue refuses the link, and at `LIFETIME_MS` as a backstop, so it can never outlive what it claims) | a clip of both halves: the row one second after the press, and the row gone after a refusal |
 | 15 | The panel's video and audio groups open with a height animation (at risk) | `SHEET` | built today (`DownloadBottomSheetDialog`: a second tap on the group that is already open closes it, a tap on a closed one opens it and makes it active, and the height moves over `SHEET` in both directions instead of the formats appearing under the finger) | a clip of opening and closing a group, and proof the sheet's drag still behaves |
 
 ## What exists beyond the fifteen
@@ -45,18 +45,18 @@ A recording of the emulator while the case runs, trimmed to the animation, with 
 visible in the run's own log so the duration can be read from logcat rather than from the video
 frames, which drop. A clip that shows the finished state without the movement proves nothing.
 
-## The optimistic row, when it comes
+## The optimistic row
 
-It is the last of the fifteen and it waits behind the queue question, because a row that shows a
+It was the last of the fifteen and it waited behind the queue question, because a row that shows a
 download the worker then refuses is exactly the lie the refusal case exists to prevent, and the queue
-is where refusals are decided right now.
+is where refusals are decided.
 
-How it will be built: the panel's DOWNLOAD press publishes the item it is about to queue to a small
-state holder before the database row exists, and the home queue block draws one provisional row from
-it at zero percent, marked as starting. The provisional row is replaced the moment a real row with the
-same URL arrives, and it is removed - not left at zero - when the worker refuses the link or when the
-queue reports an error for it. If neither arrives inside a short window it is removed too, and the
-row never outlives the truth it was standing in for.
+How it is built: the panel's DOWNLOAD press publishes the item it is about to queue to
+`ui/home/AkPendingRow.kt` before the database row exists, and the home queue draws one provisional row
+from it at zero percent, marked as starting. The provisional row is taken down the moment a real row
+with the same URL arrives, when the queue refuses the link (a message or a duplicate comes back), and
+when the engine is not ready to start it at all. If none of those arrive inside the window it is taken
+down too, so the row never outlives the truth it was standing in for.
 
 How it will be proven, both halves: one frame a second after the press showing the row at zero, and
 one after the refusal showing the row gone and the queue honest about it. A clip of the happy path
