@@ -3,33 +3,32 @@
 One page, kept current, so the Saturday verdict is a reading rather than a reconstruction. Every line
 says what makes it true. If a line has no evidence behind it, it says so instead of standing.
 
-## The 4.1.0 release, as it stands on 31 December
+## The 4.1.0 release, as it stands on 1 January
 
-- **The asset is the two-ARM universal**, not a split and not the four-ABI universal. Built from
-  8af48a47 (run 52927355875, `apk-only`, `release_abis=arm64-v8a,armeabi-v7a`, green): 112,432,764
-  bytes signed, sha256 `ec8aa6c4d3a00672abc55cf614f0c0b1a910e48af644c2fdcda811f5762de603`, versionCode
-  401000000, `native-code arm64-v8a armeabi-v7a`, certificate `11:CD:5C:1F:...:F0:DA` read out of the
-  signed APK. The arm64 split (66,605,874 bytes, versionCode 401000004) is a fallback only: a release
-  published from a split cannot be replaced by the universal without an uninstall.
-- **The ABI filter is a build rule now**, not a manual trim. Before 8af48a47 the universal carried
-  every ABI the native libraries had, 214 MB with x86 in it; the release variant drops the lib
-  directories the build was not asked for and the universal comes out at 112 MB, which is what 4.0.3
-  shipped.
-- **The gates on 73837838 are the open question.** 73837838 is 8af48a47 plus one commit that touches
-  only `scripts/`, no app code. Run 52935199879 (tag `gates-73837838`) runs `smoke`, `release-smoke`
-  and `release-review`; until its own log lines say pass, the asset is not ready to publish.
-- **The pictures**: 01-home-empty, 02-panel and 04-library are right. 03-downloading is still missing;
-  a burst of screenshots cannot catch a download on this emulator because the 4K file lands between
-  frames, so the frame has to come out of a recording.
-- **The clip** has failed twice and both causes are now fixed, neither proven: run 52924682126 spent
-  the whole recording on the first-run permission screen (fixed in 73837838 by granting notifications,
-  battery and alarms before launch), and run 52930801104 reached the panel on a Vimeo link that yt-dlp
-  could not extract, so the panel said "No results" (fixed in b59784f6 by using the YouTube link the
-  picture job uses).
-- **The animations**: two have moving pictures (the welcome mark typing itself in, and a 58-second
-  walkthrough); eleven are still owed clips. `scripts/app-motion.sh` and the `anim-clips` job record
-  several of them in one run - the onboarding dots, the tab flip, the panel's groups, a held queue
-  row, a delete, a failure, a settings search - and have never been run.
+- **What is proven on a device, with the run that proves it.** The audio-only row from a direct media
+  link: run 53059009854 (tag `feat-audio-7c8b599a`) says "the audio row is the selected one" and "the
+  audio-only download has no video stream", and run 53092248766 says the same again on a later commit.
+  Resume after the app is killed: run 53050751546 (tag `feat-audio-3a62d7cb`) says "stale=1 queued=0
+  requeued=1 started=true error=none" and "the download that was killed came back and finished", so the
+  earlier red was the harness pressing a link the app had already downloaded, not a defect.
+- **What is in the build and NOT yet proven on a device**: the notification's content intent (its case
+  could not run until it made its own notification, which it now does), the caption rule (unit tests
+  only, `AkCaptionTest`), the pixel scene under the link, and the paste path's timing. Each has a case
+  in `scripts/emulator-smoke.sh`; none has a green run behind it yet.
+- **The gates**: `smoke` and `release-smoke` now run in that order inside one dispatch, because two
+  emulators in one run starve each other until the Pixel Launcher ANRs (run 53087742611's frames are
+  that dialog over the welcome screen). The release gate also serves its own fixture instead of
+  downloading from test-videos.co.uk, so the gate does not depend on somebody else's site.
+- **The asset held**: signed from 7c8b599a, 112,432,764 bytes, sha256
+  `9ded38f84d7ded1dfd1896e8d83fe61dfb79857e80deb195dab690e3fac3ceb2`, versionCode 401000000,
+  `native-code arm64-v8a armeabi-v7a`, certificate read out of the signed file. Every commit after it
+  supersedes it, so it is a fallback and not the cut.
+- **The draft** "AK Grab 4.1.0" (release 499701520) still carries the 27 December APK and the old body.
+  It is replaced only from a green commit, and the body in `/workspace/release-4.1.0-body.md` already
+  drops the gif claim (the gif was never broken) and names what this build actually does.
+- **The animations**: fourteen of the fifteen are in the app; what is owed is the recorded clip for
+  each. The fifteenth, the optimistic row at zero percent, is not built. `docs/MOTION-PROGRESS.md` is
+  the per-animation table.
 
 ## Proven today, from a run's own artifacts
 
