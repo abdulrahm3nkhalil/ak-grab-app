@@ -26,9 +26,17 @@ says what makes it true. If a line has no evidence behind it, it says so instead
 - **The draft** "AK Grab 4.1.0" (release 499701520) still carries the 27 December APK and the old body.
   It is replaced only from a green commit, and the body in `/workspace/release-4.1.0-body.md` already
   drops the gif claim (the gif was never broken) and names what this build actually does.
-- **The animations**: fourteen of the fifteen are in the app; what is owed is the recorded clip for
-  each. The fifteenth, the optimistic row at zero percent, is not built. `docs/MOTION-PROGRESS.md` is
-  the per-animation table.
+- **The animations**: all fifteen are in the app as of 1 January; what is owed is the recorded clip
+  for each. The fifteenth, the optimistic row at zero percent, was built today (`ui/home/AkPendingRow.kt`
+  and `HomeFragment.renderPendingRow`), and the smoke run proves both halves: the row on screen a second
+  after the press, and no row standing over a link the queue refused as a duplicate.
+  `docs/MOTION-PROGRESS.md` is the per-animation table.
+- **What today's runs cost, and what it was**: run 53109436103 went red on both gates and neither red
+  was the app. The smoke red was one download left Active, which holds every worker behind it
+  ("start deferred: an item is already being processed" for eleven minutes), so the audio and gif cases
+  pressed DOWNLOAD into a queue that could not move; both cases drain first now. The release red was
+  the gate's own fixture server never starting, because its log redirect was resolved after a `cd` into
+  the fixture directory; the path is absolute now.
 
 ## Proven today, from a run's own artifacts
 
