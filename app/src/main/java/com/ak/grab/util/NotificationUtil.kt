@@ -492,14 +492,44 @@ class NotificationUtil(var context: Context) {
             else -> "other"
         }
         val destination = FileUtil.displayDestination(context, destinationType, container)
+        // The name that is actually on the disk, not the metadata the link carried: a TikTok link's
+        // title is its caption - "4.2K views - 688 reactions | ...", "#foryoupage #viral" - and that
+        // was what the card read out as the name of the download. The file that landed is the one
+        // fact the notification is about, so its own name wins and the passed title is the fallback
+        // for the case where no path came back.
+        val landedName = filepath?.firstOrNull()?.let { path ->
+            runCatching {
+                val uri = Uri.parse(path)
+                if (uri.scheme == "content") DocumentFile.fromSingleUri(context, uri)?.name
+                else File(path).name
+            }.getOrNull()
+        }?.takeIf { it.isNotBlank() }
+        val shownTitle = landedName ?: title
         val finishedViews = downloadCard(
-            title = title,
+            title = shownTitle,
             detail = res.getString(R.string.download_saved_to, destination),
             right = null,
             ring = NotificationCardArt.done(context)
         )
+        // Tapping the body opens the app on the Library, where the file that just finished is. The
+        // notification had no content intent at all, so a tap did nothing and the only way in was the
+        // Open file action. MainActivity already answers ACTION_VIEW with destination=Downloads by
+        // navigating to the history tab, from onCreate and from onNewIntent, and it is singleTask, so
+        // this lands on the running instance rather than a second copy.
+        val openLibraryIntent = Intent(context, com.ak.grab.MainActivity::class.java).apply {
+            action = Intent.ACTION_VIEW
+            putExtra("destination", "Downloads")
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        }
+        val openLibraryPending: PendingIntent = PendingIntent.getActivity(
+            context,
+            id.toInt() + 7919,
+            openLibraryIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
         notificationBuilder
-            .setContentTitle("${res.getString(R.string.downloaded)} $title")
+            .setContentIntent(openLibraryPending)
+            .setContentTitle("${res.getString(R.string.downloaded)} $shownTitle")
             .setSmallIcon(akSmallIcon)
             .setStyle(NotificationCompat.DecoratedCustomViewStyle())
             .setGroupSummary(false)
@@ -509,7 +539,7 @@ class NotificationUtil(var context: Context) {
             // second state to open. Both states carry the same card, so it opens to itself.
             .setCustomBigContentView(finishedViews)
             .setGroup(DOWNLOAD_FINISHED_NOTIFICATION_ID.toString())
-            .setContentText(title)
+            .setContentText(shownTitle)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .clearActions()
@@ -583,6 +613,7 @@ class NotificationUtil(var context: Context) {
         ) {
             //make summary notification
             val summaryNotification = getBuilder(DOWNLOAD_WORKER_CHANNEL_ID)
+                .setContentIntent(openLibraryPending)
                 .setSmallIcon(akSmallIcon)
                 .setLargeIcon(akRingIcon(100))
                 .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)

@@ -1857,6 +1857,104 @@ shot 13-notif-done
 dump ui-notif-done
 adb shell cmd statusbar collapse >/dev/null 2>&1 || true
 
+echo "== tapping the finished notification opens the app on the Library"
+# His report: pressing the notification did nothing, and the only way in was the Open file action.
+# The notification carried no content intent at all. What has to be true now: a cold start (the app
+# killed, which is the case he hit) opens AK Grab on the Library, and a warm tap lands on the same
+# running process instead of starting a second one.
+notif_tap_point() {
+  python3 - "$OUT/$1.xml" <<'ATAP'
+import re, sys
+try:
+    data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(0)
+for node in re.finditer(r'<node[^>]*>', data):
+    tag = node.group(0)
+    text = re.search(r'text="([^"]*)"', tag)
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+    if not text or not b:
+        continue
+    if text.group(1).strip().lower().startswith("saved to"):
+        x1, y1, x2, y2 = map(int, b.groups())
+        print((x1 + x2) // 2, (y1 + y2) // 2)
+        break
+ATAP
+}
+adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+sleep 2
+adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
+sleep 3
+dump ui-notif-tap-before
+TAPPED=""
+for attempt in 1 2 3; do
+  TAP=$(notif_tap_point ui-notif-tap-before)
+  if [ -n "$TAP" ]; then break; fi
+  adb shell cmd statusbar collapse >/dev/null 2>&1 || true
+  sleep 2
+  adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
+  sleep 3
+  dump ui-notif-tap-before
+done
+if [ -n "$TAP" ]; then
+  set -- $TAP
+  adb shell input tap "$1" "$2" >/dev/null 2>&1 || true
+  TAPPED="cold"
+  sleep 6
+  adb shell cmd statusbar collapse >/dev/null 2>&1 || true
+  sleep 3
+  dump ui-notif-tap-after
+  if grep -qE 'text="Library"[^>]*selected="true"|selected="true"[^>]*text="Library"' "$OUT/ui-notif-tap-after.xml" 2>/dev/null \
+     || python3 - "$OUT/ui-notif-tap-after.xml" <<'ALIB'
+import re, sys
+data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+for node in re.finditer(r'<node[^>]*>', data):
+    tag = node.group(0)
+    if re.search(r'text="Library"', tag) and re.search(r'selected="true"', tag):
+        sys.exit(0)
+sys.exit(1)
+ALIB
+  then
+    echo "   the cold tap opened the app on the Library"
+  else
+    fail "tapping the finished notification did not land on the Library (emulator-out/ui-notif-tap-after.xml, 13-notif-done.png)"
+  fi
+  FOCUS=$(adb shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus" | tail -1)
+  case "$FOCUS" in
+    *com.ak.grab*) echo "   the focus is the app: $(echo "$FOCUS" | tr -d '\r')" ;;
+    *) fail "after the tap the focused window is not the app ($FOCUS)" ;;
+  esac
+else
+  note "the shade never showed the app's own card, so the tap case could not run"
+fi
+
+if [ -n "$TAPPED" ]; then
+  # warm: the app is up and in the background, and a tap on the same notification has to reuse the
+  # process it already has rather than start another
+  PID_BEFORE=$(adb shell pidof "$PKG" 2>/dev/null | tr -d '\r')
+  adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
+  sleep 2
+  adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
+  sleep 3
+  dump ui-notif-tap-warm
+  TAP=$(notif_tap_point ui-notif-tap-warm)
+  if [ -n "$TAP" ]; then
+    set -- $TAP
+    adb shell input tap "$1" "$2" >/dev/null 2>&1 || true
+    sleep 5
+    adb shell cmd statusbar collapse >/dev/null 2>&1 || true
+    sleep 2
+    PID_AFTER=$(adb shell pidof "$PKG" 2>/dev/null | tr -d '\r')
+    if [ "$PID_BEFORE" = "$PID_AFTER" ] && [ -n "$PID_AFTER" ]; then
+      echo "   the warm tap reused the running app (pid $PID_AFTER)"
+    else
+      note "the warm tap changed the process ($PID_BEFORE -> $PID_AFTER), which is a relaunch"
+    fi
+  else
+    note "the shade did not show the card for the warm tap"
+  fi
+fi
+
 echo "== the done card, photographed at real size"
 # The user says the finished download's notification has text that gets "eaten". That is a claim
 # about pixels, so the diagnosis is frames, and the name has to be long enough to overflow: the
