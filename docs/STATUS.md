@@ -5,6 +5,24 @@ says what makes it true. If a line has no evidence behind it, it says so instead
 
 ## The 4.1.0 release, as it stands on 1 January
 
+- **Both gates are green on 78e86920.** smoke, run 53155991134: "the audio group had its format row by
+  wait 1", "the audio row is the selected one (attempt 1)", "the audio-only download has no video
+  stream", "the press published the row before the queue had it", "the home queue drew it", "and it
+  went the moment the real row arrived", "SMOKE: all assertions passed" at 16:05:46. release-smoke,
+  run 53133636762 (tag gate-2eaffced, identical app content to 78e86920 which changes only the smoke
+  script): "release smoke: all assertions passed" at 12:50:37, with
+  `big_buck_bunny_360_10s.mp4` at 299,803 bytes. 78e86920 is the commit to cut from.
+- **The optimistic row has device proof, not just a claim**: the app's own log in run 53147176265 says
+  "AKGRAB_PENDING: published" at 14:48:46.002, "drawn" at 14:48:46.007, "cleared reason=replaced" at
+  14:48:46.688 - the press, the row on the home queue five milliseconds later, and the row going the
+  moment the real one arrived.
+- **What the gate cost, and what it taught**: every red between 09:52 and 18:05 was the harness, not
+  the app - a download left Active holding every worker behind it, a fixture server whose log path was
+  resolved after a `cd`, an audio row tapped while the group still showed its loading placeholder, and
+  a share intent that cold-started the app so the home screen had nothing to draw the provisional row
+  on. Each one is fixed where it happened, and the case that failed now fails on the thing it was
+  measuring rather than on the app.
+
 - **What is proven on a device, with the run that proves it.** The audio-only row from a direct media
   link: run 53059009854 (tag `feat-audio-7c8b599a`) says "the audio row is the selected one" and "the
   audio-only download has no video stream", and run 53092248766 says the same again on a later commit.
