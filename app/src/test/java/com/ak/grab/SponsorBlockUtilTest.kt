@@ -35,7 +35,8 @@ class SponsorBlockUtilTest {
     @Test
     fun `only this video's segments come back`() {
         val segments = SponsorBlockUtil.parse(body, "dQw4w9WgXcQ")
-        assertEquals(4, segments.size)
+        // three, not four: the fourth entry runs 200 to 200 and is not a cut
+        assertEquals(3, segments.size)
         assertTrue(segments.all { it.category != "" })
         // sorted by where they start, so a sheet can read them down the timeline
         assertEquals(listOf(0.0, 30.0, 100.0), segments.map { it.startSec })
