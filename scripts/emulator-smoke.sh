@@ -2279,12 +2279,16 @@ wait_for_file() {
 # Where the audio row is, and whether the selection is on it. Both read a dump the caller names, so the
 # case can look again after a tap instead of trusting the first one.
 audio_row_bounds() {
-  python3 - "$1" <<'AROW'
+  # $2, when "strict", skips the placeholder the group draws while its formats are still on their way:
+  # it reads "Audio" with an ellipsis beside it and it cannot be selected, which is exactly what run
+  # 53147176265 tapped three times while the selection stayed on AUTO.
+  python3 - "$1" "${2:-}" <<'AROW'
 import re, sys
 try:
     data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
 except OSError:
     sys.exit(0)
+strict = len(sys.argv) > 2 and sys.argv[2] == "strict"
 row = header = None
 for node in re.finditer(r'<node[^>]*>', data):
     tag = node.group(0)
@@ -2296,14 +2300,16 @@ for node in re.finditer(r'<node[^>]*>', data):
         continue
     x1, y1, x2, y2 = map(int, b.groups())
     label = text.group(1).strip()
-    if label == "Audio":
+    if label == "Audio" and not strict:
         row = ((x1 + x2) // 2, (y1 + y2) // 2)
     # the row's own label is whatever the format note renders as; anything under the AUDIO ONLY
     # header that is not the "no audio" line is the row this case is about, and it sits directly
     # under the header - further down is More options or DOWNLOAD, and tapping one of those would
     # press the wrong thing and call it proof
     if header is not None and header < y1 <= header + 200 and label \
-            and label.lower() not in ("audio only", "no audio for this link"):
+            and label not in ("\u2026",) \
+            and label.lower() not in ("audio only", "no audio for this link") \
+            and not (strict and label == "Audio"):
         if row is None:
             row = ((x1 + x2) // 2, (y1 + y2) // 2)
     if text.group(1).strip() == "AUDIO ONLY":
@@ -2362,9 +2368,26 @@ if open_panel_for "$LONG_URL" "$LONG_NAME" "audio-only"; then
     # selection never moves the case fails on that instead of blaming the download.
     ROW=""
     SEL="no"
+    # the group draws a placeholder row while the formats are still loading, and a tap on it does
+    # nothing: wait for a real format row first, and only fall back to the placeholder if the group
+    # never fills
+    for wait in 1 2 3 4 5 6 7 8 9 10; do
+      dump "ui-audio-wait-$wait"
+      ROW=$(audio_row_bounds "$OUT/ui-audio-wait-$wait.xml" strict)
+      [ -n "$ROW" ] && break
+      sleep 4
+    done
+    if [ -n "$ROW" ]; then
+      echo "   the audio group had its format row by wait $wait"
+    else
+      note "the audio group never showed a real format row, so its placeholder is what will be tapped"
+    fi
     for attempt in 1 2 3; do
       dump "ui-audio-group-$attempt"
-      ROW=$(audio_row_bounds "$OUT/ui-audio-group-$attempt.xml")
+      # read again from this dump: the sheet shifts as the group fills, and a position from an older
+      # dump taps wherever the row used to be
+      ROW=$(audio_row_bounds "$OUT/ui-audio-group-$attempt.xml" strict)
+      [ -n "$ROW" ] || ROW=$(audio_row_bounds "$OUT/ui-audio-group-$attempt.xml")
       if [ -z "$ROW" ]; then
         sleep 2
         continue
