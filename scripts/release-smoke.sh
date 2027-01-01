@@ -203,7 +203,12 @@ ffmpeg -hide_banner -loglevel error -y \
   -f lavfi -i "testsrc2=size=320x240:rate=15" -f lavfi -i "sine=frequency=440:sample_rate=44100" \
   -t 8 -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a aac -movflags +faststart \
   "$FIXTURE_DIR/big_buck_bunny_360_10s.mp4" > "$OUT/fixture.txt" 2>&1 || true
-( cd "$FIXTURE_DIR" && python3 -m http.server 8767 > "$OUT/fixture-server.log" 2>&1 & )
+# the log path has to be absolute: this redirect happens after the cd, so a relative path resolved
+# inside the fixture directory and the redirect failed with "No such file or directory", which killed
+# the server before it started - run 53109436103 then reported the fixture unanswered and the press
+# without a file, neither of which was the app
+FIXTURE_LOG="$PWD/$OUT/fixture-server.log"
+( cd "$FIXTURE_DIR" && python3 -m http.server 8767 > "$FIXTURE_LOG" 2>&1 & )
 sleep 2
 URL="http://10.0.2.2:8767/big_buck_bunny_360_10s.mp4"
 # 10.0.2.2 is the emulator's name for this host, not an address the host can reach: the check has to
@@ -211,7 +216,7 @@ URL="http://10.0.2.2:8767/big_buck_bunny_360_10s.mp4"
 if curl -sf "http://127.0.0.1:8767/big_buck_bunny_360_10s.mp4" -o /dev/null; then
   echo "   the fixture answers at $URL"
 else
-  fail "the fixture server did not answer at $URL (emulator-out/fixture-server.log)"
+  fail "the fixture server did not answer at $URL ($OUT/fixture-server.log)"
 fi
 adb shell "rm -rf '/sdcard/Movies/AK Grab'" >/dev/null 2>&1 || true
 adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
