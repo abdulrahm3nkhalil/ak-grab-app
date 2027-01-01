@@ -686,7 +686,13 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         lifecycleScope.launch {
             resultViewModel.uiState.collectLatest { res ->
                 if (res.errorMessage != null){
-                    faceError = res.errorMessage
+                    // the raw text is the record, so it is logged with its stage; what the screen
+                    // shows is one sentence a person can repeat back
+                    android.util.Log.w(
+                        "AKERROR",
+                        "stage=formats host=${runCatching { java.net.URI(result.url).host }.getOrNull()} reason=${com.ak.grab.util.AkError.firstLine(res.errorMessage)}"
+                    )
+                    faceError = com.ak.grab.util.AkError.human(res.errorMessage, "formats")
                     runCatching { buildFace() }.onFailure {
                         android.util.Log.e("AKFace", "face rebuild after a format error failed", it)
                     }
@@ -1029,6 +1035,10 @@ class DownloadBottomSheetDialog : BottomSheetDialogFragment() {
         // the ring is the panel's only loading indicator: it turns while the formats are on
         // their way and stops the moment the ladder arrives
         (view?.findViewById<AkSpinRing>(R.id.face_mark_ring))?.let { ring ->
+            // A tap on the ring while it works spins it faster and brighter for a moment. It is only
+            // clickable while it is visible, so it can never take a tap meant for a row or the button,
+            // and a wait short enough not to show the ring at all never sees the flourish.
+            ring.setOnClickListener { ring.nudge() }
             val spinning = faceLoading || resultViewModel.updatingFormats.value
             android.util.Log.i(
                 "AKFace",

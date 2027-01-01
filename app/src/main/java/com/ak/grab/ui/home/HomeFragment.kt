@@ -926,7 +926,23 @@ class HomeFragment : Fragment(), HomeAdapter.OnItemClickListener, SearchSuggesti
                     resultViewModel.parseQueries(queryList){}
                 }
             }else{
-                resultViewModel.parseQueries(queryList){}
+                // A single link goes straight to the panel, the way the share path does: the sheet
+                // opens with the link in it and fills its quality rows as the engine answers, instead
+                // of sitting on this screen waiting for the whole metadata fetch. A playlist or a
+                // channel keeps the list path, because there the list of entries is the thing to show.
+                val singleUrl = queryList.size == 1 && Patterns.WEB_URL.matcher(queryList.first()).matches()
+                val playlistLink = singleUrl && com.ak.grab.util.AkLink.looksLikePlaylist(queryList.first())
+                if (singleUrl && !playlistLink && sharedPreferences!!.getBoolean("download_card", true)) {
+                    android.util.Log.i("AKPASTE", "paste path: the panel opens directly, no metadata wait")
+                    withContext(Dispatchers.Main){
+                        showSingleDownloadSheet(
+                            resultItem = downloadViewModel.createEmptyResultItem(queryList.first()),
+                            type = DownloadType.valueOf(sharedPreferences!!.getString("preferred_download_type", "video")!!)
+                        )
+                    }
+                } else {
+                    resultViewModel.parseQueries(queryList){}
+                }
             }
         }
     }
