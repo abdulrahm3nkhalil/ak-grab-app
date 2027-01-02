@@ -76,6 +76,16 @@ already exists, and the time estimate is the missing number - which needs a rate
 either a probe or an honest range. The honest version ships first: size, a range for the time, and the
 Wi-Fi rule stated before the press rather than after.
 
+## 9. An empty update list means up to date
+
+Added 2 January, from the release owner, and it belongs with the honesty items rather than on its own.
+4.0.3's update check treats an empty release list as a network failure (`if (res.isEmpty())
+Result.failure(network_error)`), so a repository that publishes nothing tells the person "cannot check
+for updates" instead of "you are up to date" - and that is the message that hid 4.1.0 for a month,
+because 4.0.x asks `ak-grab-app/releases`, which is empty. The fix is two lines: an empty list is up
+to date, a failure is a failure. Proof: a case with an empty repository and a case with an unreachable
+one, asserting the two different sentences.
+
 ## What I would do first
 
 Two of the eight are two-release jobs (#2 and #4) and neither is the one that makes the app better
