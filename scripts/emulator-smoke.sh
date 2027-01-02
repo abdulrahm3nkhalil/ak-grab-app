@@ -1418,6 +1418,22 @@ echo "== the file name screen"
 # One row of the More options sheet: tap it, photograph what it opens, and check the process is still
 # there afterwards. Cut and crop killed the app on his phone, so every row is walked the same way
 # rather than trusting that the one row he happened to tap is the only broken one.
+open_more_options() {
+  local tag="$1" tries=0
+  while [ "$tries" -lt 3 ]; do
+    if tap_text "More options"; then
+      sleep 6
+      dump "ui-mo-$tag"
+      if grep -q 'text="MORE OPTIONS"' "$OUT/ui-mo-$tag.xml" 2>/dev/null; then
+        return 0
+      fi
+    fi
+    tries=$((tries + 1))
+    sleep 3
+  done
+  return 1
+}
+
 more_options_row() {
   local label="$1" tag="$2"
   echo "== More options: $label"
@@ -1472,8 +1488,7 @@ more_options_row() {
 # its full height. A frame taken before that catches a sheet on its way up and measures a button
 # that is not where it will be.
 if open_panel_for "$QUEUE_URL" "big_buck_bunny" "filename"; then
-  if tap_text "More options"; then
-    sleep 6
+  if open_more_options "filename"; then
     # The More options screen itself, against the render's numbers, before it is walked past.
     shot 19-more-options
     dump ui-more-options
@@ -1571,28 +1586,37 @@ ZQ4
         break
       fi
     done
-    # The SponsorBlock row of this sheet is a switch, not a list: run 53217969635 kept the dump that
-    # says so - the sheet came back with "SponsorBlock" and "Off" beside it and no dialog at all. What
-    # the switch switches is the next row down, and that one opens the category list.
-    if grep -q 'text="On"' "$OUT/ui-sponsorblock.xml" 2>/dev/null; then
-      echo "   the SponsorBlock row of More options is a switch, and it turned on"
+  else
+    note "could not open More options, so the file name screen was not reached"
+  fi
+fi
+adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+sleep 1
+
+# More options is a row inside the panel, and it is the way in to every case below. One tap that
+# lands while the sheet is still sliding up used to take the whole walk with it: run 53227111008
+# printed "could not open More options" and every assertion under it never ran, while the run still
+# reported all assertions passed.
+
+echo "== the SponsorBlock categories row"
+# The switch says whether this one download skips; the row under it says what it skips. Run
+# 53217969635 is why this case exists: the row used to be a switch only, so the category list with
+# its counts was built and had no way in.
+drain_queue_rows
+if open_panel_for "$QUEUE_URL" "big_buck_bunny" "sb-cat"; then
+  if open_more_options "sb-cat"; then
+    if grep -q 'text="SponsorBlock"' "$OUT/ui-mo-sb-cat.xml" 2>/dev/null; then
+      echo "   the switch and the row under it are both in More options"
     else
-      note "the SponsorBlock row did not read as on after the tap (emulator-out/ui-sponsorblock.xml)"
-    fi
-    dump ui-sb-row-before
-    if ! grep -q 'text="MORE OPTIONS"' "$OUT/ui-sb-row-before.xml" 2>/dev/null; then
-      adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
-      sleep 2
-      tap_text "More options" >/dev/null 2>&1 || true
-      sleep 4
+      note "the SponsorBlock switch was not in the More options dump (emulator-out/ui-mo-sb-cat.xml)"
     fi
     if tap_text "SponsorBlock categories"; then
-      sleep 4
+      sleep 5
       shot 19e-sb-categories
       dump ui-sb-categories
-      # the entries are the plain names on a link with no video id: there is nothing to preview, and
-      # the counts themselves need a real video, which is a third party answering - so this asserts
-      # the fallback, and that no half-read preview is passed off as one
+      # The entries are plain names on a link with no video id: there is nothing to preview. The
+      # counts need a real video, which is a third party answering, so what is asserted is the
+      # fallback - and that a half-read preview is never passed off as one.
       if grep -q 'text="Sponsors"' "$OUT/ui-sb-categories.xml" 2>/dev/null; then
         echo "   the categories row opens the list of categories"
         if grep -q 'cuts,' "$OUT/ui-sb-categories.xml" 2>/dev/null; then
@@ -1609,11 +1633,11 @@ ZQ4
       fail "the More options sheet did not offer the SponsorBlock categories row"
     fi
   else
-    note "could not open More options, so the file name screen was not reached"
+    fail "More options did not open, so the SponsorBlock categories row could not be reached"
   fi
+else
+  fail "the panel did not open, so the SponsorBlock categories row could not be reached"
 fi
-adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
-sleep 1
 
 settle_panel() {
   local prev="" cur="" h=0 i
