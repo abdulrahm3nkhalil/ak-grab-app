@@ -1764,9 +1764,11 @@ if open_panel_for "$LYRICS_URL" "lyrics_source.m4a" "lyrics"; then
   # dump that proves the panel for an .m4a opens with 1080p/720p/480p/360p rows, i.e. on the video
   # side, which is why it reported no Lyrics chip and no Adjust chip.
   if ! grep -q 'text="Lyrics"' "$OUT/ui-lyrics-panel.xml" 2>/dev/null; then
-    AUDIO_TAP=$(python3 scripts/ui-match.py "$OUT/ui-lyrics-panel.xml" "AUDIO ONLY" 2>/dev/null) || AUDIO_TAP=""
+    # The header is a label, not the control: run 53305507675 tapped "AUDIO ONLY" and the dump came
+    # back identical. The row under it, labelled "Audio", is what selects the audio side.
+    AUDIO_TAP=$(python3 scripts/ui-match.py "$OUT/ui-lyrics-panel.xml" "Audio" 2>/dev/null) || AUDIO_TAP=""
     if [ -z "$AUDIO_TAP" ]; then
-      AUDIO_TAP=$(python3 scripts/ui-match.py "$OUT/ui-lyrics-panel.xml" "Audio" 2>/dev/null) || AUDIO_TAP=""
+      AUDIO_TAP=$(python3 scripts/ui-match.py "$OUT/ui-lyrics-panel.xml" "AUDIO ONLY" 2>/dev/null) || AUDIO_TAP=""
     fi
     if [ -n "$AUDIO_TAP" ]; then
       adb shell input tap $AUDIO_TAP >/dev/null 2>&1 || true
