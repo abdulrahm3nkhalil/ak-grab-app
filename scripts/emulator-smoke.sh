@@ -1713,6 +1713,18 @@ echo "== the lyrics sheet: reachable at all, and quiet when the provider cannot 
 drain_queue_rows
 if open_panel_for "$LONG_URL" "$LONG_NAME" "lyrics"; then
   dump ui-lyrics-panel
+  # The sheet scrolls, so a chip that is not in the first dump may simply be below the fold. It is
+  # looked for again after a swipe before anything is called unreachable: "not on screen" and "not
+  # there" are different findings and only the second one matters.
+  if ! grep -q 'text="Adjust"' "$OUT/ui-lyrics-panel.xml" 2>/dev/null; then
+    adb shell input swipe 540 1500 540 900 300 >/dev/null 2>&1 || true
+    sleep 2
+    dump ui-lyrics-panel-scrolled
+    if grep -q 'text="Adjust"' "$OUT/ui-lyrics-panel-scrolled.xml" 2>/dev/null; then
+      echo "   the Adjust chip is below the fold: it appeared after one swipe"
+      cp "$OUT/ui-lyrics-panel-scrolled.xml" "$OUT/ui-lyrics-panel.xml"
+    fi
+  fi
   if grep -q 'text="Adjust"' "$OUT/ui-lyrics-panel.xml" 2>/dev/null; then
     if tap_text "Adjust"; then
       sleep 3
