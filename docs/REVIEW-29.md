@@ -31,7 +31,7 @@ only where today's work proved something; everything else says what it is, not w
 | D5 | (title not recovered yet) | to recover |
 | D6 | (title not recovered yet) | to recover |
 | D7 | The manifest asks for android.permission.ACTION_OPEN_DOCUMENT, which is an action | fixed: the string is not in app/src/main/AndroidManifest.xml any more |
-| E1 | NOTICE's measured change set does not match the tree | to verify |
+| E1 | NOTICE's measured change set does not match the tree | fixed: it was right - NOTICE said 1083 files where the tree holds 1154, and its ui/ counts were stale. Every number is recomputed with the command NOTICE names (`git diff --name-status -M 2bec7edf..HEAD`): 430 changed (149 modified, 281 renamed), 207 added, 16 removed, 517 unchanged, and the line now carries the date it was measured so it reads as a snapshot |
 | E2 | NOTICE points at app/schemas/com.ak.grab.database but version 30 has no 30.json | fixed: 30.json is there, under app/schemas/com.ak.grab.database.DBManager/, and NOTICE now names that path - it was the path that was wrong, not the file |
 | E3 | fastlane full_description.txt still opens with "YTDLnis lets you download..." | fixed: it opens "AK Grab downloads audio and video from the sites yt-dlp supports" |
 | E4 | The eleven translated READMEs are upstream's, still titled YTDLnis | fixed in 6ff69a6f (documents that still called this YTDLnis) |
