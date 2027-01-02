@@ -17,7 +17,7 @@ only where today's work proved something; everything else says what it is, not w
 | B3 | Test hooks are live in release builds on exported components | fixed: the hooks live in app/src/debug only |
 | B4 | The engine and its Python/ffmpeg come from upstream with no integrity check | to verify |
 | C1 | The engine rollback can never fire, twice over | to verify |
-| C2 | The info-json guard was added to the fetch path but not the download path | to verify |
+| C2 | The info-json guard was added to the fetch path but not the download path | fixed: the download path tests exists() as well as age (YTDLPUtil.kt:1277-1289, and the comment there names the incident it was fixed from), so a file the engine cannot open is never handed to --load-info-json; the fetch path keeps its own copy of both tests |
 | C3 | Resume runs in the activity's lifecycleScope | to verify |
 | C4 | Two definitions of "a download is running" | to verify |
 | C5 | The sweep and the resume disagree about part files | to verify |
