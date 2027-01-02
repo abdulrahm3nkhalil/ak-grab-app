@@ -276,8 +276,12 @@ for m in re.finditer(r'<node[^>]*>', data):
     t = re.search(r'text="([^"]*)"', tag)
     if not t:
         continue
-    label = t.group(1).strip().lower()
-    if label.startswith("video") or label.startswith("audio"):
+    # The group headers are the capitals: VIDEO and AUDIO ONLY. The first version matched any label
+    # starting with "video", which is the AUTO row's own description - "Video with audio, best
+    # available" - so the tap landed on a line of text that does nothing, and the recording came back
+    # with 173 identical frames. The dump that proved it is in the run's notes.
+    label = t.group(1).strip()
+    if label in ("VIDEO", "AUDIO", "AUDIO ONLY"):
         b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
         if b:
             print((int(b.group(1)) + int(b.group(3))) // 2, (int(b.group(2)) + int(b.group(4))) // 2)
