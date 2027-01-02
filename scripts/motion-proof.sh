@@ -231,6 +231,88 @@ ZP
   fi
 fi
 
+# The panel's groups opening and closing, on their own recording - animation 15, one of the three at
+# risk. The panel is opened fresh, a group header is tapped twice, and the clip has to show the height
+# moving in and back. A clip counts only if frames differ: the same measure the main recording uses is
+# applied here, and the count of changed frames is printed beside the clip's name.
+if open_panel_for "$URL" "group"; then
+  GROUP=$(python3 - "$OUT/ui-panel-group.xml" <<'ZPG'
+import re, sys
+try:
+    data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+except OSError:
+    sys.exit(0)
+for m in re.finditer(r'<node[^>]*>', data):
+    tag = m.group(0)
+    t = re.search(r'text="([^"]*)"', tag)
+    if not t:
+        continue
+    label = t.group(1).strip().lower()
+    if label.startswith("video") or label.startswith("audio"):
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+        if b:
+            print((int(b.group(1)) + int(b.group(3))) // 2, (int(b.group(2)) + int(b.group(4))) // 2)
+            sys.exit(0)
+ZPG
+)
+  if [ -n "$GROUP" ]; then
+    adb shell screenrecord --size 1080x1920 --bit-rate 16M --time-limit 12 /sdcard/group.mp4 >/dev/null 2>&1 &
+    GPID=$!
+    sleep 2
+    adb shell input tap $GROUP >/dev/null 2>&1 || true
+    sleep 3
+    adb shell input tap $GROUP >/dev/null 2>&1 || true
+    sleep 3
+    adb shell pkill -INT screenrecord >/dev/null 2>&1 || true
+    wait $GPID 2>/dev/null || true
+    sleep 2
+    if adb pull /sdcard/group.mp4 "$OUT/group.mp4" >/dev/null 2>&1 && [ -s "$OUT/group.mp4" ]; then
+      rm -rf "$OUT/group-frames"
+      mkdir -p "$OUT/group-frames"
+      ffmpeg -v error -i "$OUT/group.mp4" -vf fps=30 "$OUT/group-frames/g%04d.png" >/dev/null 2>&1 \
+        || note "could not extract the group clip's frames"
+      python3 - "$OUT" <<'ZPG' | tee -a "$NOTES"
+import glob, os, sys
+from PIL import Image, ImageChops
+out = sys.argv[1]
+frames = sorted(glob.glob(os.path.join(out, "group-frames", "*.png")))
+if len(frames) < 5:
+    print("GROUP HEIGHT: the clip has %d frames, which is not a recording" % len(frames))
+    sys.exit(0)
+prev = None
+changed_frames = 0
+runs = []
+start = None
+for i, f in enumerate(frames):
+    im = Image.open(f).convert("L").resize((270, 480))
+    if prev is not None:
+        diff = ImageChops.difference(im, prev)
+        changed = sum(diff.histogram()[8:])
+        if changed > 400:
+            changed_frames += 1
+            if start is None:
+                start = i
+        elif start is not None:
+            runs.append((start, i - 1))
+            start = None
+    prev = im
+if start is not None:
+    runs.append((start, len(frames) - 1))
+print("GROUP HEIGHT: %d frames, %d of them changed" % (len(frames), changed_frames))
+for s, e in runs:
+    print("   %4d..%4d  %5d ms" % (s, e, (e - s + 1) * 1000 // 30))
+ZPG
+      note "animation 15's clip is group.mp4, tapped at $GROUP"
+    else
+      note "the group recording could not be pulled, so animation 15 has no clip"
+    fi
+  else
+    note "the panel dump had no group header, so animation 15 has no clip"
+  fi
+else
+  note "the panel did not open for the group clip, so animation 15 has no clip"
+fi
+
 echo "== motion done, output in $OUT"
 if [ "$FAILURES" -ne 0 ]; then
   echo "MOTION: $FAILURES failure(s)"
