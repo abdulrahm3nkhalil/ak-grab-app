@@ -965,6 +965,13 @@ ffmpeg -hide_banner -loglevel error -y \
 # exists", no new download started, and the shade showed the previous finished notification.
 cp "$FIXTURE_DIR/ring_source.mp4" "$FIXTURE_DIR/ring_motion.mp4"
 RING_URL="$FIXTURE_BASE/slow/ring_motion.mp4"
+# An audio-only fixture. Lyrics lives in the audio side of the card, and a direct mp4 opens the video
+# side, which is why the lyrics case kept finding no chip on a panel that never had one to show.
+ffmpeg -hide_banner -loglevel error -y \
+  -f lavfi -i "sine=frequency=440:sample_rate=44100" -t 20 -c:a aac \
+  "$FIXTURE_DIR/lyrics_source.m4a" > "$OUT/fixture-lyrics.txt" 2>&1 \
+  || note "the audio fixture could not be made, so the lyrics case has nothing to open"
+LYRICS_URL="$FIXTURE_BASE/lyrics_source.m4a"
 # scripts/fixture-server.py serves the same directory and adds /slow/, which hands a file out at a
 # fixed rate: the queue frame needs a download still running when the shutter opens, and a fast
 # local file is over in about a second.
@@ -1706,76 +1713,78 @@ else
 fi
 
 echo "== the lyrics sheet: reachable at all, and quiet when the provider cannot answer"
-# Lyrics is the lead item for the tenth, and until now it rested on unit tests and a screenshot. The
-# chip lives inside the card's Adjust dialog, so reachability is the first thing to establish: if a
-# person cannot get to it, the feature is behind a door nobody can find, and that is a bigger finding
-# than anything the sheet itself does.
+# Lyrics is the lead item for the tenth and rested on unit tests and a screenshot. The chip is wired
+# into the audio side of the card, so the case opens an audio-only fixture: a direct mp4 opens the
+# video side, where that chip does not exist and no amount of swiping would find it.
 drain_queue_rows
-if open_panel_for "$LONG_URL" "$LONG_NAME" "lyrics"; then
+lyrics_offline_check() {
+  # The provider is a third party, so the gate asserts the branch that does not need it: with the radio
+  # off nothing can answer, and the sheet has to open and say "No lyrics found" instead of spinning.
+  adb shell cmd connectivity airplane-mode enable >/dev/null 2>&1 \
+    || adb shell settings put global airplane_mode_on 1 >/dev/null 2>&1 || true
+  sleep 3
+  if tap_text "Lyrics"; then
+    sleep 8
+    shot 20-lyrics-offline
+    dump ui-lyrics-offline
+    if grep -q 'lyrics_list\|lyrics_message' "$OUT/ui-lyrics-offline.xml" 2>/dev/null; then
+      echo "   the lyrics sheet opened"
+      if grep -q 'text="No lyrics found"' "$OUT/ui-lyrics-offline.xml" 2>/dev/null; then
+        echo "   and with no network it says so instead of waiting"
+      else
+        note "the sheet opened offline but did not say \"No lyrics found\" (emulator-out/ui-lyrics-offline.xml)"
+      fi
+    else
+      fail "the Lyrics chip was tapped and no lyrics sheet appeared (emulator-out/ui-lyrics-offline.xml)"
+    fi
+    adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+    sleep 2
+  else
+    fail "the Lyrics chip was on screen and tapping it did not work"
+  fi
+  adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1 \
+    || adb shell settings put global airplane_mode_on 0 >/dev/null 2>&1 || true
+  sleep 3
+}
+if open_panel_for "$LYRICS_URL" "lyrics_source.m4a" "lyrics"; then
   dump ui-lyrics-panel
-  # The sheet scrolls, so a chip that is not in the first dump may simply be below the fold. It is
-  # looked for again after a swipe before anything is called unreachable: "not on screen" and "not
-  # there" are different findings and only the second one matters.
-  if ! grep -q 'text="Adjust"' "$OUT/ui-lyrics-panel.xml" 2>/dev/null; then
+  # The chip may be on the card itself or inside the Adjust dialog, and the sheet scrolls: a chip
+  # missing from the first dump is looked for again after one swipe before anything is called
+  # unreachable. "Not on screen" and "not there" are different findings.
+  if ! grep -q 'text="Lyrics"' "$OUT/ui-lyrics-panel.xml" 2>/dev/null; then
     adb shell input swipe 540 1500 540 900 300 >/dev/null 2>&1 || true
     sleep 2
     dump ui-lyrics-panel-scrolled
-    if grep -q 'text="Adjust"' "$OUT/ui-lyrics-panel-scrolled.xml" 2>/dev/null; then
-      echo "   the Adjust chip is below the fold: it appeared after one swipe"
+    if grep -q 'text="Lyrics"' "$OUT/ui-lyrics-panel-scrolled.xml" 2>/dev/null; then
+      echo "   the Lyrics chip is below the fold: it appeared after one swipe"
       cp "$OUT/ui-lyrics-panel-scrolled.xml" "$OUT/ui-lyrics-panel.xml"
     fi
   fi
-  if grep -q 'text="Adjust"' "$OUT/ui-lyrics-panel.xml" 2>/dev/null; then
+  if grep -q 'text="Lyrics"' "$OUT/ui-lyrics-panel.xml" 2>/dev/null; then
+    echo "   the card offers the Lyrics chip on the audio side"
+    lyrics_offline_check
+  elif grep -q 'text="Adjust"' "$OUT/ui-lyrics-panel.xml" 2>/dev/null; then
     if tap_text "Adjust"; then
       sleep 3
       dump ui-lyrics-adjust
       if grep -q 'text="Lyrics"' "$OUT/ui-lyrics-adjust.xml" 2>/dev/null; then
         echo "   the Adjust dialog offers the Lyrics chip"
-        # The provider is a third party, so the gate asserts the branch that does not need it: with the
-        # radio off, nothing can answer, and the sheet has to say so instead of spinning or crashing.
-        adb shell cmd connectivity airplane-mode enable >/dev/null 2>&1 \
-          || adb shell settings put global airplane_mode_on 1 >/dev/null 2>&1 || true
-        sleep 3
-        if tap_text "Lyrics"; then
-          sleep 8
-          shot 20-lyrics-offline
-          dump ui-lyrics-offline
-          adb shell pidof "$PKG" > "$OUT/lyrics-pid.txt" 2>/dev/null || true
-          if grep -q 'lyrics_list\|lyrics_message' "$OUT/ui-lyrics-offline.xml" 2>/dev/null; then
-            echo "   the lyrics sheet opened"
-            if grep -q 'text="No lyrics found"' "$OUT/ui-lyrics-offline.xml" 2>/dev/null; then
-              echo "   and with no network it says so instead of waiting"
-            else
-              note "the sheet opened offline but did not say \"No lyrics found\" (emulator-out/ui-lyrics-offline.xml)"
-            fi
-          else
-            fail "the Lyrics chip was tapped and no lyrics sheet appeared (emulator-out/ui-lyrics-offline.xml)"
-          fi
-          adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
-          sleep 2
-        else
-          fail "the Adjust dialog offered the Lyrics chip but tapping it did not work"
-        fi
-        adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1 \
-          || adb shell settings put global airplane_mode_on 0 >/dev/null 2>&1 || true
-        sleep 3
-        adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
-        sleep 2
+        lyrics_offline_check
       else
         echo "LYRICS UNREACHABLE: the Adjust dialog has no Lyrics chip (emulator-out/ui-lyrics-adjust.xml)"
-        note "the lyrics chip was not in the Adjust dialog, so the sheet was not reached"
       fi
+      adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+      sleep 2
     else
       note "the Adjust chip could not be tapped (emulator-out/ui-lyrics-panel.xml)"
     fi
   else
-    echo "LYRICS UNREACHABLE: the download card shows no Adjust chip (emulator-out/ui-lyrics-panel.xml)"
-    note "the panel offered no Adjust chip, so the lyrics sheet was not reached"
+    echo "LYRICS UNREACHABLE: no Lyrics chip and no Adjust chip on the audio card (emulator-out/ui-lyrics-panel.xml)"
   fi
   adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
   sleep 1
 else
-  fail "the panel did not open, so the lyrics case could not run"
+  fail "the panel did not open on the audio fixture, so the lyrics case could not run"
 fi
 
 settle_panel() {
