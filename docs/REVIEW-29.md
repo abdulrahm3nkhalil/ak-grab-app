@@ -4,6 +4,14 @@ The Dec 26 2026 code review wrote 29 findings in five groups. This file recovers
 the review's own transcript so they stop living only in a chat log. The status column is filled in
 only where today's work proved something; everything else says what it is, not what I hope it is.
 
+**How to answer an item, learned the hard way on 2 January.** When an item says "X cannot happen", the
+question is not "is there an X" - it is "where would X live if it existed". Searching for the noun is
+how this document ended up confidently wrong three times in one day: C1 was closed as "no rollback
+exists in app/src" while UpdateUtil.updateYTDL was backing up the engine, running its --version and
+restoring it on failure; the row walk was marked passing while its only assertion was that the app was
+still alive; and a check whose output went to a variable the script does not have was counted as a
+pass. Read the code path the item names, not the word it uses.
+
 | id | finding | status |
 | --- | --- | --- |
 | A1 | A publish that writes nothing still deletes the download | fixed in 4646d8be: the staged copy is removed only after a publish that wrote every byte, a short write drops the row and falls back, and a run the media library took nothing from goes to Error instead of being deleted under a finished card. Checked by AkPublishTest, which runs on every build |
