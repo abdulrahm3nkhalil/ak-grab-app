@@ -252,6 +252,19 @@ if open_panel_for "$URL" "group"; then
     ROWS=$(grep -o 'text="[^"]*"' "$OUT/ui-panel-group.xml" 2>/dev/null | wc -l)
     [ "${ROWS:-0}" -gt 40 ] && break
   done
+  # What is actually on screen, printed before anything is tapped: a tap at a coordinate read from a
+  # dump that is not the panel is how the previous run recorded 153 identical frames and called it a
+  # clip. This line makes the next run self-explanatory instead of needing the artifact to diagnose.
+  python3 - "$OUT/ui-panel-group.xml" <<'ZPG' | tee -a "$NOTES"
+import re, sys
+try:
+    data = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+except OSError:
+    print("GROUP PANEL: the dump could not be read")
+    sys.exit(0)
+labels = [t.strip() for t in re.findall(r'text="([^"]*)"', data) if t.strip()]
+print("GROUP PANEL: %d labels: %s" % (len(labels), " | ".join(labels[:25])))
+ZPG
   GROUP=$(python3 - "$OUT/ui-panel-group.xml" <<'ZPG'
 import re, sys
 try:
