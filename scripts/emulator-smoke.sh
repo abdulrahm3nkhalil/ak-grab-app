@@ -1487,6 +1487,15 @@ more_options_row() {
       sleep 4
     fi
   fi
+  # The sheet scrolls, and the row it wants may be below the fold - adding the Lyrics row pushed
+  # Extra commands and Folder down and run 53326606370 failed on exactly that. The sheet is swiped
+  # once and the row is looked for again before the case gives up.
+  dump "ui-before-$tag"
+  if ! grep -q "text=\"$label\"" "$OUT/ui-before-$tag.xml" 2>/dev/null; then
+    adb shell input swipe 540 1500 540 800 300 >/dev/null 2>&1 || true
+    sleep 2
+    dump "ui-before-$tag-scrolled"
+  fi
   if ! tap_text "$label"; then
     note "the More options sheet did not offer $label this run"
     return 1
@@ -1796,6 +1805,14 @@ if open_panel_for "$LYRICS_URL" "lyrics_source.m4a" "lyrics"; then
   # values. Run 53314595020 is the proof that the audio card itself draws no chip for it.
   if ! grep -q 'text="Lyrics"' "$OUT/ui-lyrics-panel.xml" 2>/dev/null; then
     if open_more_options "lyrics"; then
+      if ! grep -q 'text="Lyrics"' "$OUT/ui-mo-lyrics.xml" 2>/dev/null; then
+        adb shell input swipe 540 1500 540 800 300 >/dev/null 2>&1 || true
+        sleep 2
+        dump "ui-mo-lyrics-scrolled"
+        if grep -q 'text="Lyrics"' "$OUT/ui-mo-lyrics-scrolled.xml" 2>/dev/null; then
+          cp "$OUT/ui-mo-lyrics-scrolled.xml" "$OUT/ui-mo-lyrics.xml"
+        fi
+      fi
       if grep -q 'text="Lyrics"' "$OUT/ui-mo-lyrics.xml" 2>/dev/null; then
         echo "   More options offers the Lyrics row"
         cp "$OUT/ui-mo-lyrics.xml" "$OUT/ui-lyrics-panel.xml"
