@@ -20,6 +20,11 @@ permissions:
 
 on:
   workflow_dispatch:
+    inputs:
+      write_verification_metadata:
+        description: 'Write gradle/verification-metadata.xml from the artifacts this build resolves, and upload it instead of building the APKs'
+        type: boolean
+        default: false
   push:
     branches:
       - "**"
@@ -32,6 +37,66 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Generates the dependency verification metadata from what Gradle actually resolves, for the three
+  # flavours that ship plus the unit-test classpath. Hand-typed hashes would be a list of what someone
+  # believed was resolved; this is a list of what was. The file is committed afterwards and the build
+  # verifies against it from then on (org.gradle.dependency.verification=strict in gradle.properties).
+  verification-metadata:
+    if: ${{ inputs.write_verification_metadata }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: 'gradle'
+
+      - name: Install SDK packages
+        run: |
+          SDK_ROOT="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
+          SDKM="$(ls -d "$SDK_ROOT"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1)"
+          if [ -z "$SDKM" ]; then
+            echo "sdkmanager not found under $SDK_ROOT"
+            ls -la "$SDK_ROOT" || true
+            exit 1
+          fi
+          echo "Using $SDKM"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" --install "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+
+      - name: Generate the metadata from the resolved artifacts
+        run: |
+          chmod +x gradlew
+          touch local.properties
+          ./gradlew --write-verification-metadata sha256,sha512 --no-daemon \
+            assembleGithubRelease assembleFossRelease assembleIzzyRelease testGithubReleaseUnitTest \
+            || ./gradlew --write-verification-metadata sha256,sha512 --no-daemon \
+            assembleGithubRelease assembleFossRelease assembleIzzyRelease
+
+      - name: Say what was written
+        if: always()
+        run: |
+          ls -l gradle/verification-metadata.xml || true
+          grep -c "<component " gradle/verification-metadata.xml || true
+
+      - name: Upload the metadata
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verification-metadata
+          path: gradle/verification-metadata.xml
+          if-no-files-found: error
+
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
