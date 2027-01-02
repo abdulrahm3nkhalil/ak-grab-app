@@ -1485,7 +1485,7 @@ more_options_row() {
     # wrong row, or on nothing, leaves the app running just as happily. What the row opened is proven
     # by the screen changing, and the labels that appeared are printed so a person reading the log can
     # see which screen it was rather than trusting a phrase.
-    python3 - "$OUT/ui-before-$tag.xml" "$OUT/ui-$tag.xml" "$label" <<'Z7KL' | tee -a "$NOTES"
+    python3 - "$OUT/ui-before-$tag.xml" "$OUT/ui-$tag.xml" "$label" <<'Z7KL'
 import re, sys
 def labels(path):
     try:
@@ -1596,7 +1596,7 @@ ZQ4
         # Alive is not opened: the same standard the row walk now holds itself to, applied here. The
       # screen has to differ from the More options sheet it was tapped from, and the labels that
       # appeared are printed so the log names the screen.
-      python3 - "$OUT/ui-more-options.xml" "$OUT/ui-cut-and-crop.xml" <<'Z8KQ' | tee -a "$NOTES"
+      python3 - "$OUT/ui-more-options.xml" "$OUT/ui-cut-and-crop.xml" <<'Z8KQ'
 import re, sys
 def labels(path):
     try:
