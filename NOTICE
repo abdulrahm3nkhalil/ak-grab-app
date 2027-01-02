@@ -17,11 +17,12 @@ GPL-3.0 section 5(a) asks a modified version to carry prominent notices stating
 that it was changed, and when. This section is that notice.
 
 The change set, measured against upstream tag v1.9.1.1 (commit 2bec7edf) with
-`git diff --name-status 2bec7edf..HEAD` after mapping the package path
-(com/deniscerri/ytdl -> com/ak/grab), and a content comparison for the files
-that did not change: 423 files changed (141 modified, 282 renamed), 130 added,
-10 removed, 530 unchanged. Upstream's tree holds 963 files, this one 1083. The
-command reproduces these numbers, so run it rather than quoting them from here.
+`git diff --name-status -M 2bec7edf..HEAD` after mapping the package path
+(com/deniscerri/ytdl -> com/ak/grab): 430 files changed (149 modified, 281
+renamed), 207 added, 16 removed, 517 unchanged. Upstream's tree holds 963 files,
+this one 1154. The command reproduces these numbers, so run it rather than
+quoting them from here; the counts move with every commit, and the line above is
+the tree as it stands on 2 January 2027.
 
 The areas:
 
@@ -31,8 +32,8 @@ The areas:
    Name, launcher icon (all colour variants and the themed ones), splash and
    colour scheme are replaced.
 
-2. User interface. 126 files under ui/ and 24 layouts changed, 5 layouts and 31
-   drawables added. The screens are drawn from AK Grab's own designs, measured
+2. User interface. 144 files under ui/ and 36 layouts changed or moved, 10
+   layouts and 51 drawables added. The screens are drawn from AK Grab's own designs, measured
    against them, rather than from the Material defaults: the home screen, the
    share sheet and its quality panel, the queue rows, the More options screen
    (new: ui/downloadcard/MoreOptionsBottomSheetDialog.kt with its own layout and
