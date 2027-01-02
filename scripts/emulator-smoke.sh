@@ -1792,8 +1792,24 @@ if open_panel_for "$LYRICS_URL" "lyrics_source.m4a" "lyrics"; then
       cp "$OUT/ui-lyrics-panel-scrolled.xml" "$OUT/ui-lyrics-panel.xml"
     fi
   fi
+  # The way in is the More options sheet, where the lyrics row sits with the other per-download
+  # values. Run 53314595020 is the proof that the audio card itself draws no chip for it.
+  if ! grep -q 'text="Lyrics"' "$OUT/ui-lyrics-panel.xml" 2>/dev/null; then
+    if open_more_options "lyrics"; then
+      if grep -q 'text="Lyrics"' "$OUT/ui-mo-lyrics.xml" 2>/dev/null; then
+        echo "   More options offers the Lyrics row"
+        cp "$OUT/ui-mo-lyrics.xml" "$OUT/ui-lyrics-panel.xml"
+        adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+        sleep 2
+        # back to the sheet, then open More options again so the row is on screen to tap
+        if open_panel_for "$LYRICS_URL" "lyrics_source.m4a" "lyrics2"; then
+          open_more_options "lyrics2" || true
+        fi
+      fi
+    fi
+  fi
   if grep -q 'text="Lyrics"' "$OUT/ui-lyrics-panel.xml" 2>/dev/null; then
-    echo "   the card offers the Lyrics chip on the audio side"
+    echo "   the lyrics sheet has a way in"
     lyrics_offline_check
   elif grep -q 'text="Adjust"' "$OUT/ui-lyrics-panel.xml" 2>/dev/null; then
     if tap_text "Adjust"; then

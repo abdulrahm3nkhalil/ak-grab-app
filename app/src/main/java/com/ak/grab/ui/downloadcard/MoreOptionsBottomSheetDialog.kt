@@ -137,6 +137,14 @@ class MoreOptionsBottomSheetDialog(
                 refresh()
             }
         },
+        // Lyrics has a sheet of its own, and until now the only way in was the audio card's own chip,
+        // which the compact card does not draw - run 53314595020 tapped the audio side open and the
+        // screen still offered Subtitles, SponsorBlock, Cut, Filename and Folder and nothing else. A
+        // feature nobody can reach is a bug with a deadline, so the way in is here.
+        Row(R.drawable.ic_lyrics, R.string.lyrics, { lyricsSummary() }, { lyricsSet() }) {
+            LyricsBottomSheetDialog(item, "", { refresh() })
+                .show(parentFragmentManager, "lyricsSheet")
+        },
         // Tags sits with Subtitles and SponsorBlock because it is the same kind of thing: a value
         // this one download carries into the file. Until now the only way in was a chip on the old
         // card's adjust panel, and the card this app shows keeps those views off the face - so the
@@ -261,6 +269,22 @@ class MoreOptionsBottomSheetDialog(
             "", ".*-orig" -> getString(R.string.mo_subtitles_all)
             else -> preferences.subsLanguages
         }
+    }
+
+    /** What this download does with lyrics, by the two switches the sheet carries. */
+    private fun lyricsSummary(): String {
+        val prefs = item.audioPreferences
+        return when {
+            prefs.embedLyrics && prefs.saveLrc -> getString(R.string.embed_lyrics) + " + .lrc"
+            prefs.embedLyrics -> getString(R.string.embed_lyrics)
+            prefs.saveLrc -> ".lrc"
+            else -> getString(R.string.mo_off)
+        }
+    }
+
+    private fun lyricsSet(): Boolean {
+        val prefs = item.audioPreferences
+        return prefs.embedLyrics || prefs.saveLrc
     }
 
     /** How many categories this download would cut, or that it follows the app. */
