@@ -36,18 +36,31 @@ try:
     data = open(xml, encoding='utf-8', errors='ignore').read()
 except OSError:
     sys.exit(0)
+# exact first, then a containing match that says it is one: a prefix matcher presses the wrong row
+# and then reports success, which is worse than reporting nothing
+exact = None
+contains = None
+contains_label = ''
 for node in re.finditer(r'<node[^>]*>', data):
     tag = node.group(0)
     text = re.search(r'text="([^"]*)"', tag)
     desc = re.search(r'content-desc="([^"]*)"', tag)
-    label = (text.group(1) if text else '') + ' ' + (desc.group(1) if desc else '')
-    if pat.lower() in label.lower():
-        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
-        if b:
-            x = (int(b.group(1)) + int(b.group(3))) // 2
-            y = (int(b.group(2)) + int(b.group(4))) // 2
-            print(x, y)
-            break
+    label = ((text.group(1) if text else '') + ' ' + (desc.group(1) if desc else '')).strip()
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+    if not b:
+        continue
+    x = (int(b.group(1)) + int(b.group(3))) // 2
+    y = (int(b.group(2)) + int(b.group(4))) // 2
+    if label.lower() == pat.strip().lower() and exact is None:
+        exact = (x, y)
+    elif pat.lower() in label.lower() and contains is None:
+        contains = (x, y)
+        contains_label = label
+if exact is not None:
+    print(exact[0], exact[1])
+elif contains is not None:
+    print(contains[0], contains[1])
+    print("NOTE: matched %r by substring: %r" % (pat, contains_label), file=sys.stderr)
 PY
 )
   [ -n "$bounds" ] || return 1

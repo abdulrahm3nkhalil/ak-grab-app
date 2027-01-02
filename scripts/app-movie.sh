@@ -27,16 +27,33 @@ try:
 except OSError:
     sys.exit(0)
 pat = sys.argv[2]
+# An exact field wins over one that merely contains the words: "Audio" is inside "Video with audio,
+# best available", and a matcher that takes the first containing node presses the wrong row and then
+# reports success. The containing match is used only when it is the only one, and it says so.
+exact = None
+contains = None
+contains_fields = ''
 for m in re.finditer(r'<node[^>]*>', data):
     tag = m.group(0)
     fields = ' '.join(re.findall(r'(?:resource-id|text|content-desc)="([^"]*)"', tag))
-    if pat in fields:
-        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
-        if b:
-            x1, y1, x2, y2 = map(int, b.groups())
-            if x2 > x1 and y2 > y1:
-                print((x1 + x2) // 2, (y1 + y2) // 2)
-                break
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+    if not b:
+        continue
+    x1, y1, x2, y2 = map(int, b.groups())
+    if not (x2 > x1 and y2 > y1):
+        continue
+    parts = [f.strip() for f in re.findall(r'(?:resource-id|text|content-desc)="([^"]*)"', tag)]
+    if any(p.lower() == pat.strip().lower() or p.lower().endswith('/' + pat.strip().lower()) for p in parts):
+        if exact is None:
+            exact = ((x1 + x2) // 2, (y1 + y2) // 2)
+    elif pat in fields and contains is None:
+        contains = ((x1 + x2) // 2, (y1 + y2) // 2)
+        contains_fields = fields
+if exact is not None:
+    print(exact[0], exact[1])
+elif contains is not None:
+    print(contains[0], contains[1])
+    print("NOTE: matched %r by substring: %r" % (pat, contains_fields), file=sys.stderr)
 PYX
 )
   [ -n "$coords" ] || return 1

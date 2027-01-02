@@ -33,26 +33,7 @@ gfx_read() {
 tap_text() {
   local pattern="$1" bounds
   dump ui
-  bounds=$(python3 - "$OUT/ui.xml" "$pattern" <<'PY'
-import re, sys
-xml, pat = sys.argv[1], sys.argv[2]
-try:
-    data = open(xml, encoding='utf-8', errors='ignore').read()
-except OSError:
-    sys.exit(0)
-for node in re.finditer(r'<node[^>]*>', data):
-    tag = node.group(0)
-    text = re.search(r'text="([^"]*)"', tag)
-    desc = re.search(r'content-desc="([^"]*)"', tag)
-    label = (text.group(1) if text else '') + ' ' + (desc.group(1) if desc else '')
-    if pat.lower() in label.lower():
-        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
-        if b:
-            x1, y1, x2, y2 = map(int, b.groups())
-            print(f"{(x1 + x2) // 2} {(y1 + y2) // 2}")
-            break
-PY
-)
+  bounds=$(python3 scripts/ui-match.py "$OUT/ui.xml" "$pattern")
   [ -z "$bounds" ] && return 1
   adb shell input tap $bounds
   return 0

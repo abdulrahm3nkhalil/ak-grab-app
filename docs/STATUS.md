@@ -5,6 +5,16 @@ says what makes it true. If a line has no evidence behind it, it says so instead
 
 ## After 4.1.0: what is in the tree and what is proven
 
+- **Label matching in the harness is exact-first.** A tap matcher that takes the first label containing
+  the words pressed "Video with audio, best available" when it was asked for "Audio", downloaded the
+  whole file, and the case reported the audio row working. `tap_text` and the per-script matchers in
+  emulator-smoke, motion-clip, notification-api36, options-audit, app-motion, app-movie and app-shots
+  now prefer an exact label and fall back to a containing one only when nothing exact exists, printing
+  a NOTE that names both so a near-miss is visible in the log. `scripts/ui-match.py` is the same rule
+  as a file for scripts that call it directly. Still contains-matched and not yet converted, all
+  capture scripts rather than gates: legacy-frames, promo-footage, first-launch-press, features-three,
+  metadata-smoke and first-impression.
+
 - **The SponsorBlock dialog says what each category would cut.** It reads the public service the
   skipping already uses and puts the count and length into each line; when the service does not answer
   the plain names stay, because a preview that could not be read must not look like nothing will be

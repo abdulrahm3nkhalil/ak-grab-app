@@ -276,17 +276,32 @@ try:
     data = open(xml, encoding='utf-8', errors='ignore').read()
 except OSError:
     sys.exit(0)
+exact = None
+contains = None
+contains_label = ""
 for node in re.finditer(r'<node[^>]*>', data):
     tag = node.group(0)
     text = re.search(r'text="([^"]*)"', tag)
     desc = re.search(r'content-desc="([^"]*)"', tag)
-    label = (text.group(1) if text else '') + ' ' + (desc.group(1) if desc else '')
-    if pat.lower() in label.lower():
-        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
-        if b:
-            x1, y1, x2, y2 = map(int, b.groups())
-            print(f"{(x1 + x2) // 2} {(y1 + y2) // 2}")
-            break
+    label = ((text.group(1) if text else '') + ' ' + (desc.group(1) if desc else '')).strip()
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+    if not b:
+        continue
+    x1, y1, x2, y2 = map(int, b.groups())
+    centre = "%d %d" % ((x1 + x2) // 2, (y1 + y2) // 2)
+    # An exact label wins over one that merely contains the words: "Audio" is inside "Video with
+    # audio, best available", and a tap that took the first containing match pressed the AUTO row and
+    # downloaded the whole file while the case reported the audio row working.
+    if label.lower() == pat.strip().lower() and exact is None:
+        exact = centre
+    elif pat.lower() in label.lower() and contains is None:
+        contains = centre
+        contains_label = label
+if exact is not None:
+    print(exact)
+elif contains is not None:
+    print(contains)
+    print("NOTE: tap_text matched %r by substring, not exactly: %r" % (pat, contains_label), file=sys.stderr)
 PY
 )
   if [ -z "$bounds" ]; then
