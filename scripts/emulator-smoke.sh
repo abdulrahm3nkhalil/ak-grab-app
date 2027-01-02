@@ -1814,14 +1814,11 @@ if open_panel_for "$LYRICS_URL" "lyrics_source.m4a" "lyrics"; then
         fi
       fi
       if grep -q 'text="Lyrics"' "$OUT/ui-mo-lyrics.xml" 2>/dev/null; then
+        # The sheet is open and the row is on it: the tap happens here, not after closing and
+        # reopening everything, which is what run 53335326281 did - the row was found, then the case
+        # went back and forward again and tapped at nothing.
         echo "   More options offers the Lyrics row"
         cp "$OUT/ui-mo-lyrics.xml" "$OUT/ui-lyrics-panel.xml"
-        adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
-        sleep 2
-        # back to the sheet, then open More options again so the row is on screen to tap
-        if open_panel_for "$LYRICS_URL" "lyrics_source.m4a" "lyrics2"; then
-          open_more_options "lyrics2" || true
-        fi
       fi
     fi
   fi
