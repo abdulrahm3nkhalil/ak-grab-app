@@ -58,9 +58,15 @@ open_panel_for() {
 }
 
 adb install -r "$APK" > "$OUT/install.txt" 2>&1 || fail "install failed"
+# The animation clock is slowed, not the animations: a 160 ms animation is five frames at 30fps and
+# this runner's recorder drops most of them, which is how the first group clip came back with two
+# changed frames and no height among them. At 10x the same animation is 1.6 s and its intermediate
+# states are on the recording instead of between frames. The note says the scale, so nobody reads a
+# measured 1.6 s as the app being slow.
 adb shell settings put global window_animation_scale 1.0 >/dev/null 2>&1 || true
 adb shell settings put global transition_animation_scale 1.0 >/dev/null 2>&1 || true
-adb shell settings put global animator_duration_scale 1.0 >/dev/null 2>&1 || true
+adb shell settings put global animator_duration_scale 10.0 >/dev/null 2>&1 || true
+note "animation clock slowed 10x for the recording (animator_duration_scale=10), so short animations land on frames"
 
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || fail "could not launch"
 sleep 12
@@ -313,6 +319,42 @@ if start is not None:
 print("GROUP HEIGHT: %d frames, %d of them changed, strongest change %d" % (len(frames), changed_frames, peak))
 for s, e in runs:
     print("   %4d..%4d  %5d ms" % (s, e, (e - s + 1) * 1000 // 30))
+ZPG
+      python3 - "$OUT" <<'ZPG' | tee -a "$NOTES"
+import glob, os, sys
+from PIL import Image, ImageChops, ImageDraw
+out = sys.argv[1]
+frames = sorted(glob.glob(os.path.join(out, "group-frames", "*.png")))
+if len(frames) < 5:
+    print("GROUP STRIP: not enough frames to build one")
+    sys.exit(0)
+prev = None
+changed = []
+for i, f in enumerate(frames):
+    im = Image.open(f).convert("L").resize((270, 480))
+    if prev is not None:
+        d = ImageChops.difference(im, prev)
+        changed.append((i, sum(d.histogram()[8:])))
+    prev = im
+# the frames worth showing are the ones where the picture moved, plus the frame before each, so the
+# strip reads as before and after rather than as six pictures of the same thing
+picks = []
+for i, amount in changed:
+    if amount > 150 and (i - 1) not in picks:
+        picks.append(i - 1)
+    if amount > 150 and i not in picks:
+        picks.append(i)
+picks = picks[:6] or [0]
+strip = Image.new("RGB", (270 * len(picks), 480 + 22), (20, 20, 20))
+draw = ImageDraw.Draw(strip)
+for n, idx in enumerate(picks):
+    im = Image.open(frames[idx]).convert("RGB").resize((270, 480))
+    strip.paste(im, (n * 270, 22))
+    draw.text((n * 270 + 6, 6), "frame %d" % idx, fill=(255, 255, 255))
+strip.save(os.path.join(out, "group-strip.png"))
+print("GROUP STRIP: %d frames chosen (%s) -> group-strip.png" % (len(picks), ", ".join(str(p) for p in picks)))
+steps = ["%d->%d: %d" % (i - 1, i, a) for i, a in changed if a > 150]
+print("GROUP STEPS: " + (" | ".join(steps) if steps else "none"))
 ZPG
       note "animation 15's clip is group.mp4, tapped at $GROUP"
     else
