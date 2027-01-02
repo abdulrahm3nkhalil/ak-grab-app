@@ -709,6 +709,9 @@
     <string name="mo_title">More options</string>
     <string name="mo_subtitle">Only what you change here applies. Everything else stays as it is.</string>
     <string name="mo_subtitles">Subtitles</string>
+    <string name="mo_sponsorblock_categories">SponsorBlock categories</string>
+    <string name="mo_sponsorblock_categories_app">App default</string>
+    <string name="mo_sponsorblock_categories_count">%1$d selected</string>
     <string name="mo_sponsorblock">SponsorBlock</string>
     <string name="mo_cut">Cut and crop</string>
     <string name="mo_filename">File name</string>

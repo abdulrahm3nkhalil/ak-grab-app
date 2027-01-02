@@ -124,6 +124,19 @@ class MoreOptionsBottomSheetDialog(
             item.useSponsorBlock = !item.useSponsorBlock
             refresh()
         },
+        // The switch above says whether this download skips; this row is what it skips, and what
+        // each of those would cut. The list itself used to live inside the old card's chip, which
+        // this card keeps off its face, so the switch had no way to say what it was switching.
+        Row(R.drawable.ic_money, R.string.mo_sponsorblock_categories, { sponsorBlockCategoriesSummary() }, { sponsorBlockCategoriesSet() }) {
+            UiUtil.showSponsorBlockCategories(
+                requireContext(),
+                item.url,
+                item.videoPreferences.sponsorBlockFilters
+            ) { chosen ->
+                item.videoPreferences.sponsorBlockFilters = ArrayList(chosen)
+                refresh()
+            }
+        },
         // Tags sits with Subtitles and SponsorBlock because it is the same kind of thing: a value
         // this one download carries into the file. Until now the only way in was a chip on the old
         // card's adjust panel, and the card this app shows keeps those views off the face - so the
@@ -249,6 +262,17 @@ class MoreOptionsBottomSheetDialog(
             else -> preferences.subsLanguages
         }
     }
+
+    /** How many categories this download would cut, or that it follows the app. */
+    private fun sponsorBlockCategoriesSummary(): String {
+        if (!item.useSponsorBlock) return getString(R.string.mo_off)
+        val chosen = item.videoPreferences.sponsorBlockFilters.filter { it.isNotBlank() }
+        if (chosen.isEmpty()) return getString(R.string.mo_sponsorblock_categories_app)
+        return getString(R.string.mo_sponsorblock_categories_count, chosen.size)
+    }
+
+    private fun sponsorBlockCategoriesSet(): Boolean =
+        item.useSponsorBlock && item.videoPreferences.sponsorBlockFilters.any { it.isNotBlank() }
 
     private fun cutSummary(): String = item.downloadSections.ifBlank { getString(R.string.mo_no_cut) }
 

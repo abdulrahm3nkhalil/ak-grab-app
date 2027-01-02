@@ -1571,17 +1571,42 @@ ZQ4
         break
       fi
     done
-    # The SponsorBlock row of this sheet is a switch, not a list: it turns the one download's
-    # skipping on and off, and run 53217969635 is what that looks like in the dump - the sheet came
-    # back with "SponsorBlock" and "Off" beside it and no dialog at all. So the row is asserted as
-    # the switch it is, and the category list with its counts is not asserted here, because this
-    # sheet does not open it: the list lives on the card's chip, and the new card keeps that off its
-    # face. Where a person is supposed to see it is an open question with the release owner.
-    if grep -q 'text="SponsorBlock"' "$OUT/ui-sponsorblock.xml" 2>/dev/null \
-       && grep -q 'text="On"' "$OUT/ui-sponsorblock.xml" 2>/dev/null; then
+    # The SponsorBlock row of this sheet is a switch, not a list: run 53217969635 kept the dump that
+    # says so - the sheet came back with "SponsorBlock" and "Off" beside it and no dialog at all. What
+    # the switch switches is the next row down, and that one opens the category list.
+    if grep -q 'text="On"' "$OUT/ui-sponsorblock.xml" 2>/dev/null; then
       echo "   the SponsorBlock row of More options is a switch, and it turned on"
     else
       note "the SponsorBlock row did not read as on after the tap (emulator-out/ui-sponsorblock.xml)"
+    fi
+    dump ui-sb-row-before
+    if ! grep -q 'text="MORE OPTIONS"' "$OUT/ui-sb-row-before.xml" 2>/dev/null; then
+      adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+      sleep 2
+      tap_text "More options" >/dev/null 2>&1 || true
+      sleep 4
+    fi
+    if tap_text "SponsorBlock categories"; then
+      sleep 4
+      shot 19e-sb-categories
+      dump ui-sb-categories
+      # the entries are the plain names on a link with no video id: there is nothing to preview, and
+      # the counts themselves need a real video, which is a third party answering - so this asserts
+      # the fallback, and that no half-read preview is passed off as one
+      if grep -q 'text="Sponsors"' "$OUT/ui-sb-categories.xml" 2>/dev/null; then
+        echo "   the categories row opens the list of categories"
+        if grep -q 'cuts,' "$OUT/ui-sb-categories.xml" 2>/dev/null; then
+          fail "the categories list showed cut counts for a link with no video id (emulator-out/ui-sb-categories.xml)"
+        else
+          echo "   and it shows the plain names, because this link has no video id to preview"
+        fi
+      else
+        fail "the categories row did not open the list (emulator-out/ui-sb-categories.xml)"
+      fi
+      adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+      sleep 2
+    else
+      fail "the More options sheet did not offer the SponsorBlock categories row"
     fi
   else
     note "could not open More options, so the file name screen was not reached"

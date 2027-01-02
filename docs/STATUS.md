@@ -12,14 +12,15 @@ says what makes it true. If a line has no evidence behind it, it says so instead
   sharing that prefix, so picking this video's segments out is the client's job - verified against the
   live service before the code was written. Unit tests cover the prefix, the filter, the totals and the
   video-id reading; Android CI is green on e351e877 (unit tests and all three release builds).
-- **What no case asserts about it, and why:** the counts themselves, and at the moment the list
-  either. The counts need a real video id, and a case that asserted them would depend on a third party
-  answering. The list has a second problem, found on a device in run 53217969635: the surface that
-  opens it is the card's SponsorBlock chip, and the new card keeps those chips off its face - the More
-  options row for SponsorBlock is a switch that turns the one download's skipping on and off, and it
-  opens nothing. So the preview is built and unit-tested and, in the app as it stands, a person has no
-  way to see it. That is a decision for the release owner: give More options a row that opens the list,
-  or leave the preview where it is until the chips come back.
+- **Where the list is reachable:** run 53217969635 found that the More options row for SponsorBlock is
+  a switch that opens nothing, and the list hung off the card's chip, which the new card keeps off its
+  face - so the preview existed with no way in. More options now has a second row under the switch,
+  "SponsorBlock categories", that opens the same list; the switch keeps turning the one download's
+  skipping on and off, and the row says how many categories that download cuts.
+- **What no case asserts about it, and why:** the counts themselves. They need a real video id, and a
+  case that asserted them would depend on a third party answering. The case asserts the fallback the
+  fixture takes - the row opens the list, the categories are named, and no counts are shown for a link
+  with no video id to preview.
 
 - **Lyrics fall back to a second source.** lrclib first, then lrc.red, both endpoints checked against
   the live service before the code was written (`/search.json?q=` and `/s/<ISRC>.ttml`). Matching is

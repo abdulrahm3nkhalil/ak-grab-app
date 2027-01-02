@@ -1945,6 +1945,60 @@ object UiUtil {
         }
     }
 
+    /**
+     * The SponsorBlock category list, and what each category would cut for this one video when the
+     * service can be asked. Null preview is the plain list: a preview that could not be read must not
+     * look like "nothing will be cut". The chip on the old card had this list inside its own click
+     * listener, which the new card never shows - this is the same list, callable from anywhere.
+     */
+    fun showSponsorBlockCategories(
+        context: Context,
+        url: String?,
+        selected: List<String>,
+        onSet: (List<String>) -> Unit
+    ) {
+        val values = context.resources.getStringArray(R.array.sponsorblock_settings_values)
+        val entries = context.resources.getStringArray(R.array.sponsorblock_settings_entries)
+        val checked = ArrayList<Boolean>()
+        values.forEach { checked.add(selected.contains(it)) }
+
+        fun showChoices(preview: Map<String, SponsorBlockUtil.Summary>?) {
+            val shown = entries.mapIndexed { index, name ->
+                val summary = preview?.get(values[index])
+                if (summary == null || summary.cuts == 0) {
+                    name
+                } else {
+                    val cuts = if (summary.cuts == 1) "1 cut" else "${summary.cuts} cuts"
+                    "$name - $cuts, ${SponsorBlockUtil.durationLabel(summary.seconds)}"
+                }
+            }.toTypedArray()
+
+            val builder = MaterialAlertDialogBuilder(context)
+            builder.setTitle(context.getString(R.string.select_sponsorblock_filtering))
+            builder.setMultiChoiceItems(shown, checked.toBooleanArray()) { _, which, isChecked ->
+                checked[which] = isChecked
+            }
+            builder.setPositiveButton(context.getString(R.string.ok)) { _: DialogInterface?, _: Int ->
+                onSet(values.filterIndexed { index, _ -> checked[index] })
+            }
+            builder.setNegativeButton(context.getString(R.string.cancel)) { _: DialogInterface?, _: Int -> }
+            builder.create().show()
+        }
+
+        // one video only: the preview is that video's segments, and a batch has no single answer
+        val videoId = SponsorBlockUtil.videoIdOf(url.orEmpty())
+        if (videoId == null) {
+            showChoices(null)
+            return
+        }
+        CoroutineScope(Dispatchers.Main).launch {
+            val segments = withContext(Dispatchers.IO) {
+                runCatching { SponsorBlockUtil.fetch(videoId, values.toList()) }.getOrNull()
+            }
+            showChoices(segments?.let { SponsorBlockUtil.summarize(it, values.toList()) })
+        }
+    }
+
     fun configureAudio(
         view: View,
         context: Activity,
