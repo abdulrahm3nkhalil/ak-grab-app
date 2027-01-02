@@ -24,6 +24,15 @@ PKG=com.ak.grab
 OUT=emulator-out
 mkdir -p "$OUT"
 FAILURES=0
+# Cases that ran but never reached the thing they are about. They are not failures - the app did
+# nothing wrong - but a run whose case never got to its subject has not passed that case, and the
+# summary line must not be greener than the run. Run 53297335578 printed "all assertions passed" and
+# "LYRICS UNREACHABLE" in the same breath, which is exactly what this list is for.
+INCOMPLETE=()
+incomplete() {
+  INCOMPLETE+=("$*")
+  echo "INCOMPLETE: $*"
+}
 
 fail() {
   echo "SMOKE FAIL: $*"
@@ -1660,6 +1669,7 @@ Z8KQ
       fi
     done
   else
+    incomplete "the More options walk never ran: More options did not open"
     note "could not open More options, so the file name screen was not reached"
   fi
 fi
@@ -1791,7 +1801,7 @@ if open_panel_for "$LYRICS_URL" "lyrics_source.m4a" "lyrics"; then
         echo "   the Adjust dialog offers the Lyrics chip"
         lyrics_offline_check
       else
-        echo "LYRICS UNREACHABLE: the Adjust dialog has no Lyrics chip (emulator-out/ui-lyrics-adjust.xml)"
+        incomplete "the lyrics case never reached the sheet: the Adjust dialog has no Lyrics chip (emulator-out/ui-lyrics-adjust.xml)"
       fi
       adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
       sleep 2
@@ -1799,7 +1809,7 @@ if open_panel_for "$LYRICS_URL" "lyrics_source.m4a" "lyrics"; then
       note "the Adjust chip could not be tapped (emulator-out/ui-lyrics-panel.xml)"
     fi
   else
-    echo "LYRICS UNREACHABLE: no Lyrics chip and no Adjust chip on the audio card (emulator-out/ui-lyrics-panel.xml)"
+    incomplete "the lyrics case never reached the sheet: no Lyrics chip and no Adjust chip on the audio card (emulator-out/ui-lyrics-panel.xml)"
   fi
   adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
   sleep 1
@@ -3469,8 +3479,21 @@ fi
 adb shell settings put system font_scale 1.0 >/dev/null 2>&1 || true
 adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
 
+# The headline has to be no greener than the run: a case that never reached its subject is not a
+# failure of the app, but it is not a pass either, and saying "all assertions passed" beside it is
+# what this list exists to stop.
+if [ "${#INCOMPLETE[@]}" -ne 0 ]; then
+  echo "SMOKE: ${#INCOMPLETE[@]} case(s) did not run or could not reach their subject:"
+  for entry in "${INCOMPLETE[@]}"; do
+    echo "   - $entry"
+  done
+fi
 if [ "$FAILURES" -ne 0 ]; then
-  echo "SMOKE: $FAILURES assertion(s) failed"
+  echo "SMOKE: $FAILURES assertion(s) failed, ${#INCOMPLETE[@]} case(s) incomplete"
   exit 1
+fi
+if [ "${#INCOMPLETE[@]}" -ne 0 ]; then
+  echo "SMOKE: assertions passed, but ${#INCOMPLETE[@]} case(s) did not run or could not reach their subject"
+  exit 0
 fi
 echo "SMOKE: all assertions passed"
