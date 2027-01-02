@@ -1681,6 +1681,67 @@ else
   fail "the panel did not open, so the SponsorBlock categories row could not be reached"
 fi
 
+echo "== the lyrics sheet: reachable at all, and quiet when the provider cannot answer"
+# Lyrics is the lead item for the tenth, and until now it rested on unit tests and a screenshot. The
+# chip lives inside the card's Adjust dialog, so reachability is the first thing to establish: if a
+# person cannot get to it, the feature is behind a door nobody can find, and that is a bigger finding
+# than anything the sheet itself does.
+drain_queue_rows
+if open_panel_for "$LONG_URL" "$LONG_NAME" "lyrics"; then
+  dump ui-lyrics-panel
+  if grep -q 'text="Adjust"' "$OUT/ui-lyrics-panel.xml" 2>/dev/null; then
+    if tap_text "Adjust"; then
+      sleep 3
+      dump ui-lyrics-adjust
+      if grep -q 'text="Lyrics"' "$OUT/ui-lyrics-adjust.xml" 2>/dev/null; then
+        echo "   the Adjust dialog offers the Lyrics chip"
+        # The provider is a third party, so the gate asserts the branch that does not need it: with the
+        # radio off, nothing can answer, and the sheet has to say so instead of spinning or crashing.
+        adb shell cmd connectivity airplane-mode enable >/dev/null 2>&1 \
+          || adb shell settings put global airplane_mode_on 1 >/dev/null 2>&1 || true
+        sleep 3
+        if tap_text "Lyrics"; then
+          sleep 8
+          shot 20-lyrics-offline
+          dump ui-lyrics-offline
+          adb shell pidof "$PKG" > "$OUT/lyrics-pid.txt" 2>/dev/null || true
+          if grep -q 'lyrics_list\|lyrics_message' "$OUT/ui-lyrics-offline.xml" 2>/dev/null; then
+            echo "   the lyrics sheet opened"
+            if grep -q 'text="No lyrics found"' "$OUT/ui-lyrics-offline.xml" 2>/dev/null; then
+              echo "   and with no network it says so instead of waiting"
+            else
+              note "the sheet opened offline but did not say \"No lyrics found\" (emulator-out/ui-lyrics-offline.xml)"
+            fi
+          else
+            fail "the Lyrics chip was tapped and no lyrics sheet appeared (emulator-out/ui-lyrics-offline.xml)"
+          fi
+          adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+          sleep 2
+        else
+          fail "the Adjust dialog offered the Lyrics chip but tapping it did not work"
+        fi
+        adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1 \
+          || adb shell settings put global airplane_mode_on 0 >/dev/null 2>&1 || true
+        sleep 3
+        adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+        sleep 2
+      else
+        echo "LYRICS UNREACHABLE: the Adjust dialog has no Lyrics chip (emulator-out/ui-lyrics-adjust.xml)"
+        note "the lyrics chip was not in the Adjust dialog, so the sheet was not reached"
+      fi
+    else
+      note "the Adjust chip could not be tapped (emulator-out/ui-lyrics-panel.xml)"
+    fi
+  else
+    echo "LYRICS UNREACHABLE: the download card shows no Adjust chip (emulator-out/ui-lyrics-panel.xml)"
+    note "the panel offered no Adjust chip, so the lyrics sheet was not reached"
+  fi
+  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+  sleep 1
+else
+  fail "the panel did not open, so the lyrics case could not run"
+fi
+
 settle_panel() {
   local prev="" cur="" h=0 i
   for i in 1 2 3 4 5 6 7 8; do
