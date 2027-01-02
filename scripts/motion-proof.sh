@@ -236,6 +236,16 @@ fi
 # moving in and back. A clip counts only if frames differ: the same measure the main recording uses is
 # applied here, and the count of changed frames is printed beside the clip's name.
 if open_panel_for "$URL" "group"; then
+  # The groups have to have their rows before a header tap can move anything: expanding a container
+  # that is still empty animates zero to zero, which is what the first version of this beat recorded -
+  # 87 frames with two of them changed, and neither of them a height.
+  for gwait in 1 2 3 4 5 6; do
+    sleep 4
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb shell cat /sdcard/ui.xml > "$OUT/ui-panel-group.xml" 2>/dev/null
+    ROWS=$(grep -o 'text="[^"]*"' "$OUT/ui-panel-group.xml" 2>/dev/null | wc -l)
+    [ "${ROWS:-0}" -gt 40 ] && break
+  done
   GROUP=$(python3 - "$OUT/ui-panel-group.xml" <<'ZPG'
 import re, sys
 try:
@@ -281,6 +291,7 @@ if len(frames) < 5:
     sys.exit(0)
 prev = None
 changed_frames = 0
+peak = 0
 runs = []
 start = None
 for i, f in enumerate(frames):
@@ -288,8 +299,9 @@ for i, f in enumerate(frames):
     if prev is not None:
         diff = ImageChops.difference(im, prev)
         changed = sum(diff.histogram()[8:])
-        if changed > 400:
+        if changed > 150:
             changed_frames += 1
+            peak = max(peak, changed)
             if start is None:
                 start = i
         elif start is not None:
@@ -298,7 +310,7 @@ for i, f in enumerate(frames):
     prev = im
 if start is not None:
     runs.append((start, len(frames) - 1))
-print("GROUP HEIGHT: %d frames, %d of them changed" % (len(frames), changed_frames))
+print("GROUP HEIGHT: %d frames, %d of them changed, strongest change %d" % (len(frames), changed_frames, peak))
 for s, e in runs:
     print("   %4d..%4d  %5d ms" % (s, e, (e - s + 1) * 1000 // 30))
 ZPG
