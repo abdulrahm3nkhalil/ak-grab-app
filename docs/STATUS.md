@@ -12,11 +12,14 @@ says what makes it true. If a line has no evidence behind it, it says so instead
   sharing that prefix, so picking this video's segments out is the client's job - verified against the
   live service before the code was written. Unit tests cover the prefix, the filter, the totals and the
   video-id reading; Android CI is green on e351e877 (unit tests and all three release builds).
-- **What no case asserts about it, and why:** the counts themselves. The smoke's fixture is a local mp4
-  with no video id, so the preview is never asked for and the dialog takes the fallback path - which
-  the smoke does assert, both that the categories are listed and that no counts appear. A case that
-  asserted real counts would need a real YouTube link, and a gate that depends on a third party is not
-  a gate.
+- **What no case asserts about it, and why:** the counts themselves, and at the moment the list
+  either. The counts need a real video id, and a case that asserted them would depend on a third party
+  answering. The list has a second problem, found on a device in run 53217969635: the surface that
+  opens it is the card's SponsorBlock chip, and the new card keeps those chips off its face - the More
+  options row for SponsorBlock is a switch that turns the one download's skipping on and off, and it
+  opens nothing. So the preview is built and unit-tested and, in the app as it stands, a person has no
+  way to see it. That is a decision for the release owner: give More options a row that opens the list,
+  or leave the preview where it is until the chips come back.
 
 - **Lyrics fall back to a second source.** lrclib first, then lrc.red, both endpoints checked against
   the live service before the code was written (`/search.json?q=` and `/s/<ISRC>.ttml`). Matching is
