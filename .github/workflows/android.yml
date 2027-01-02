@@ -78,10 +78,16 @@ jobs:
         run: |
           chmod +x gradlew
           touch local.properties
+          # debug as well as release: the emulator jobs install a debug build, and a checksum that
+          # only covers the release classpath would make every smoke run fail once verification is
+          # strict - after the fact, and looking like the app's fault rather than the metadata's
           ./gradlew --write-verification-metadata sha256,sha512 --no-daemon \
-            assembleGithubRelease assembleFossRelease assembleIzzyRelease testGithubReleaseUnitTest \
+            assembleGithubRelease assembleFossRelease assembleIzzyRelease \
+            assembleGithubDebug assembleFossDebug assembleIzzyDebug \
+            testGithubReleaseUnitTest \
             || ./gradlew --write-verification-metadata sha256,sha512 --no-daemon \
-            assembleGithubRelease assembleFossRelease assembleIzzyRelease
+            assembleGithubRelease assembleFossRelease assembleIzzyRelease \
+            assembleGithubDebug assembleFossDebug assembleIzzyDebug
 
       - name: Say what was written
         if: always()
