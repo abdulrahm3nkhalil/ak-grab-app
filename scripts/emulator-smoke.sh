@@ -1593,7 +1593,31 @@ ZQ4
       adb logcat -d > "$OUT/cut-logcat.txt" 2>/dev/null || true
       grep -E "FATAL EXCEPTION|AndroidRuntime|ak\\.grab" "$OUT/cut-logcat.txt" | tail -60 > "$OUT/cut-crash.txt" 2>/dev/null || true
       if [ -s "$OUT/cut-pid.txt" ] && grep -qi "cut_section\|Cut\|from_textinput" "$OUT/ui-cut-and-crop.xml" 2>/dev/null; then
-        note "Cut and crop opened and the app is still running (19b-cut-and-crop.png)"
+        # Alive is not opened: the same standard the row walk now holds itself to, applied here. The
+      # screen has to differ from the More options sheet it was tapped from, and the labels that
+      # appeared are printed so the log names the screen.
+      python3 - "$OUT/ui-more-options.xml" "$OUT/ui-cut-and-crop.xml" <<'Z8KQ' | tee -a "$NOTES"
+import re, sys
+def labels(path):
+    try:
+        data = open(path, encoding='utf-8', errors='ignore').read()
+    except OSError:
+        return None
+    return [t.strip() for t in re.findall(r'text="([^"]*)"', data) if t.strip()]
+before, after = labels(sys.argv[1]), labels(sys.argv[2])
+if before is None or after is None:
+    print("   Cut and crop: one of the two dumps is missing, so the screen change is not asserted")
+    sys.exit(0)
+if before == after:
+    print("SCREEN UNCHANGED: tapping Cut and crop changed nothing on screen")
+    sys.exit(3)
+new = [t for t in after if t not in before]
+print("   Cut and crop: the screen changed, %d label(s) appeared: %s" % (len(new), " | ".join(new[:8])))
+Z8KQ
+      if [ "${PIPESTATUS[0]}" = "3" ]; then
+        fail "tapping Cut and crop changed nothing on screen (emulator-out/ui-cut-and-crop.xml)"
+      fi
+      note "Cut and crop opened and the app is still running (19b-cut-and-crop.png)"
       elif [ -s "$OUT/cut-pid.txt" ]; then
         note "the app survived the tap but the cut screen was not recognised (ui-cut-and-crop.xml, 19b-cut-and-crop.png)"
       else
