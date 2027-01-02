@@ -1748,6 +1748,26 @@ lyrics_offline_check() {
 }
 if open_panel_for "$LYRICS_URL" "lyrics_source.m4a" "lyrics"; then
   dump ui-lyrics-panel
+  # The panel opens on the video side whenever the link has video formats, and the video side's
+  # controls are Subtitles, SponsorBlock, Cut, Filename and Folder - no Lyrics. The audio side has its
+  # own, so the audio group is selected first and the chip is looked for there. Run 53297335578 is the
+  # dump that proves the panel for an .m4a opens with 1080p/720p/480p/360p rows, i.e. on the video
+  # side, which is why it reported no Lyrics chip and no Adjust chip.
+  if ! grep -q 'text="Lyrics"' "$OUT/ui-lyrics-panel.xml" 2>/dev/null; then
+    AUDIO_TAP=$(python3 scripts/ui-match.py "$OUT/ui-lyrics-panel.xml" "AUDIO ONLY" 2>/dev/null) || AUDIO_TAP=""
+    if [ -z "$AUDIO_TAP" ]; then
+      AUDIO_TAP=$(python3 scripts/ui-match.py "$OUT/ui-lyrics-panel.xml" "Audio" 2>/dev/null) || AUDIO_TAP=""
+    fi
+    if [ -n "$AUDIO_TAP" ]; then
+      adb shell input tap $AUDIO_TAP >/dev/null 2>&1 || true
+      sleep 4
+      dump ui-lyrics-panel-audio
+      if grep -q 'text="Lyrics"' "$OUT/ui-lyrics-panel-audio.xml" 2>/dev/null; then
+        echo "   selecting the audio group put the Lyrics chip on the card"
+        cp "$OUT/ui-lyrics-panel-audio.xml" "$OUT/ui-lyrics-panel.xml"
+      fi
+    fi
+  fi
   # The chip may be on the card itself or inside the Adjust dialog, and the sheet scrolls: a chip
   # missing from the first dump is looked for again after one swipe before anything is called
   # unreachable. "Not on screen" and "not there" are different findings.
