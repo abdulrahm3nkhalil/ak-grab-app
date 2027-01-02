@@ -1481,6 +1481,33 @@ more_options_row() {
   adb shell pidof "$PKG" > "$OUT/$tag-pid.txt" 2>/dev/null || true
   adb logcat -d > "$OUT/$tag-logcat.txt" 2>/dev/null || true
   if [ -s "$OUT/$tag-pid.txt" ]; then
+    # The app being alive says nothing about whether the tap opened the row: a tap that lands on the
+    # wrong row, or on nothing, leaves the app running just as happily. What the row opened is proven
+    # by the screen changing, and the labels that appeared are printed so a person reading the log can
+    # see which screen it was rather than trusting a phrase.
+    python3 - "$OUT/ui-before-$tag.xml" "$OUT/ui-$tag.xml" "$label" <<'Z7KL' | tee -a "$NOTES"
+import re, sys
+def labels(path):
+    try:
+        data = open(path, encoding='utf-8', errors='ignore').read()
+    except OSError:
+        return None
+    return [t.strip() for t in re.findall(r'text="([^"]*)"', data) if t.strip()]
+before = labels(sys.argv[1])
+after = labels(sys.argv[2])
+name = sys.argv[3]
+if before is None or after is None:
+    print("   %s: one of the two dumps is missing, so the screen change is not asserted" % name)
+    sys.exit(0)
+new = [t for t in after if t not in before]
+if after == before:
+    print("SCREEN UNCHANGED: tapping %s changed nothing on screen" % name)
+    sys.exit(3)
+print("   %s: the screen changed, %d label(s) appeared: %s" % (name, len(new), " | ".join(new[:8]) if new else "(same labels, different layout)"))
+Z7KL
+    if [ "${PIPESTATUS[0]}" = "3" ]; then
+      fail "tapping the $label row changed nothing on screen (emulator-out/ui-$tag.xml)"
+    fi
     note "$label opened and the app is still running (19-$tag.png)"
   else
     grep -E "FATAL EXCEPTION|AndroidRuntime" "$OUT/$tag-logcat.txt" | tail -40 > "$OUT/$tag-crash.txt" 2>/dev/null || true
