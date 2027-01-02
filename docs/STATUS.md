@@ -17,6 +17,9 @@ says what makes it true. If a line has no evidence behind it, it says so instead
   face - so the preview existed with no way in. More options now has a second row under the switch,
   "SponsorBlock categories", that opens the same list; the switch keeps turning the one download's
   skipping on and off, and the row says how many categories that download cuts.
+- **Proven on a device:** run 53235837893, "SMOKE: all assertions passed", with the case's own lines -
+  "the switch and the row under it are both in More options", "the categories row opens the list of
+  categories", "and it shows the plain names, because this link has no video id to preview".
 - **What no case asserts about it, and why:** the counts themselves. They need a real video id, and a
   case that asserted them would depend on a third party answering. The case asserts the fallback the
   fixture takes - the row opens the list, the categories are named, and no counts are shown for a link
