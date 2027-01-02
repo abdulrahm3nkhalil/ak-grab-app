@@ -79,6 +79,14 @@ object AkResume {
             runCatching { dao.deleteByIds(abandoned.map { it.id }) }
             Log.i(TAG, "dropped ${abandoned.size} processing row(s): the card was never confirmed")
         }
+        // The worker posts one ongoing notification per download, keyed by the row's id, and that one
+        // is not the foreground service's: nothing removes it when the process dies. A kill therefore
+        // left "Downloading..." in the shade for a download that no longer existed, and these rows are
+        // the only record of which notifications those were. C6 in docs/REVIEW-29.md.
+        runCatching {
+            val notifications = androidx.core.app.NotificationManagerCompat.from(context)
+            (stale + abandoned).forEach { notifications.cancel(it.id.toInt()) }
+        }.onFailure { Log.i(TAG, "could not clear stale notifications: ${it.message}") }
         if (stale.isEmpty()) {
             Log.i(TAG, "stale=0 queued=0 requeued=0 started=false")
             return
